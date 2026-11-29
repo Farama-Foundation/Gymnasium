@@ -595,6 +595,11 @@ goal-RL (<a class="reference external" href="https://robotics.farama.org/">Gymna
 <img alt="GitHub stars" src="https://img.shields.io/github/stars/trackmania-rl/tmrl" /></p>
 <p>tmrl is a distributed framework for training Deep Reinforcement Learning AIs in real-time applications. It is demonstrated on the TrackMania 2020 video game.</p>
 </li>
+<li><p><a class="reference external" href="https://github.com/Victris-AI/victris-arena-sdk/tree/main/python">Victris Arena: 1v1 bot battles with a live ranked ladder</a></p>
+<p><img alt="Gymnasium version dependency" src="https://img.shields.io/badge/Gymnasium-%3E%3D1.1-blue" />
+<img alt="GitHub stars" src="https://img.shields.io/github/stars/Victris-AI/victris-arena-sdk" /></p>
+<p>Victris Arena is a tile-based 1v1 fighting game with fog of war, a shrinking zone and pickups, where both fighters’ turns resolve together each tick. <code class="docutils literal notranslate"><span class="pre">ArenaEnv</span></code> plays one match per episode against a built-in bot, and <code class="docutils literal notranslate"><span class="pre">ArenaVectorEnv</span></code> and <code class="docutils literal notranslate"><span class="pre">ArenaSelfPlayEnv</span></code> step many matches in one call; the reference <code class="docutils literal notranslate"><span class="pre">Basic</span></code> encoder gives a 9-channel map grid, 19 features and an action mask over 68 discrete actions. The environments run the same match code as the game’s <a class="reference external" href="https://victrisarena.com">public ladder</a>, so a trained policy can connect over a WebSocket and play rated matches against other people’s bots. Install with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">victris-arena-sim</span></code> (MIT); Stable-Baselines3 and PettingZoo integrations are included.</p>
+</li>
 </ul>
 </section>
 <section id="mathematics-computational">
