@@ -7,12 +7,15 @@ import numpy as np  # noqa: E402
 
 from gymnasium.envs.phys2d.cartpole import (  # noqa: E402
     CartPoleFunctional,
+    CartPoleJaxEnv,
     CartPoleJaxVectorEnv,
 )
 from gymnasium.envs.phys2d.pendulum import (  # noqa: E402
     PendulumFunctional,
+    PendulumJaxEnv,
     PendulumJaxVectorEnv,
 )
+from gymnasium.envs.tabular.blackjack import BlackJackJaxEnv  # noqa: E402
 
 
 @pytest.mark.parametrize("env_class", [CartPoleFunctional, PendulumFunctional])
@@ -141,3 +144,35 @@ def test_vectorized(env_class):
         assert "final_info" not in info
         assert "_final_observation" not in info
         assert "_final_info" not in info
+
+
+@pytest.mark.parametrize(
+    "env_class, kwargs",
+    [
+        (CartPoleJaxEnv, {"sutton_barto_reward": True, "masspole": 0.2}),
+        (PendulumJaxEnv, {"g": 0.0}),
+        (BlackJackJaxEnv, {"natural": True, "sutton_and_barto": False}),
+        (CartPoleJaxVectorEnv, {"num_envs": 2, "sutton_barto_reward": True}),
+        (PendulumJaxVectorEnv, {"num_envs": 2, "g": 0.0}),
+    ],
+)
+def test_env_kwargs(env_class, kwargs):
+    """Checks that the environment kwargs are used to set the environment parameters."""
+    env = env_class(**kwargs)
+
+    params = env.func_env.get_default_params(
+        **{key: value for key, value in kwargs.items() if key != "num_envs"}
+    )
+    for key, value in kwargs.items():
+        if key != "num_envs":
+            assert getattr(params, key) == value
+
+    env.reset(seed=0)
+    env.step(env.action_space.sample())
+
+
+def test_cartpole_sutton_barto_reward_kwarg():
+    env = CartPoleJaxEnv(sutton_barto_reward=True)
+    env.reset(seed=0)
+    _, reward, terminated, _, _ = env.step(1)
+    assert not terminated and reward == 0.0
