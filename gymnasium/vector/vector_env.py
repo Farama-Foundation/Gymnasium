@@ -120,6 +120,9 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
     the data is packaged into a NumPy array of shape `(num_envs,)`. For `observations` (and `actions`, the batching
     process is dependent on the type of observation (and action) space, and generally optimised for neural network
     input/outputs. For `info`, the data is kept as a dictionary such that a key will give the data for all sub-environment.
+    Numeric (``int``, ``float``, ``bool``, NumPy number) and ``np.ndarray`` info values are batched into a NumPy array,
+    so every sub-environment must return the same dtype and shape for a key, otherwise a ``ValueError`` is raised.
+    Other values are batched into an object array without any check.
 
     For creating environments, :func:`make_vec` is a vector environment equivalent to :func:`make` for easily creating
     vector environments that contains several unique arguments for modifying environment qualities, number of environment,
@@ -390,23 +393,40 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
                 array = self._add_info(vector_infos.get(key, {}), value, env_num)
             # Otherwise, we are a base case to group the data
             else:
+                # Numeric and array data is batched into an array of its dtype and shape, otherwise an object array
+                if type(value) in [int, float, bool] or issubclass(
+                    type(value), np.number
+                ):
+                    value_dtype, value_shape = np.dtype(type(value)), ()
+                elif isinstance(value, np.ndarray):
+                    value_dtype, value_shape = value.dtype, value.shape
+                else:
+                    value_dtype, value_shape = None, ()
+
                 # If the key doesn't exist in the vector infos, then we can create an array of that batch type
                 if key not in vector_infos:
-                    if type(value) in [int, float, bool] or issubclass(
-                        type(value), np.number
-                    ):
-                        array = np.zeros(self.num_envs, dtype=type(value))
-                    elif isinstance(value, np.ndarray):
-                        # We assume that all instances of the np.array info are of the same shape
-                        array = np.zeros(
-                            (self.num_envs, *value.shape), dtype=value.dtype
-                        )
-                    else:
+                    if value_dtype is None:
                         # For unknown objects, we use a Numpy object array
                         array = np.full(self.num_envs, fill_value=None, dtype=object)
-                # Otherwise, just use the array that already exists
+                    else:
+                        array = np.zeros(
+                            (self.num_envs, *value_shape), dtype=value_dtype
+                        )
+                # Otherwise, use the existing array, which all sub-environments must match
+                #   as assigning a different dtype or shape would silently cast or broadcast the value
                 else:
                     array = vector_infos[key]
+                    if array.dtype != np.object_ and (
+                        value_dtype is None
+                        or value_dtype != array.dtype
+                        or value_shape != array.shape[1:]
+                    ):
+                        raise ValueError(
+                            f"Sub-environment {env_num} returned info {key!r} with "
+                            f"{f'type={type(value).__name__}' if value_dtype is None else f'dtype={value_dtype} and shape={value_shape}'}, "
+                            f"but a previous sub-environment returned dtype={array.dtype} and shape={array.shape[1:]}. "
+                            "All sub-environments must return the same dtype and shape for numeric and array info values."
+                        )
 
                 # Assign the data in the `env_num` position
                 #   We only want to run this for the base-case data (not recursive data forcing the ugly function structure)
