@@ -187,12 +187,6 @@ class OffScreenViewer(BaseRender):
         max_geom: int = 1000,
         visual_options: dict[int, bool] | None = None,
     ):
-        # Ensure the offscreen framebuffer can hold the requested viewport.
-        # MjrContext snapshots model.vis.global_.off* at construction, so the
-        # model's declared size must be grown before the context is created.
-        model.vis.global_.offwidth = max(model.vis.global_.offwidth, width)
-        model.vis.global_.offheight = max(model.vis.global_.offheight, height)
-
         # We must make GLContext before MjrContext
         self._get_opengl_backend(width, height)
 
@@ -234,6 +228,16 @@ class OffScreenViewer(BaseRender):
                 )
 
     def _set_mujoco_buffer(self):
+        # MjrContext sizes the offscreen framebuffer from model.vis.global_.off*,
+        # so grow it if the requested viewport is larger (otherwise the excess is
+        # never drawn and reads back as black bands).
+        width, height = self.viewport.width, self.viewport.height
+        if self.con.offWidth < width or self.con.offHeight < height:
+            mujoco.mjr_resizeOffscreen(
+                max(self.con.offWidth, width),
+                max(self.con.offHeight, height),
+                self.con,
+            )
         mujoco.mjr_setBuffer(mujoco.mjtFramebuffer.mjFB_OFFSCREEN, self.con)
 
     def make_context_current(self):
