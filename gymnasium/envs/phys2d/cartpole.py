@@ -272,10 +272,11 @@ class CartPoleJaxEnv(FunctionalJaxEnv, EzPickle):
     metadata = {"render_modes": ["rgb_array"], "render_fps": 50, "jax": True}
 
     def __init__(self, render_mode: str | None = None, **kwargs: Any):
-        """Constructor for the CartPole where the kwargs are applied to the functional environment."""
+        """Constructor for the CartPole where the kwargs are used to set the environment parameters (see :class:`CartPoleParams`)."""
         EzPickle.__init__(self, render_mode=render_mode, **kwargs)
 
-        env = CartPoleFunctional(**kwargs)
+        env = CartPoleFunctional()
+        env.bind_params(env.get_default_params(**kwargs))
         env.transform(jax.jit)
 
         FunctionalJaxEnv.__init__(
@@ -303,7 +304,7 @@ class CartPoleJaxVectorEnv(FunctionalJaxVectorEnv, EzPickle):
         max_episode_steps: int = 200,
         **kwargs: Any,
     ):
-        """Constructor for the vectorized CartPole where the kwargs are applied to the functional environment."""
+        """Constructor for the vectorized CartPole where the kwargs are used to set the environment parameters (see :class:`CartPoleParams`)."""
         EzPickle.__init__(
             self,
             num_envs=num_envs,
@@ -312,7 +313,8 @@ class CartPoleJaxVectorEnv(FunctionalJaxVectorEnv, EzPickle):
             **kwargs,
         )
 
-        env = CartPoleFunctional(**kwargs)
+        env = CartPoleFunctional()
+        env.bind_params(env.get_default_params(**kwargs))
         env.transform(jax.jit)
 
         FunctionalJaxVectorEnv.__init__(
