@@ -148,8 +148,11 @@ def test_verify_info_xy_velocity_com(env_id: str):
 
     dxy = new_xy - old_xy
     vel_x, vel_y = dxy / env.dt
-    assert vel_x == info["x_velocity"]
-    assert vel_y == info["y_velocity"]
+    # The environment (np.einsum) and this test (np.sum) accumulate mass * xipos
+    # differently, so the results can differ in the last bits (about 1e-16, e.g.
+    # on Apple Silicon).
+    np.testing.assert_allclose(vel_x, info["x_velocity"], rtol=0, atol=1e-12)
+    np.testing.assert_allclose(vel_y, info["y_velocity"], rtol=0, atol=1e-12)
 
 
 # Note: Hopper-v4/3/2 does not have `info['reward_survive']`, but it is still affected
@@ -744,3 +747,23 @@ def test_reacher_fingertip_matches_joint_fk(version: str):
         assert abs(fingertip[1] - expected_y) < 1e-12
 
     env.close()
+
+
+@pytest.mark.parametrize("version", ["v5", "v4"])
+def test_half_cheetah_mass(version: str, capfd):
+    """Check that HalfCheetah's mass matches the deprecated `settotalmass="14"` without MuJoCo's deprecation warning."""
+    env = gym.make(f"HalfCheetah-{version}").unwrapped
+    assert isinstance(env, MujocoEnv)
+    assert "settotalmass" not in "".join(capfd.readouterr())
+
+    # Reference: the model with the default density (1000) rescaled to a total mass of 14
+    with open(env.fullpath) as file:
+        xml = file.read().replace(' density="660.8849500774735"', "")
+    ref_model = mujoco.MjModel.from_xml_string(xml)
+    mujoco.mj_setTotalmass(ref_model, 14)
+
+    assert np.isclose(env.model.body_mass.sum(), 14)
+    np.testing.assert_allclose(env.model.body_mass, ref_model.body_mass, atol=1e-12)
+    np.testing.assert_allclose(
+        env.model.body_inertia, ref_model.body_inertia, atol=1e-12
+    )

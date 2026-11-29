@@ -24,7 +24,10 @@ Gymnasium includes the following families of environments along with a wide vari
 * [Toy Text](https://gymnasium.farama.org/environments/toy_text/) - These environments are designed to be extremely simple, with small discrete state and action spaces, and hence easy to learn. As a result, they are suitable for debugging implementations of reinforcement learning algorithms.
 * [MuJoCo](https://gymnasium.farama.org/environments/mujoco/) - A physics engine based environments with multi-joint control which are more complex than the Box2D environments.
 * [Atari](https://ale.farama.org/) - Emulator of Atari 2600 ROMs simulated that have a high range of complexity for agents to learn.
-* [Third-party](https://gymnasium.farama.org/environments/third_party_environments/) - A number of environments have been created that are compatible with the Gymnasium API. Be aware of the version that the software was created for and use the `apply_env_compatibility` in `gymnasium.make` if necessary.
+* [Third-party](https://gymnasium.farama.org/environments/third_party_environments/) - A number of environments have been created that are compatible with the Gymnasium API.
+  For environments using the OpenAI Gym v0.21 API, run `pip install "shimmy[gym-v21]"`, import `gymnasium`, and use `gymnasium.make("shimmy:GymV21Environment-v0", env_id="CartPole-v1")`.
+  For the OpenAI Gym v0.26 API, run `pip install "shimmy[gym-v26]"`, import `gymnasium`, and use `gymnasium.make("shimmy:GymV26Environment-v0", env_id="CartPole-v1")`.
+  Replace `CartPole-v1` with the ID of your Gym environment.
 
 ## Installation
 
@@ -73,13 +76,19 @@ If you are financially able to do so and would like to support the development o
 
 ## Citation
 
-You can cite Gymnasium using our related paper (https://arxiv.org/abs/2407.17032) as:
+You can cite Gymnasium using our [related paper](https://proceedings.neurips.cc/paper_files/paper/2025/hash/d7ff1795e8527f6443371c3933bdb52b-Abstract-Datasets_and_Benchmarks_Track.html) as:
 
 ```
-@article{towers2024gymnasium,
-  title={Gymnasium: A Standard Interface for Reinforcement Learning Environments},
-  author={Towers, Mark and Kwiatkowski, Ariel and Terry, Jordan and Balis, John U and De Cola, Gianluca and Deleu, Tristan and Goul{\~a}o, Manuel and Kallinteris, Andreas and Krimmel, Markus and KG, Arjun and others},
-  journal={arXiv preprint arXiv:2407.17032},
-  year={2024}
+@inproceedings{NEURIPS2025_d7ff1795,
+ author = {Towers, Mark and Kwiatkowski, Ariel and Balis, John and De Cola, Gianluca and Deleu, Tristan and Goul\~{a}o, Manuel and Andreas, Kallinteris and Krimmel, Markus and KG, Arjun and Perez-Vicente, Rodrigo and Terry, J and Pierr\'{e}, Andrea and Schulhoff, Sander and Tai, Jun Jet and Tan, Hannah and Younis, Omar G.},
+ booktitle = {Advances in Neural Information Processing Systems},
+ doi = {10.52202/085713-4916},
+ editor = {D. Belgrave and C. Zhang and H. Lin and R. Pascanu and P. Koniusz and M. Ghassemi and N. Chen},
+ pages = {},
+ publisher = {Curran Associates, Inc.},
+ title = {Gymnasium: A Standard Interface for Reinforcement Learning Environments},
+ url = {https://proceedings.neurips.cc/paper_files/paper/2025/file/d7ff1795e8527f6443371c3933bdb52b-Paper-Datasets_and_Benchmarks_Track.pdf},
+ volume = {38, Main Conference},
+ year = {2025}
 }
 ```

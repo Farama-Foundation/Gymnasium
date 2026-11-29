@@ -123,10 +123,10 @@ class RecordEpisodeStatistics(
         options: dict[str, Any] | None = None,
     ) -> tuple[ObsType, dict[str, Any]]:
         """Resets the environment using kwargs and resets the episode returns and lengths."""
+        reset_mask = None if options is None else options.get("reset_mask")
         obs, info = super().reset(seed=seed, options=options)
 
-        if options is not None and "reset_mask" in options:
-            reset_mask = options.pop("reset_mask")
+        if reset_mask is not None:
             if not isinstance(reset_mask, np.ndarray):
                 raise TypeError(
                     f"`options['reset_mask']` must be a numpy array, got {type(reset_mask)}"
@@ -197,7 +197,10 @@ class RecordEpisodeStatistics(
 
             self.episode_start_times[self.prev_dones] = time.perf_counter()
 
-        self.prev_dones = dones = np.logical_or(terminations, truncations)
+        dones = np.logical_or(terminations, truncations)
+        # Keep a copy: `reset(options={"reset_mask": ...})` edits `prev_dones` in place
+        # and `dones` is returned to the caller as `infos["_episode"]`.
+        self.prev_dones = dones.copy()
         num_dones = np.sum(dones)
 
         if num_dones:

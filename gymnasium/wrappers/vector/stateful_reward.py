@@ -32,6 +32,11 @@ class NormalizeReward(
         The scaling depends on past trajectories and rewards will not be scaled correctly if the wrapper was newly
         instantiated or the policy was changed recently.
 
+    Note:
+        Unlike :class:`gymnasium.wrappers.NormalizeReward`, which carries the discounted return into the next episode
+        unless the episode terminates, the accumulated return of a sub-environment is restarted once it is reset,
+        i.e., at the end of an episode for same-step autoreset and on ``reset`` for disabled autoreset.
+
     Example without the normalize reward wrapper:
         >>> import gymnasium as gym
         >>> import numpy as np
@@ -90,7 +95,7 @@ class NormalizeReward(
             gamma (float): The discount factor that is used in the exponential moving average.
 
         Raises:
-            InvalidBound: If ``gamma`` is outside ``[0, 1]``, or if ``epsilon`` is not strictly positive.
+            InvalidBound: If ``gamma`` is outside ``[0, 1]``, or if ``epsilon`` is not finite and strictly positive.
         """
         # The exponential moving average multiplies the accumulator by `gamma` on
         # every step, so a value above one makes it diverge instead of converging,
@@ -102,9 +107,9 @@ class NormalizeReward(
         # `epsilon` is added under the square root to keep the division away from
         # zero, so a non-positive value defeats its purpose and, once it exceeds
         # the variance, silently turns every normalized reward into NaN.
-        if epsilon <= 0:
+        if not np.isfinite(epsilon) or epsilon <= 0:
             raise InvalidBound(
-                f"`epsilon` should be strictly positive. Received {epsilon}"
+                f"`epsilon` should be strictly positive and finite. Received {epsilon}"
             )
 
         gym.utils.RecordConstructorArgs.__init__(self, gamma=gamma, epsilon=epsilon)
@@ -136,9 +141,14 @@ class NormalizeReward(
         seed: int | None = None,
         options: dict[str, Any] | None = None,
     ) -> tuple[ObsType, dict[str, Any]]:
-        """Resets the environment and clears accumulated reward tracking state."""
-        self.accumulated_reward[:] = 0
-        self._prev_dones[:] = 0
+        """Resets the environment and clears the accumulated reward tracking state of the reset sub-environments."""
+        if options is not None and "reset_mask" in options:
+            reset_mask = options["reset_mask"]
+            self.accumulated_reward[reset_mask] = 0
+            self._prev_dones[reset_mask] = 0
+        else:
+            self.accumulated_reward[:] = 0
+            self._prev_dones[:] = 0
         return super().reset(seed=seed, options=options)
 
     def step(

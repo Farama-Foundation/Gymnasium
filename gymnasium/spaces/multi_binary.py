@@ -127,7 +127,7 @@ class MultiBinary(Space[NDArray[np.int8]]):
                 f"All values of the sample probability should be between 0 and 1, actual values: {probability}"
             )
 
-            return (self.np_random.random(size=self.shape) <= probability).astype(
+            return (self.np_random.random(size=self.shape) < probability).astype(
                 self.dtype
             )
         else:
@@ -136,7 +136,10 @@ class MultiBinary(Space[NDArray[np.int8]]):
     def contains(self, x: Any) -> bool:
         """Return boolean specifying if x is a valid member of this space."""
         if isinstance(x, Sequence):
-            x = np.array(x)  # Promote list to array for contains check
+            try:
+                x = np.array(x)  # Promote list to array for contains check
+            except (ValueError, TypeError):
+                return False
 
         return bool(
             isinstance(x, np.ndarray)

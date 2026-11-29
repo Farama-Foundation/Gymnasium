@@ -340,6 +340,16 @@ def test_contains_out_of_dtype_range_returns_false(dtype, element):
 
 
 @pytest.mark.parametrize(
+    "dtype, element", [(np.int8, 0.5), (np.uint8, 1.5), (np.bool_, 2)]
+)
+def test_contains_list_is_not_truncated_by_dtype_cast(dtype, element):
+    """A list is not a member if casting it to an integer/bool dtype changes a value."""
+    space = Box(low=0, high=1, shape=(2,), dtype=dtype)
+    assert space.contains([element, 1]) is False
+    assert space.contains([1, 0]) is True
+
+
+@pytest.mark.parametrize(
     "low, high, shape",
     [
         (0, np.inf, (2,)),
@@ -395,6 +405,36 @@ def test_infinite_space(low, high, shape, dtype):
     # manually check that the sign of the sample is within the bounds
     assert np.all(np.sign(sample) <= np.sign(space.high))
     assert np.all(np.sign(space.low) <= np.sign(sample))
+
+
+@pytest.mark.parametrize("dtype", [np.int8, np.int16, np.int32, np.int64])
+@pytest.mark.parametrize("bound_dtype", [np.float32, np.float64])
+def test_infinite_array_bounds(dtype, bound_dtype):
+    """Tests that an infinite bound passed as an array reaches the dtype's limit.
+
+    The limit used to be written into the caller's float array before the cast,
+    so a limit that float dtype cannot represent rounded up and overflowed the
+    cast: ``np.int64`` max in any float, ``np.int32`` max in ``float32``.
+    """
+    space = Box(
+        low=np.array([-np.inf, 0], dtype=bound_dtype),
+        high=np.array([0, np.inf], dtype=bound_dtype),
+        dtype=dtype,
+    )
+
+    assert space.low[0] == np.iinfo(dtype).min
+    assert space.high[1] == np.iinfo(dtype).max
+
+
+def test_bounds_are_not_modified_in_place():
+    """Tests that Box leaves the low and high arrays it was given alone."""
+    low = np.array([-np.inf, 0.0], dtype=np.float32)
+    high = np.array([0.0, np.inf], dtype=np.float32)
+
+    Box(low=low, high=high, dtype=np.int64)
+
+    assert np.isneginf(low[0])
+    assert np.isposinf(high[1])
 
 
 def test_equality():
