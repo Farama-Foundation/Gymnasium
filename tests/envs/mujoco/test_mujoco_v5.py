@@ -767,3 +767,16 @@ def test_half_cheetah_mass(version: str, capfd):
     np.testing.assert_allclose(
         env.model.body_inertia, ref_model.body_inertia, atol=1e-12
     )
+
+
+def test_humanoid_standup_uph_cost_weight():
+    """Verify that `uph_cost_weight` scales the `reward_linup` term."""
+    action = np.zeros(17)
+    reward_linups = []
+    for uph_cost_weight in [1.0, 2.0]:
+        env = gym.make("HumanoidStandup-v5", uph_cost_weight=uph_cost_weight)
+        env.reset(seed=0)
+        _, _, _, _, info = env.step(action)
+        reward_linups.append(info["reward_linup"])
+
+    assert np.isclose(reward_linups[1], 2 * reward_linups[0])
