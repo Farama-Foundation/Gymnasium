@@ -39,6 +39,14 @@ DeepMind acquired MuJoCo in October 2021 and open-sourced it in 2022, making it 
 Using MuJoCo with Gymnasium requires the framework `mujoco` be installed (this dependency is installed with the above command).
 Instructions for installing the MuJoCo engine can be found on their [website](https://mujoco.org) and [GitHub repository](https://github.com/google-deepmind/mujoco).
 
+From version 4.0, `mujoco` is split into three packages: `mujoco-core`, `mujoco-studio` and `mujoco`, which installs both. Upgrading an existing `mujoco` 3.x install with `pip install -U mujoco` can leave a broken install, where `import mujoco` fails because `mujoco-core` is missing or corrupted. To avoid this, uninstall the old package first:
+
+````bash
+pip uninstall -y mujoco && pip install "gymnasium[mujoco]"
+````
+
+To repair an install that is already broken, run `pip install --force-reinstall --no-deps mujoco mujoco-core mujoco-studio`.
+
 MuJoCo `v3` environments and older, which relied on the `mujoco-py` framework, were migrated to the `gymnasium-robotics` package starting with `gymnasium` v1.2. For information on using these older versions, please refer to the `gymnasium-robotics` documentation. The original `mujoco-py` framework can be found in its [GitHub repository](https://github.com/openai/mujoco-py/tree/master/mujoco_py).
 
 The dependencies for the old environment versions can be installed via:
@@ -103,6 +111,15 @@ The Training performance of `v4` and `v5` is different because of the many chang
 
 ### Exact reproducibility
 Note: The exact behavior of the MuJoCo simulator changes slightly between `mujoco` versions due to floating point operation ordering (more information of their [Documentation](https://mujoco.readthedocs.io/en/stable/computation/index.html#reproducibility)), if exact reproducibility is needed besides using the `seed` for experiments the same simulator version should be used.
+
+### Changes in `mujoco` 4.0
+`mujoco` 4.0 changes the simulation results of some environments, even though the environment versions are unchanged. With the same seed and actions, `mujoco` 3.3.7 and 4.0.1 give these results:
+
+- **`Ant`, `Humanoid` and `HumanoidStandup`**: observations differ from the first step. These environments combine the `RK4` integrator with a free root joint, and `mujoco` 4.0 made `RK4` more accurate for free and ball joint orientations. `Humanoid` and `HumanoidStandup` also use the `PGS` solver, which changed in `mujoco` 3.11 and 3.17. Training results for these environments are not directly comparable across `mujoco` versions, so report the `mujoco` version you used.
+- **`HalfCheetah` and `Hopper`**: rounding-level differences that grow over long episodes, as described in [Numerical sensitivity of long-horizon trajectory comparisons](#numerical-sensitivity-of-long-horizon-trajectory-comparisons).
+- **The other environments**: identical within about `1e-12`.
+
+For more information, see the [MuJoCo changelog](https://mujoco.readthedocs.io/en/stable/changelog.html).
 
 ### Numerical sensitivity of long-horizon trajectory comparisons
 Some MuJoCo environments, notably `InvertedDoublePendulum` and other unstable-balance tasks, are chaotic: they exponentially amplify arbitrarily small numerical differences. Differences at the rounding level naturally arising from a different compute backend (CPU vs. MPS/CUDA), thread count, or `mujoco` version can therefore grow until two step-by-step trajectories look completely different, even though the simulator dynamics are identical. As an illustration, with the same seed and an identical deterministic action sequence, nudging the tip pole angle of `InvertedDoublePendulum-v5` by `1e-9` after `reset` grows to a maximum absolute observation difference of ~7e-08 (roughly a 70-fold amplification) by the end of the 11-step episode — a rounding-level difference from a different backend will be amplified the same way.
