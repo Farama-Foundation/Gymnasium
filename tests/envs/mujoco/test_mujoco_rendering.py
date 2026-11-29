@@ -61,6 +61,44 @@ def test_offscreen_viewer_custom_dimensions(
     viewer.close()
 
 
+def test_offscreen_viewer_grows_framebuffer(model: mujoco.MjModel, data: mujoco.MjData):
+    """Test that the offscreen viewer grows the framebuffer to fit the viewport."""
+    # request a viewport larger than the framebuffer declared by the model
+    model_offwidth = model.vis.global_.offwidth
+    model_offheight = model.vis.global_.offheight
+    width = model_offwidth + 160
+    height = model_offheight + 120
+
+    # initialize viewer
+    viewer = OffScreenViewer(model, data, width=width, height=height)
+
+    # the offscreen framebuffer must have been grown to fit the viewport
+    assert viewer.con.offWidth >= width
+    assert viewer.con.offHeight >= height
+    # without modifying the (caller-owned) model
+    assert model.vis.global_.offwidth == model_offwidth
+    assert model.vis.global_.offheight == model_offheight
+
+    # check that the render method returns an image of the correct shape
+    img = viewer.render(render_mode="rgb_array")
+    assert img.shape == (height, width, 3)
+
+    # the rendered frame must be pixel-identical to one produced by a viewer whose
+    # model declared a large enough framebuffer upfront (with black bands they differ)
+    try:
+        model.vis.global_.offwidth = width
+        model.vis.global_.offheight = height
+        grown_viewer = OffScreenViewer(model, data, width=width, height=height)
+        assert np.array_equal(img, grown_viewer.render(render_mode="rgb_array"))
+        grown_viewer.close()
+    finally:
+        # the model fixture is module-scoped, so restore it for later tests
+        model.vis.global_.offwidth = model_offwidth
+        model.vis.global_.offheight = model_offheight
+
+    viewer.close()
+
+
 @pytest.mark.parametrize(
     "env_id",
     [
