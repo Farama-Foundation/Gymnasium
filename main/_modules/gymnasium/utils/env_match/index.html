@@ -370,8 +370,6 @@
             <h1>Source code for gymnasium.utils.env_match</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""A set of tests to help the designer of gymnasium environments verify that they work correctly."""</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-
 <span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">gymnasium.utils.env_checker</span><span class="w"> </span><span class="kn">import</span> <span class="n">data_equivalence</span>
 
@@ -452,7 +450,7 @@
         <span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">skip_render</span><span class="p">:</span>
-        <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">env_a</span><span class="o">.</span><span class="n">render</span><span class="p">()</span> <span class="o">==</span> <span class="n">env_b</span><span class="o">.</span><span class="n">render</span><span class="p">()),</span> <span class="p">(</span>
+        <span class="k">assert</span> <span class="n">data_equivalence</span><span class="p">(</span><span class="n">env_a</span><span class="o">.</span><span class="n">render</span><span class="p">(),</span> <span class="n">env_b</span><span class="o">.</span><span class="n">render</span><span class="p">(),</span> <span class="n">exact</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="p">(</span>
             <span class="s2">"resetting render is not equivalent"</span>
         <span class="p">)</span>
 
@@ -490,7 +488,7 @@
                 <span class="sa">f</span><span class="s2">"stepping info keys are not a superset in step = </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">, keys not present in info_b are: </span><span class="si">{</span><span class="n">info_b</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">info_a</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="n">skip_render</span><span class="p">:</span>
-            <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">env_a</span><span class="o">.</span><span class="n">render</span><span class="p">()</span> <span class="o">==</span> <span class="n">env_b</span><span class="o">.</span><span class="n">render</span><span class="p">()),</span> <span class="p">(</span>
+            <span class="k">assert</span> <span class="n">data_equivalence</span><span class="p">(</span><span class="n">env_a</span><span class="o">.</span><span class="n">render</span><span class="p">(),</span> <span class="n">env_b</span><span class="o">.</span><span class="n">render</span><span class="p">(),</span> <span class="n">exact</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="p">(</span>
                 <span class="sa">f</span><span class="s2">"stepping render is not equivalent in step = </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>
 
@@ -518,7 +516,7 @@
                     <span class="sa">f</span><span class="s2">"resetting info keys are not a superset in step = </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">, keys not present in info_b are: </span><span class="si">{</span><span class="n">info_b</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">info_a</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
                 <span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="n">skip_render</span><span class="p">:</span>
-                <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">all</span><span class="p">(</span><span class="n">env_a</span><span class="o">.</span><span class="n">render</span><span class="p">()</span> <span class="o">==</span> <span class="n">env_b</span><span class="o">.</span><span class="n">render</span><span class="p">()),</span> <span class="p">(</span>
+                <span class="k">assert</span> <span class="n">data_equivalence</span><span class="p">(</span><span class="n">env_a</span><span class="o">.</span><span class="n">render</span><span class="p">(),</span> <span class="n">env_b</span><span class="o">.</span><span class="n">render</span><span class="p">(),</span> <span class="n">exact</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"resetting render is not equivalent in step = </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">"</span>
                 <span class="p">)</span></div>
 
