@@ -13,6 +13,7 @@ from gymnasium.envs.phys2d.pendulum import (  # noqa: E402
     PendulumFunctional,
     PendulumJaxVectorEnv,
 )
+from gymnasium.vector import AutoresetMode  # noqa: E402
 
 
 @pytest.mark.parametrize("env_class", [CartPoleFunctional, PendulumFunctional])
@@ -115,6 +116,7 @@ def test_vmap(env_class):
 @pytest.mark.parametrize("env_class", [CartPoleJaxVectorEnv, PendulumJaxVectorEnv])
 def test_vectorized(env_class):
     env = env_class(num_envs=10)
+    assert env.metadata["autoreset_mode"] == AutoresetMode.NEXT_STEP
     env.action_space.seed(0)
 
     obs, info = env.reset(seed=0)
