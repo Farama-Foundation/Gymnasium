@@ -393,7 +393,7 @@ class ReshapeObservation(
     """
 
     def __init__(
-        self, env: VectorEnv[ObsType, ActType, ArrayType], shape: int | tuple[int, ...]
+        self, env: VectorEnv[ObsType, ActType, ArrayType], shape: tuple[int, ...]
     ) -> None:
         """Constructor for env with Box observation space that has a shape product equal to the new shape product.
 

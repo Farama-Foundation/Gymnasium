@@ -281,6 +281,8 @@ class Box(Space[NDArray[_ScalarT_co]]):
             neginf = np.isneginf(low)  # type: ignore[arg-type]
             if np.any(neginf):
                 if self.dtype.kind == "i":  # signed int
+                    # set the limit after the cast, where low's float dtype cannot round it
+                    low = np.where(neginf, 0, low).astype(self.dtype)
                     low[neginf] = dtype_min
                 elif self.dtype.kind in {"u", "b"}:  # unsigned int and bool
                     raise ValueError(
@@ -348,6 +350,8 @@ class Box(Space[NDArray[_ScalarT_co]]):
             posinf = np.isposinf(high)  # type: ignore[arg-type]
             if np.any(posinf):
                 if self.dtype.kind == "i":  # signed int
+                    # set the limit after the cast, where high's float dtype cannot round it
+                    high = np.where(posinf, 0, high).astype(self.dtype)
                     high[posinf] = dtype_max
                 elif self.dtype.kind in {"u", "b"}:  # unsigned int
                     raise ValueError(
@@ -488,9 +492,13 @@ class Box(Space[NDArray[_ScalarT_co]]):
         if not isinstance(x, np.ndarray):
             gym.logger.warn("Casting input x to numpy array.")
             try:
-                x = np.asarray(x, dtype=self.dtype)
+                x_cast = np.asarray(x, dtype=self.dtype)
             except (ValueError, TypeError, OverflowError):
                 return False
+            # Casting to an integer or boolean dtype truncates, e.g. `2.5` -> `2`
+            if self.dtype.kind in "iub" and not np.array_equal(x_cast, x):
+                return False
+            x = x_cast
 
         return bool(
             np.can_cast(x.dtype, self.dtype)
