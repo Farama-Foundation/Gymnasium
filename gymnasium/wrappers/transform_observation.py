@@ -470,7 +470,7 @@ class ReshapeObservation(
      * v1.0.0 - Initially added
     """
 
-    def __init__(self, env: gym.Env[ObsType, ActType], shape: int | tuple[int, ...]):
+    def __init__(self, env: gym.Env[ObsType, ActType], shape: tuple[int, ...]):
         """Constructor for env with ``Box`` observation space that has a shape product equal to the new shape product.
 
         Args:
@@ -506,6 +506,10 @@ class ReshapeObservation(
             if original_size % known_size == 0:
                 new_shape = tuple(
                     original_size // known_size if x == -1 else x for x in new_shape
+                )
+            else:
+                raise ValueError(
+                    f"ReshapeObservation cannot infer the -1 dimension of the new shape, the original size ({original_size}) is not divisible by the product of the other dimensions ({known_size}), original shape: {env.observation_space.shape}, new shape: {shape}"
                 )
         if int(np.prod(new_shape)) != original_size:
             raise ValueError(

@@ -76,7 +76,7 @@ def test_vector_reshape_observation_inferred_dimension():
 @pytest.mark.parametrize(
     "shape, error_type, message",
     [
-        ((5, -1), ValueError, "product of the new shape to match the original shape"),
+        ((5, -1), ValueError, "cannot infer the -1 dimension of the new shape"),
         ((5, 2), ValueError, "product of the new shape to match the original shape"),
         ((-1, -1), ValueError, "at most one shape element to be -1"),
         ((0, -1), ValueError, "greater than 0 or -1"),
