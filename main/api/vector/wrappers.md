@@ -556,7 +556,7 @@ Resizes image observations using OpenCV to shape.
   * **env** – The vector environment to wrap
   * **shape** – The resized observation shape
 
-### *class* gymnasium.wrappers.vector.ReshapeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], shape: int | tuple[int, ...])
+### *class* gymnasium.wrappers.vector.ReshapeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], shape: tuple[int, ...])
 
 Reshapes array based observations to shapes.
 

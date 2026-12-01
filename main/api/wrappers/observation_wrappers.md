@@ -451,11 +451,13 @@ Change logs:
   * **env** – The environment to wrap
   * **shape** – The resized observation shape
 
-### *class* gymnasium.wrappers.ReshapeObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], shape: int | tuple[int, ...])
+### *class* gymnasium.wrappers.ReshapeObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], shape: tuple[int, ...])
 
 Reshapes Array based observations to a specified shape.
 
-A vector version of the wrapper exists [`gymnasium.wrappers.vector.RescaleObservation`](../vector/wrappers.md#gymnasium.wrappers.vector.RescaleObservation).
+One element of the shape can be `-1`, in which case its size is inferred from the original observation shape.
+
+A vector version of the wrapper exists [`gymnasium.wrappers.vector.ReshapeObservation`](../vector/wrappers.md#gymnasium.wrappers.vector.ReshapeObservation).
 
 ### Example
 
