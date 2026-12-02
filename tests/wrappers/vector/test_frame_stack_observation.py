@@ -484,3 +484,222 @@ def test_invalid_arguments():
         FrameStackObservation(env, stack_size=3, padding_type=invalid_padding)
 
     env.close()
+
+
+def test_heterogeneous_box_observation_mode_different():
+    """Verify per-worker Box bounds are preserved under observation_mode='different'."""
+
+    def worker(offset: float, stack_inside: bool):
+        env = gym.make("MountainCar-v0")
+        box = env.observation_space
+        assert isinstance(box, spaces.Box)
+        env = wrappers.TransformObservation(
+            env,
+            lambda x: x + offset,
+            spaces.Box(box.low + offset, box.high + offset, dtype=box.dtype),
+        )
+        return wrappers.FrameStackObservation(env, 3) if stack_inside else env
+
+    inside_env = SyncVectorEnv(
+        [lambda: worker(0.0, True), lambda: worker(10.0, True)],
+        observation_mode="different",
+    )
+    outside_env = FrameStackObservation(
+        SyncVectorEnv(
+            [lambda: worker(0.0, False), lambda: worker(10.0, False)],
+            observation_mode="different",
+        ),
+        stack_size=3,
+    )
+
+    assert outside_env.single_observation_space == inside_env.single_observation_space
+    assert outside_env.observation_space == inside_env.observation_space
+
+    obs_in, _ = inside_env.reset(seed=13)
+    obs_out, _ = outside_env.reset(seed=13)
+    assert data_equivalence(obs_in, obs_out, exact=True)
+    assert obs_out in outside_env.observation_space
+
+    for k in range(100):
+        actions = np.array([k % 3, (k + 1) % 3])
+        obs_in, *_ = inside_env.step(actions)
+        obs_out, *_ = outside_env.step(actions)
+        assert data_equivalence(obs_in, obs_out, exact=True)
+        assert obs_out in outside_env.observation_space
+
+    inside_env.close()
+    outside_env.close()
+
+
+@pytest.mark.parametrize(
+    "worker_spaces",
+    [
+        (spaces.Discrete(3, start=0), spaces.Discrete(5, start=2)),
+        (
+            spaces.MultiDiscrete([3, 4], start=[0, 0]),
+            spaces.MultiDiscrete([5, 6], start=[2, 3]),
+        ),
+        (
+            spaces.Dict(
+                {
+                    "pos": spaces.Box(low=-1.0, high=1.0, shape=(2,), dtype=np.float32),
+                    "mode": spaces.Discrete(3, start=0),
+                }
+            ),
+            spaces.Dict(
+                {
+                    "pos": spaces.Box(
+                        low=10.0, high=12.0, shape=(2,), dtype=np.float32
+                    ),
+                    "mode": spaces.Discrete(4, start=5),
+                }
+            ),
+        ),
+        (
+            spaces.Tuple(
+                (
+                    spaces.Box(low=-1.0, high=1.0, shape=(2,), dtype=np.float32),
+                    spaces.Discrete(3, start=0),
+                )
+            ),
+            spaces.Tuple(
+                (
+                    spaces.Box(low=5.0, high=8.0, shape=(2,), dtype=np.float32),
+                    spaces.Discrete(5, start=2),
+                )
+            ),
+        ),
+    ],
+    ids=["Discrete", "MultiDiscrete", "Dict", "Tuple"],
+)
+def test_heterogeneous_diverse_spaces(worker_spaces: tuple[spaces.Space, spaces.Space]):
+    """Verify heterogeneous observation_mode='different' preserves per-worker bounds across space types."""
+    s0, s1 = worker_spaces
+    inside_env = SyncVectorEnv(
+        [
+            lambda: wrappers.FrameStackObservation(
+                GenericTestEnv(observation_space=deepcopy(s0)), stack_size=3
+            ),
+            lambda: wrappers.FrameStackObservation(
+                GenericTestEnv(observation_space=deepcopy(s1)), stack_size=3
+            ),
+        ],
+        observation_mode="different",
+    )
+    outside_env = FrameStackObservation(
+        SyncVectorEnv(
+            [
+                lambda: GenericTestEnv(observation_space=deepcopy(s0)),
+                lambda: GenericTestEnv(observation_space=deepcopy(s1)),
+            ],
+            observation_mode="different",
+        ),
+        stack_size=3,
+    )
+
+    assert outside_env.single_observation_space == inside_env.single_observation_space
+    assert outside_env.observation_space == inside_env.observation_space
+
+    obs_in, _ = inside_env.reset(seed=42)
+    obs_out, _ = outside_env.reset(seed=42)
+    assert data_equivalence(obs_in, obs_out, exact=True)
+    assert obs_out in outside_env.observation_space
+
+    inside_env.action_space.seed(42)
+    for _ in range(5):
+        action = inside_env.action_space.sample()
+        obs_in, *_ = inside_env.step(action)
+        obs_out, *_ = outside_env.step(deepcopy(action))
+        assert data_equivalence(obs_in, obs_out, exact=True)
+        assert obs_out in outside_env.observation_space
+
+    inside_env.close()
+    outside_env.close()
+
+
+def test_heterogeneous_padding_validation_and_batched_custom_padding():
+    """Verify padding validation against all workers' bounds and batched per-env custom padding."""
+    disjoint_vec = SyncVectorEnv(
+        [
+            lambda: GenericTestEnv(
+                observation_space=spaces.Box(
+                    low=-1.0, high=1.0, shape=(2,), dtype=np.float32
+                )
+            ),
+            lambda: GenericTestEnv(
+                observation_space=spaces.Box(
+                    low=10.0, high=12.0, shape=(2,), dtype=np.float32
+                )
+            ),
+        ],
+        observation_mode="different",
+    )
+
+    # Zero is outside worker 1's [10, 12] bounds -> must raise ValueError
+    with pytest.raises(ValueError, match="padding_type='zero'"):
+        FrameStackObservation(disjoint_vec, stack_size=3, padding_type="zero")
+
+    # Single-env custom pad [0.5, 0.5] is valid for worker 0 but outside worker 1 -> must raise ValueError
+    with pytest.raises(ValueError, match="Custom `padding_type`"):
+        FrameStackObservation(
+            disjoint_vec,
+            stack_size=3,
+            padding_type=np.array([0.5, 0.5], dtype=np.float32),
+        )
+
+    # Batched per-environment custom padding contained in env.observation_space succeeds
+    batched_pad = np.array([[0.5, -0.5], [10.5, 11.5]], dtype=np.float32)
+    wrapped = FrameStackObservation(
+        disjoint_vec, stack_size=3, padding_type=batched_pad
+    )
+    original_pad = batched_pad.copy()
+    batched_pad[:] = -999.0  # caller mutation must not affect wrapper
+    obs, _ = wrapped.reset(seed=7)
+    assert obs in wrapped.observation_space
+    assert np.array_equal(obs[0, 0], original_pad[0])
+    assert np.array_equal(obs[0, 1], original_pad[0])
+    assert np.array_equal(obs[1, 0], original_pad[1])
+    assert np.array_equal(obs[1, 1], original_pad[1])
+    wrapped.close()
+
+    # Overlapping heterogeneous bounds containing zero allow padding_type="zero"
+    overlapping_vec = SyncVectorEnv(
+        [
+            lambda: GenericTestEnv(
+                observation_space=spaces.Box(
+                    low=-1.0, high=1.0, shape=(2,), dtype=np.float32
+                )
+            ),
+            lambda: GenericTestEnv(
+                observation_space=spaces.Box(
+                    low=-5.0, high=5.0, shape=(2,), dtype=np.float32
+                )
+            ),
+        ],
+        observation_mode="different",
+    )
+    wrapped_zero = FrameStackObservation(
+        overlapping_vec, stack_size=3, padding_type="zero"
+    )
+    obs_z, _ = wrapped_zero.reset(seed=7)
+    assert obs_z in wrapped_zero.observation_space
+    wrapped_zero.close()
+
+
+def test_unsupported_heterogeneous_space_raises():
+    """Verify unsupported heterogeneous observation_space is rejected explicitly."""
+    text_vec = SyncVectorEnv(
+        [
+            lambda: GenericTestEnv(observation_space=spaces.Text(max_length=5)),
+            lambda: GenericTestEnv(observation_space=spaces.Text(max_length=5)),
+        ],
+        observation_mode=(
+            spaces.Tuple((spaces.Text(max_length=5), spaces.Text(max_length=8))),
+            spaces.Text(max_length=5),
+        ),
+    )
+    with pytest.raises(
+        ValueError, match="Cannot preserve heterogeneous per-environment bounds"
+    ):
+        FrameStackObservation(text_vec, stack_size=3)
+    text_vec.close()

@@ -16,7 +16,15 @@ import gymnasium as gym
 from gymnasium.core import ActType, ObsType, WrapperObsType
 from gymnasium.error import InvalidBound
 from gymnasium.logger import warn
-from gymnasium.spaces import Box
+from gymnasium.spaces import (
+    Box,
+    Dict,
+    Discrete,
+    MultiBinary,
+    MultiDiscrete,
+    Space,
+    Tuple,
+)
 from gymnasium.vector.utils import (
     batch_space,
     concatenate,
@@ -35,6 +43,86 @@ from gymnasium.wrappers.utils import RunningMeanStd, create_zero_array
 __all__ = ["FrameStackObservation", "NormalizeObservation"]
 
 
+def _stack_batched_observation_space(
+    batched_space: Space[Any],
+    single_space: Space[Any],
+    num_envs: int,
+    stack_size: int,
+) -> Space[Any]:
+    """Construct the stacked batched observation space while preserving heterogeneous per-env bounds."""
+    if batched_space == batch_space(single_space, n=num_envs):
+        return batch_space(batch_space(single_space, n=stack_size), n=num_envs)
+
+    if (
+        isinstance(batched_space, Box)
+        and isinstance(single_space, (Box, MultiDiscrete, MultiBinary))
+        and batched_space.shape == (num_envs,) + single_space.shape
+    ):
+        low = np.repeat(np.expand_dims(batched_space.low, axis=1), stack_size, axis=1)
+        high = np.repeat(np.expand_dims(batched_space.high, axis=1), stack_size, axis=1)
+        return Box(
+            low=low,
+            high=high,
+            dtype=batched_space.dtype,
+            seed=deepcopy(batched_space.np_random),
+        )
+
+    if (
+        isinstance(batched_space, MultiDiscrete)
+        and isinstance(single_space, Discrete)
+        and batched_space.shape == (num_envs,)
+    ):
+        low = np.repeat(np.expand_dims(batched_space.start, axis=1), stack_size, axis=1)
+        high = np.repeat(
+            np.expand_dims(batched_space.start + batched_space.nvec - 1, axis=1),
+            stack_size,
+            axis=1,
+        )
+        return Box(
+            low=low,
+            high=high,
+            dtype=batched_space.dtype,
+            seed=deepcopy(batched_space.np_random),
+        )
+
+    if (
+        isinstance(batched_space, Dict)
+        and isinstance(single_space, Dict)
+        and batched_space.keys() == single_space.keys()
+    ):
+        return Dict(
+            {
+                key: _stack_batched_observation_space(
+                    batched_space[key], single_space[key], num_envs, stack_size
+                )
+                for key in batched_space.keys()
+            },
+            seed=deepcopy(batched_space.np_random),
+            sort_keys=batched_space.sort_keys,
+        )
+
+    if (
+        isinstance(batched_space, Tuple)
+        and isinstance(single_space, Tuple)
+        and len(batched_space.spaces) == len(single_space.spaces)
+    ):
+        return Tuple(
+            tuple(
+                _stack_batched_observation_space(b_sub, s_sub, num_envs, stack_size)
+                for b_sub, s_sub in zip(
+                    batched_space.spaces, single_space.spaces, strict=True
+                )
+            ),
+            seed=deepcopy(batched_space.np_random),
+        )
+
+    raise ValueError(
+        f"Cannot preserve heterogeneous per-environment bounds when stacking "
+        f"`observation_space={batched_space}` with `single_observation_space={single_space}`. "
+        f"Wrap each sub-environment with `gymnasium.wrappers.FrameStackObservation` instead."
+    )
+
+
 class FrameStackObservation(
     VectorWrapper[WrapperObsType, ActType, ObsType, ActType, ArrayType],
     gym.utils.RecordConstructorArgs,
@@ -49,12 +137,15 @@ class FrameStackObservation(
 
      * ``"reset"`` (default) - The reset value is repeated
      * ``"zero"`` - A "zero"-like instance of the single observation space
-     * custom - An instance of the single observation space
+     * custom - An instance of the single observation space (or a batched observation in ``env.observation_space`` for per-environment padding)
 
     Supports all :class:`gymnasium.vector.AutoresetMode` values (``NEXT_STEP``, ``SAME_STEP``,
     and ``DISABLED``), as well as partial resets via ``reset(options={"reset_mask": mask})``.
     For ``AutoresetMode.SAME_STEP``, ``info["final_obs"]`` is also stacked with the episode's
     terminal observation before the corresponding sub-environment's frame buffer is reset.
+    Also preserves per-environment bounds for heterogeneous vector environments
+    (e.g., ``observation_mode="different"``) with ``Box``, ``Discrete``, ``MultiDiscrete``,
+    ``MultiBinary``, ``Dict``, and ``Tuple`` spaces.
 
     A single-environment version of the wrapper exists :class:`gymnasium.wrappers.FrameStackObservation`.
 
@@ -106,11 +197,13 @@ class FrameStackObservation(
             env: The vector environment to apply the wrapper to.
             stack_size: The number of frames to stack for each sub-environment.
             padding_type: The padding type to use when stacking observations after a reset:
-                ``"reset"``, ``"zero"``, or a custom observation in ``env.single_observation_space``.
+                ``"reset"``, ``"zero"``, a custom observation in ``env.single_observation_space``,
+                or a batched custom observation in ``env.observation_space`` for per-environment padding.
 
         Raises:
             TypeError: If ``stack_size`` is not an integer or ``env.metadata["autoreset_mode"]`` is invalid.
-            ValueError: If ``stack_size <= 0`` or ``padding_type`` is invalid.
+            ValueError: If ``stack_size <= 0``, ``padding_type`` is invalid for ``env.observation_space``,
+                or heterogeneous per-environment bounds cannot be preserved.
         """
         if not np.issubdtype(type(stack_size), np.integer):
             raise TypeError(
@@ -138,12 +231,61 @@ class FrameStackObservation(
                 )
             self._autoreset_mode = self.env.metadata["autoreset_mode"]
 
+        is_heterogeneous = env.observation_space != batch_space(
+            env.single_observation_space, n=self.num_envs
+        )
+        self.stack_size: Final[int] = int(stack_size)
+
+        new_single_space = batch_space(env.single_observation_space, n=self.stack_size)
+        new_observation_space = _stack_batched_observation_space(
+            env.observation_space,
+            env.single_observation_space,
+            self.num_envs,
+            self.stack_size,
+        )
+
         if isinstance(padding_type, str) and (
             padding_type == "reset" or padding_type == "zero"
         ):
             self.padding_value = create_zero_array(env.single_observation_space)
+            if padding_type == "zero" and is_heterogeneous:
+                batched_zero = concatenate(
+                    env.single_observation_space,
+                    [self.padding_value for _ in range(self.num_envs)],
+                    create_empty_array(env.single_observation_space, n=self.num_envs),
+                )
+                if batched_zero not in env.observation_space:
+                    raise ValueError(
+                        "Padding value for `padding_type='zero'` is not contained in `env.observation_space` "
+                        "for all sub-environments. Use `padding_type='reset'` or pass a batched custom padding "
+                        "value contained in `env.observation_space`."
+                    )
+            self._per_env_padding: list[Any] = [
+                deepcopy(self.padding_value) for _ in range(self.num_envs)
+            ]
         elif padding_type in env.single_observation_space:
+            if is_heterogeneous:
+                batched_custom = concatenate(
+                    env.single_observation_space,
+                    [padding_type for _ in range(self.num_envs)],
+                    create_empty_array(env.single_observation_space, n=self.num_envs),
+                )
+                if batched_custom not in env.observation_space:
+                    raise ValueError(
+                        f"Custom `padding_type` ({padding_type!r}) is not contained in `env.observation_space` "
+                        f"({env.observation_space}) for all sub-environments. Pass a batched padding value "
+                        f"contained in `env.observation_space` instead."
+                    )
             self.padding_value = deepcopy(padding_type)
+            self._per_env_padding = [
+                deepcopy(padding_type) for _ in range(self.num_envs)
+            ]
+            padding_type = "_custom"
+        elif padding_type in env.observation_space:
+            self.padding_value = deepcopy(padding_type)
+            self._per_env_padding = [
+                deepcopy(pad) for pad in iterate(env.observation_space, padding_type)
+            ]
             padding_type = "_custom"
         else:
             if isinstance(padding_type, str):
@@ -155,19 +297,16 @@ class FrameStackObservation(
                     f"Unexpected `padding_type`, expected 'reset', 'zero' or a custom observation space, actual value: {padding_type!r} not an instance of env observation ({env.single_observation_space})"
                 )
 
-        self.stack_size: Final[int] = int(stack_size)
         self.padding_type: Final[str] = padding_type
-
-        new_single_space = batch_space(env.single_observation_space, n=self.stack_size)
         self.single_observation_space = new_single_space
-        self.observation_space = batch_space(new_single_space, n=self.num_envs)
+        self.observation_space = new_observation_space
 
         self._obs_queues: list[deque[Any]] = [
             deque(
-                [deepcopy(self.padding_value) for _ in range(self.stack_size)],
+                [deepcopy(self._per_env_padding[i]) for _ in range(self.stack_size)],
                 maxlen=self.stack_size,
             )
-            for _ in range(self.num_envs)
+            for i in range(self.num_envs)
         ]
         self._single_stacked_obs = create_empty_array(
             env.single_observation_space, n=self.stack_size
@@ -179,7 +318,9 @@ class FrameStackObservation(
 
     def _reset_env_queue(self, env_idx: int, obs: Any) -> None:
         """Reset the frame queue for a single sub-environment using its reset observation."""
-        pad_value = obs if self.padding_type == "reset" else self.padding_value
+        pad_value = (
+            obs if self.padding_type == "reset" else self._per_env_padding[env_idx]
+        )
         queue = self._obs_queues[env_idx]
         for _ in range(self.stack_size - 1):
             queue.append(deepcopy(pad_value))
