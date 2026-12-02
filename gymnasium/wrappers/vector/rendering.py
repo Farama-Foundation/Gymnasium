@@ -420,7 +420,7 @@ class RecordVideo(
 
         if self.frame_cols == -1 or self.frame_rows == -1:
             n_frames = len(envs_frame)
-            h, w, c = envs_frame[0].shape
+            h, w, _c = envs_frame[0].shape
             self._get_concat_frame_shape(n_frames, h, w)
 
         concatenated_envs_frame = self._concat_frames(envs_frame)

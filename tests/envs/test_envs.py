@@ -96,8 +96,8 @@ def test_env_determinism_rollout(env_spec: EnvSpec):
         env_1 = gym.wrappers.JaxToNumpy(env_1)
         env_2 = gym.wrappers.JaxToNumpy(env_2)
 
-    initial_obs_1, initial_info_1 = env_1.reset(seed=SEED)
-    initial_obs_2, initial_info_2 = env_2.reset(seed=SEED)
+    initial_obs_1, _initial_info_1 = env_1.reset(seed=SEED)
+    initial_obs_2, _initial_info_2 = env_2.reset(seed=SEED)
     assert data_equivalence(initial_obs_1, initial_obs_2, exact=True)
 
     env_1.action_space.seed(SEED)

@@ -323,13 +323,13 @@ def test_autoreset_mode_equivalence(
     num_steps: int = 50,
 ):
     """Checks the list infos match the dict infos for each autoreset mode, including `final_obs` / `final_info` and partial resets."""
-    make_kwargs = dict(
-        env_id=env_id,
-        num_envs=num_envs,
-        autoreset_mode=autoreset_mode,
+    make_kwargs = {
+        "env_id": env_id,
+        "num_envs": num_envs,
+        "autoreset_mode": autoreset_mode,
         # Adds nested dict info on episode end
-        wrappers=(gym.wrappers.RecordEpisodeStatistics,),
-    )
+        "wrappers": (gym.wrappers.RecordEpisodeStatistics,),
+    }
     list_env = DictInfoToList(make_staggered_vector_env(**make_kwargs))
     dict_env = make_staggered_vector_env(**make_kwargs)
 

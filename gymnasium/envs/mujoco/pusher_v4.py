@@ -61,7 +61,7 @@ class PusherEnv(MujocoEnv, utils.EzPickle):
             reward,
             False,
             False,
-            dict(reward_dist=reward_dist, reward_ctrl=reward_ctrl),
+            {"reward_dist": reward_dist, "reward_ctrl": reward_ctrl},
         )
 
     def reset_model(self):

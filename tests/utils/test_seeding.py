@@ -16,7 +16,7 @@ def test_invalid_seeds():
 
 def test_valid_seeds():
     for seed in [0, 1]:
-        random, seed1 = seeding.np_random(seed)
+        _random, seed1 = seeding.np_random(seed)
         assert seed == seed1
 
 

@@ -133,7 +133,7 @@ class MultiDiscrete(Space[NDArray[_IntegerT_co]], Generic[_IntegerT_co]):
     @property
     def shape(self) -> tuple[int, ...]:
         """Has stricter type than :class:`gym.Space` - never None."""
-        return self._shape  # type: ignore
+        return self._shape
 
     @property
     def is_np_flattenable(self) -> Literal[True]:

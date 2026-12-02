@@ -556,7 +556,6 @@ def register_envs(env_module: ModuleType) -> None:
         >>> gym.register_envs(ale_py)  # doctest: +SKIP
         >>> env = gym.make("ALE/Pong-v5")  # doctest: +SKIP
     """
-    pass
 
 
 @contextlib.contextmanager
@@ -611,7 +610,7 @@ def register(
     ns, name, version = parse_env_id(id)
 
     if kwargs is None:
-        kwargs = dict()
+        kwargs = {}
     if current_namespace is not None:
         if (
             kwargs.get("namespace") is not None
@@ -885,7 +884,7 @@ def make_vec(
     env_spec = copy.deepcopy(env_spec)
     env_spec_kwargs = env_spec.kwargs
     # for sync or async, these parameters should be passed in `make(..., **kwargs)` rather than in the env spec kwargs, therefore, we `reset` the kwargs
-    env_spec.kwargs = dict()
+    env_spec.kwargs = {}
 
     num_envs = env_spec_kwargs.pop("num_envs", num_envs)
     vectorization_mode = env_spec_kwargs.pop("vectorization_mode", vectorization_mode)

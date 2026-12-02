@@ -23,7 +23,7 @@ EXCLUDE_POS_FROM_OBS = [
 def test_obs_space_mujoco_environments(env_spec: EnvSpec):
     """Check that the returned observations are contained in the observation space of the environment"""
     env = env_spec.make(disable_env_checker=True)
-    reset_obs, info = env.reset()
+    reset_obs, _ = env.reset()
     assert env.observation_space.contains(reset_obs), (
         f"Observation returned by reset() of {env_spec.id} is not contained in the default observation space {env.observation_space}."
     )
@@ -40,7 +40,7 @@ def test_obs_space_mujoco_environments(env_spec: EnvSpec):
         env = env_spec.make(
             disable_env_checker=True, exclude_current_positions_from_observation=False
         )
-        reset_obs, info = env.reset()
+        reset_obs, _ = env.reset()
         assert env.observation_space.contains(reset_obs), (
             f"Observation of {env_spec.id} is not contained in the default observation space {env.observation_space} when excluding current position from observation."
         )
@@ -53,7 +53,7 @@ def test_obs_space_mujoco_environments(env_spec: EnvSpec):
     # Ant-v4 has the option of including contact forces in the observation space with the use_contact_forces argument
     if env_spec.name == "Ant" and env_spec.version == 4:
         env = env_spec.make(disable_env_checker=True, use_contact_forces=True)
-        reset_obs, info = env.reset()
+        reset_obs, _info = env.reset()
         assert env.observation_space.contains(reset_obs), (
             f"Observation of {env_spec.id} is not contained in the default observation space {env.observation_space} when using contact forces."
         )

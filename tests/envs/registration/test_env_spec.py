@@ -125,9 +125,6 @@ def test_pickling_env_stack():
     pickled_env.close()
 
 
-# flake8: noqa
-
-
 def test_env_spec_pprint():
     env = gym.make("CartPole-v1")
     env = gym.wrappers.TimeAwareObservation(env)
@@ -234,7 +231,7 @@ def test_spec_with_unpickleable_object():
             "An exception occurred (Cannot pickle me!) while copying the environment spec="
         ),
     ):
-        env.spec
+        _ = env.spec
 
     check_env(env, skip_render_check=True)
     env.close()

@@ -245,18 +245,18 @@ class LunarLander(gym.Env, EzPickle):
             turbulence_power,
         )
 
-        assert -12.0 < gravity and gravity < 0.0, (
+        assert gravity > -12.0 and gravity < 0.0, (
             f"gravity (current value: {gravity}) must be between -12 and 0"
         )
         self.gravity = gravity
 
-        if 0.0 > wind_power or wind_power > 20.0:
+        if wind_power < 0.0 or wind_power > 20.0:
             gym.logger.warn(
                 f"wind_power value is recommended to be between 0.0 and 20.0, (current value: {wind_power})"
             )
         self.wind_power = wind_power
 
-        if 0.0 > turbulence_power or turbulence_power > 2.0:
+        if turbulence_power < 0.0 or turbulence_power > 2.0:
             gym.logger.warn(
                 f"turbulence_power value is recommended to be between 0.0 and 2.0, (current value: {turbulence_power})"
             )
@@ -862,10 +862,10 @@ def heuristic(env, s):
 def demo_heuristic_lander(env, seed=None, render=False):
     total_reward = 0
     steps = 0
-    s, info = env.reset(seed=seed)
+    s, _ = env.reset(seed=seed)
     while True:
         a = heuristic(env, s)
-        s, r, terminated, truncated, info = step_api_compatibility(env.step(a), True)
+        s, r, terminated, truncated, _info = step_api_compatibility(env.step(a), True)
         total_reward += r
 
         if render:

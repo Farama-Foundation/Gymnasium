@@ -92,7 +92,7 @@ def check_reset_seed_determinism(env: gym.Env) -> None:
         and signature.parameters["kwargs"].kind is inspect.Parameter.VAR_KEYWORD
     ):
         try:
-            obs_1, info = env.reset(seed=123)
+            obs_1, _ = env.reset(seed=123)
             # Some environments reuse an internal observation buffer.  Keep a
             # snapshot before the next reset can mutate the object in place.
             obs_1 = deepcopy(obs_1)
@@ -104,19 +104,19 @@ def check_reset_seed_determinism(env: gym.Env) -> None:
             )
             seed_123_rng_1 = deepcopy(env.unwrapped._np_random)
 
-            obs_2, info = env.reset()
+            obs_2, _ = env.reset()
             obs_2 = deepcopy(obs_2)
             assert obs_2 in env.observation_space, (
                 "The observation returned by `env.reset()` is not within the observation space."
             )
 
-            obs_3, info = env.reset(seed=123)
+            obs_3, _ = env.reset(seed=123)
             assert obs_3 in env.observation_space, (
                 "The observation returned by `env.reset(seed=123)` is not within the observation space."
             )
             seed_123_rng_3 = deepcopy(env.unwrapped._np_random)
 
-            obs_4, info = env.reset()
+            obs_4, _ = env.reset()
             assert obs_4 in env.observation_space, (
                 "The observation returned by `env.reset()` is not within the observation space."
             )
@@ -143,7 +143,7 @@ def check_reset_seed_determinism(env: gym.Env) -> None:
                 "Most likely the environment reset function does not call `super().reset(seed=seed)` as the random generates are not same when the same seeds are passed to `env.reset`."
             )
 
-            obs_5, info = env.reset(seed=456)
+            obs_5, _info = env.reset(seed=456)
             assert obs_5 in env.observation_space, (
                 "The observation returned by `env.reset(seed=456)` is not within the observation space."
             )

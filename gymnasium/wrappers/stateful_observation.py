@@ -74,7 +74,7 @@ class DelayObservation(
             raise TypeError(
                 f"The delay is expected to be an integer, actual type: {type(delay)}"
             )
-        if not 0 <= delay:
+        if not delay >= 0:
             raise ValueError(
                 f"The delay needs to be greater than zero, actual value: {delay}"
             )
@@ -387,7 +387,7 @@ class FrameStackObservation(
             raise TypeError(
                 f"The stack_size is expected to be an integer, actual type: {type(stack_size)}"
             )
-        if not 0 < stack_size:
+        if not stack_size > 0:
             raise ValueError(
                 f"The stack_size needs to be greater than zero, actual value: {stack_size}"
             )

@@ -76,7 +76,7 @@ class ExampleWrapper(Wrapper):
         self, action: WrapperActType
     ) -> tuple[WrapperObsType, float, bool, bool, dict[str, Any]]:
         """Steps through the environment."""
-        obs, reward, termination, truncation, info = self.env.step(action)
+        obs, _reward, termination, truncation, info = self.env.step(action)
         return obs, self.new_reward, termination, truncation, info
 
     def access_hidden_np_random(self):

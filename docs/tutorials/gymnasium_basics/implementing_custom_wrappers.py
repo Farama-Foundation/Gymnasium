@@ -59,7 +59,7 @@ class RelativePosition(ObservationWrapper):
 # :meth:`gymnasium.ActionWrapper.action`. Moreover, you should specify the domain of that transformation
 # by updating the action space of the wrapper.
 #
-# Let’s say you have an environment with action space of type :class:`gymnasium.spaces.Box`, but you would only like
+# Let's say you have an environment with action space of type :class:`gymnasium.spaces.Box`, but you would only like
 # to use a finite subset of actions. Then, you might want to implement the following wrapper:
 
 

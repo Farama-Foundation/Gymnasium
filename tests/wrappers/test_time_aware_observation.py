@@ -23,8 +23,8 @@ def test_default(env_id):
     assert isinstance(wrapped_env.observation_space, spaces.Box)
     assert wrapped_env.observation_space.shape[0] == env.observation_space.shape[0] + 1
 
-    obs, info = env.reset()
-    wrapped_obs, wrapped_obs_info = wrapped_env.reset()
+    obs, _info = env.reset()
+    wrapped_obs, _ = wrapped_env.reset()
     assert wrapped_env.timesteps == 0.0
     assert wrapped_obs[-1] == 0.0, wrapped_obs
     assert wrapped_obs.shape[0] == obs.shape[0] + 1
@@ -39,7 +39,7 @@ def test_default(env_id):
     assert wrapped_obs[-1] == 2.0
     assert wrapped_obs.shape[0] == obs.shape[0] + 1
 
-    wrapped_obs, wrapped_obs_info = wrapped_env.reset()
+    wrapped_obs, _wrapped_obs_info = wrapped_env.reset()
     assert wrapped_env.timesteps == 0.0
     assert wrapped_obs[-1] == 0.0
     assert wrapped_obs.shape[0] == obs.shape[0] + 1

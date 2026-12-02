@@ -102,8 +102,8 @@ class Text(Space[str]):
 
     def sample(
         self,
-        mask: None | (tuple[int | None, NDArray[np.int8] | None]) = None,
-        probability: None | (tuple[int | None, NDArray[np.float64] | None]) = None,
+        mask: tuple[int | None, NDArray[np.int8] | None] | None = None,
+        probability: tuple[int | None, NDArray[np.float64] | None] | None = None,
     ) -> str:
         """Generates a single random sample from this space with by default a random length between ``min_length`` and ``max_length`` and sampled from the ``charset``.
 

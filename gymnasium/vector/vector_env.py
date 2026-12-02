@@ -214,7 +214,7 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
         *,
         seed: int | None = None,
         options: dict[str, Any] | None = None,
-    ) -> tuple[ObsType, dict[str, Any]]:  # type: ignore
+    ) -> tuple[ObsType, dict[str, Any]]:
         """Reset all parallel environments and return a batch of initial observations and info.
 
         Args:
@@ -325,7 +325,6 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
 
     def close_extras(self) -> None:
         """Clean up the extra resources e.g. beyond what's in this base class."""
-        pass
 
     @property
     def np_random(self) -> np.random.Generator:

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 
 PRNGKeyType: TypeAlias = jax.Array
-RenderStateType = tuple["pygame.Surface", str, int]  # type: ignore  # noqa: F821
+RenderStateType = tuple["pygame.Surface", str, int]
 
 
 deck = jnp.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10])

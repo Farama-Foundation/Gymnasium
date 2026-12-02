@@ -182,7 +182,7 @@ def test_verify_reward_survive(env_name: str, version: str):
 
     terminal = False
     for _ in range(80):
-        obs, rew, terminal, truncated, info = env.step(env.action_space.sample())
+        _obs, _rew, terminal, _truncated, info = env.step(env.action_space.sample())
 
         if terminal:
             assert info["reward_survive"] == 0
@@ -368,7 +368,7 @@ def test_ant_com(version: str):
 
     random_control = env.action_space.sample()
     # This calls mujoco.mj_step(env.model, env.data, nstep=env.frame_skip)
-    _, _, _, _, info = env.step(random_control)
+    _, _, _, _, _info = env.step(random_control)
     mujoco.mj_kinematics(env.model, env.data)
 
     x_position_after = env.data.qpos[0]
