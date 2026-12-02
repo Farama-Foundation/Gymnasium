@@ -8,7 +8,7 @@
 The Farama Foundation maintains a number of other [projects](https://farama.org/projects), which use the Gymnasium API, environments include:
 gridworlds ([Minigrid](https://minigrid.farama.org/)),
 robotics ([Gymnasium-Robotics](https://robotics.farama.org/)),
-3D navigation ([Miniworld](https://github.com/Farama-Foundation/Miniworld)),
+3D navigation ([Miniworld](https://miniworld.farama.org/)),
 web interaction ([MiniWoB++](https://miniwob.farama.org/)),
 arcade games ([Arcade Learning Environment](https://github.com/Farama-Foundation/Arcade-Learning-Environment)),
 Doom ([ViZDoom](https://vizdoom.farama.org/)),
@@ -258,6 +258,13 @@ goal-RL ([Gymnasium-Robotics](https://robotics.farama.org/)).
 
   tmrl is a distributed framework for training Deep Reinforcement Learning AIs in real-time applications. It is demonstrated on the TrackMania 2020 video game.
 
+- [Victris Arena: 1v1 bot battles with a live ranked ladder](https://github.com/Victris-AI/victris-arena-sdk/tree/main/python)
+
+  ![Gymnasium version dependency](https://img.shields.io/badge/Gymnasium-%3E%3D1.1-blue)
+  ![GitHub stars](https://img.shields.io/github/stars/Victris-AI/victris-arena-sdk)
+
+  Victris Arena is a tile-based 1v1 fighting game with fog of war, a shrinking zone and pickups, where both fighters' turns resolve together each tick. `ArenaEnv` plays one match per episode against a built-in bot, and `ArenaVectorEnv` and `ArenaSelfPlayEnv` step many matches in one call; the reference `Basic` encoder gives a 9-channel map grid, 19 features and an action mask over 68 discrete actions. The environments run the same match code as the game's [public ladder](https://victrisarena.com), so a trained policy can connect over a WebSocket and play rated matches against other people's bots. Install with `pip install victris-arena-sim` (MIT); Stable-Baselines3 and PettingZoo integrations are included.
+
 ### Mathematics / Computational
 *Reduce computational compute, prove math theorems, and more.*
 
@@ -284,6 +291,13 @@ goal-RL ([Gymnasium-Robotics](https://robotics.farama.org/)).
   ![GitHub stars](https://img.shields.io/github/stars/JacopoPan/aerial-autonomy-stack)
 
   Multi-drone PX4 and ArduPilot ROS2 control of quadrotors and VTOL planes in Gazebo Sim, with YOLO, LiDAR, Dockerized Gym simulation, and JetPack deployment.
+
+- [Alloy: robot learning tasks with cloth, liquids and rigid robots in one scene](https://github.com/argonrobotics-ai/alloy)
+
+  ![Gymnasium version dependency](https://img.shields.io/badge/Gymnasium-v1.0.0-blue)
+  ![GitHub stars](https://img.shields.io/github/stars/argonrobotics-ai/alloy)
+
+  Alloy is an open-source physics engine for robot learning, built on MuJoCo Warp and Newton, supporting rigid robots, cloth, soft bodies, sand and liquids. Its vector environments step many worlds at once on a GPU or a CPU, and `gym.make_vec` builds them after `alloy.envs.register_gymnasium()`. The ready-made tasks include a gripper lift, Franka reach and pick, peg insertion, drawer opening, pouring water into a bowl and an experimental towel fold.
 
 - [Balloon Popping Challenge: A 6-DoF Rocket GNC Simulation Gymnasium Environment](https://github.com/ARRC-Rocket/BalloonPoppingChallenge)
 
@@ -441,7 +455,7 @@ goal-RL ([Gymnasium-Robotics](https://robotics.farama.org/)).
   ![Gymnasium version dependency](https://img.shields.io/badge/Gymnasium-v0.26.3-blue)
   ![GitHub stars](https://img.shields.io/github/stars/automl/DACBench)
 
-  A benchmark library for [Dynamic Algorithm Configuration](https://github.com/automl/DACBench). Its focus is on reproducibility and comparability of different DAC methods as well as easy analysis of the optimization process.
+  A benchmark library for [Dynamic Algorithm Configuration](https://arxiv.org/abs/2205.13881). Its focus is on reproducibility and comparability of different DAC methods as well as easy analysis of the optimization process.
 
 - [EnvPool: C++-based high-performance parallel environment execution](https://github.com/sail-sg/envpool)
 

@@ -1,4 +1,5 @@
 import os
+import tempfile
 import time
 
 import glfw
@@ -172,7 +173,11 @@ class BaseRender:
 
 
 class OffScreenViewer(BaseRender):
-    """Offscreen rendering class with opengl context."""
+    """Offscreen rendering class with opengl context.
+
+    The offscreen framebuffer is grown to fit the requested viewport if the model
+    declares a smaller one, but is never shrunk below the declared size.
+    """
 
     def __init__(
         self,
@@ -224,6 +229,16 @@ class OffScreenViewer(BaseRender):
                 )
 
     def _set_mujoco_buffer(self):
+        # MjrContext sizes the offscreen framebuffer from model.vis.global_.off*,
+        # so grow it if the requested viewport is larger (otherwise the excess is
+        # never drawn and reads back as black bands).
+        width, height = self.viewport.width, self.viewport.height
+        if self.con.offWidth < width or self.con.offHeight < height:
+            mujoco.mjr_resizeOffscreen(
+                max(self.con.offWidth, width),
+                max(self.con.offHeight, height),
+                self.con,
+            )
         mujoco.mjr_setBuffer(mujoco.mjtFramebuffer.mjFB_OFFSCREEN, self.con)
 
     def make_context_current(self):
@@ -355,7 +370,7 @@ class WindowViewer(BaseRender):
         self._contacts = False
         self._render_every_frame = True
         self._image_idx = 0
-        self._image_path = "/tmp/frame_%07d.png"
+        self._image_path = os.path.join(tempfile.gettempdir(), "frame_%07d.png")
         self._time_per_render = 1 / 60.0
         self._run_speed = 1.0
         self._loop_count = 0
@@ -725,8 +740,11 @@ class MujocoRenderer:
             model: MjModel data structure of the MuJoCo simulation
             data: MjData data structure of the MuJoCo simulation
             default_cam_config: dictionary with attribute values of the viewer's default camera, https://mujoco.readthedocs.io/en/latest/XMLreference.html?highlight=camera#visual-global
-            width: width of the OpenGL rendering context
-            height: height of the OpenGL rendering context
+            width: width of the OpenGL rendering context. The offscreen framebuffer
+                is grown to this size if the model declares a smaller one, but never
+                shrunk below the declared size
+            height: height of the OpenGL rendering context, grown but never shrunk
+                in the same way as `width`
             max_geom: maximum number of geometries to render
             camera_id: The integer camera id from which to render the frame in the MuJoCo simulation
             camera_name: The string name of the camera from which to render the frame in the MuJoCo simulation. This argument should not be passed if using camera_id instead and vice versa
@@ -827,9 +845,8 @@ class MujocoRenderer:
             self._set_cam_config()
             self._viewers[render_mode] = self.viewer
 
-        if len(self._viewers.keys()) > 1:
-            # Only one context can be current at a time
-            self.viewer.make_context_current()
+        # Other renderers or applications can change the current OpenGL context.
+        self.viewer.make_context_current()
 
         return self.viewer
 
