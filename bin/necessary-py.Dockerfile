@@ -22,6 +22,6 @@ WORKDIR /usr/local/gymnasium/
 
 RUN pip install uv
 RUN uv pip install --system --upgrade "numpy>=1.21,<2.0; python_version < '3.13'" "numpy>=2.1; python_version >= '3.13'"
-RUN uv pip install --system .[testing] --no-cache-dir
+RUN uv pip install --system . --group test --no-cache-dir
 
 ENTRYPOINT ["/usr/local/gymnasium/bin/docker_entrypoint"]
