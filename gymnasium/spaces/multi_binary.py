@@ -62,7 +62,7 @@ class MultiBinary(Space[NDArray[np.int8]]):
     @property
     def shape(self) -> tuple[int, ...]:
         """Has stricter type than gym.Space - never None."""
-        return self._shape  # type: ignore
+        return self._shape
 
     @property
     def is_np_flattenable(self) -> Literal[True]:

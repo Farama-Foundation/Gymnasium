@@ -12,5 +12,4 @@ __all__ = [
     "Continuous_MountainCarEnv",
     "MountainCarEnv",
     "PendulumEnv",
-    "PendulumEnv",
 ]

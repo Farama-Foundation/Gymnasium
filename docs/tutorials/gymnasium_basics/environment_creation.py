@@ -73,7 +73,7 @@ Subclassing gymnasium.Env
 -------------------------
 
 Before learning how to create your own environment you should check out
-`the documentation of Gymnasium’s API </api/env>`__.
+`the documentation of Gymnasium's API </api/env>`__.
 
 To illustrate the process of subclassing ``gymnasium.Env``, we will
 implement a very simplistic game, called ``GridWorldEnv``. We will write
@@ -110,12 +110,12 @@ Let us look at the source code of ``GridWorldEnv`` piece by piece:
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
 # Our custom environment will inherit from the abstract class
-# ``gymnasium.Env``. You shouldn’t forget to add the ``metadata``
+# ``gymnasium.Env``. You shouldn't forget to add the ``metadata``
 # attribute to your class. There, you should specify the render-modes that
 # are supported by your environment (e.g., ``"human"``, ``"rgb_array"``,
 # ``"ansi"``) and the framerate at which your environment should be
 # rendered. Every environment should support ``None`` as render-mode; you
-# don’t need to add it in the metadata. In ``GridWorldEnv``, we will
+# don't need to add it in the metadata. In ``GridWorldEnv``, we will
 # support the modes “rgb_array” and “human” and render at 4 FPS.
 #
 # The ``__init__`` method of our environment will accept the integer
@@ -201,7 +201,7 @@ class GridWorldEnv(gym.Env):
 #
 # Since we will need to compute observations both in ``reset`` and
 # ``step``, it is often convenient to have a (private) method ``_get_obs``
-# that translates the environment’s state into an observation. However,
+# that translates the environment's state into an observation. However,
 # this is not mandatory and you may as well compute observations in
 # ``reset`` and ``step`` separately. We return copies of the location
 # arrays, because the user keeps the observations returned to them: if we
@@ -243,14 +243,14 @@ class GridWorldEnv(gym.Env):
 # has ended, i.e. ``terminated`` or ``truncated`` is ``True``. Users may pass the ``seed`` keyword to ``reset`` to
 # initialize any random number generator that is used by the environment
 # to a deterministic state. It is recommended to use the random number
-# generator ``self.np_random`` that is provided by the environment’s base
+# generator ``self.np_random`` that is provided by the environment's base
 # class, ``gymnasium.Env``. If you only use this RNG, you do not need to
 # worry much about seeding, *but you need to remember to call
 # ``super().reset(seed=seed)``* to make sure that ``gymnasium.Env``
 # correctly seeds the RNG. Once this is done, we can randomly set the
-# state of our environment. In our case, we randomly choose the agent’s
+# state of our environment. In our case, we randomly choose the agent's
 # location and the random sample target positions, until it does not
-# coincide with the agent’s position.
+# coincide with the agent's position.
 #
 # The ``reset`` method should return a tuple of the initial observation
 # and some auxiliary information. We can use the methods ``_get_obs`` and
@@ -395,7 +395,7 @@ class GridWorldEnv(gym.Env):
 # ~~~~~
 #
 # The ``close`` method should close any open resources that were used by
-# the environment. In many cases, you don’t actually have to bother to
+# the environment. In many cases, you don't actually have to bother to
 # implement this method. However, in our example ``render_mode`` may be
 # ``"human"`` and we might need to close the window that has been opened:
 
@@ -407,7 +407,7 @@ class GridWorldEnv(gym.Env):
 
 # %%
 # In other environments ``close`` might also close files that were opened
-# or release other resources. You shouldn’t interact with the environment
+# or release other resources. You shouldn't interact with the environment
 # after having called ``close``.
 
 # %%
@@ -488,9 +488,9 @@ class GridWorldEnv(gym.Env):
 # code is run by importing ``gymnasium_env`` so if it were not possible to
 # import gymnasium_env explicitly, you could register while making by
 # ``env = gymnasium.make('gymnasium_env:gymnasium_env/GridWorld-v0')``. This
-# is especially useful when you’re allowed to pass only the environment ID
+# is especially useful when you're allowed to pass only the environment ID
 # into a third-party codebase (eg. learning library). This lets you
-# register your environment without needing to edit the library’s source
+# register your environment without needing to edit the library's source
 # code.
 
 # %%
@@ -535,7 +535,7 @@ class GridWorldEnv(gym.Env):
 #    import gymnasium_env
 #    env = gymnasium.make('gymnasium_env/GridWorld-v0')
 #
-# You can also pass keyword arguments of your environment’s constructor to
+# You can also pass keyword arguments of your environment's constructor to
 # ``gymnasium.make`` to customize the environment. In our case, we could
 # do:
 #
@@ -544,7 +544,7 @@ class GridWorldEnv(gym.Env):
 #    env = gymnasium.make('gymnasium_env/GridWorld-v0', size=10)
 #
 # Sometimes, you may find it more convenient to skip registration and call
-# the environment’s constructor yourself. Some may find this approach more
+# the environment's constructor yourself. Some may find this approach more
 # pythonic and environments that are instantiated like this are also
 # perfectly fine (but remember to add wrappers as well!).
 #
@@ -558,7 +558,7 @@ class GridWorldEnv(gym.Env):
 # Check out the `wrapper documentation </api/wrappers/>`__ for details on
 # how to use wrappers and instructions for implementing your own. In our
 # example, observations cannot be used directly in learning code because
-# they are dictionaries. However, we don’t actually need to touch our
+# they are dictionaries. However, we don't actually need to touch our
 # environment implementation to fix this! We can simply add a wrapper on
 # top of environment instances to flatten observations into a single
 # array:

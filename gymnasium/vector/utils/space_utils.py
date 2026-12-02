@@ -389,7 +389,7 @@ def _iterate_dict(space: Dict, items: Mapping[str, Any]) -> Iterator[dict[str, A
         strict=True,
     )
     for item in zip(*values, strict=True):
-        yield {key: value for key, value in zip(keys, item, strict=True)}
+        yield dict(zip(keys, item, strict=True))
 
 
 @singledispatch
@@ -567,14 +567,14 @@ def _create_empty_array_sequence(
             create_empty_array(space.feature_space, n=1, fn=fn) for _ in range(n)
         )
     else:
-        return tuple(tuple() for _ in range(n))
+        return tuple(() for _ in range(n))
 
 
 @create_empty_array.register(OneOf)
 def _create_empty_array_oneof(
     space: OneOf, n: int = 1, fn: Callable = np.zeros
 ) -> tuple[tuple[()], ...]:
-    return tuple(tuple() for _ in range(n))
+    return tuple(() for _ in range(n))
 
 
 @create_empty_array.register(Space)

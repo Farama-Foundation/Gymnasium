@@ -164,7 +164,7 @@ def test_iterator():
     for key in DICT_SPACE:
         assert key in DICT_SPACE.spaces
 
-    assert {key for key in DICT_SPACE} == DICT_SPACE.spaces.keys()
+    assert set(DICT_SPACE) == DICT_SPACE.spaces.keys()
 
 
 def test_keys_contains():

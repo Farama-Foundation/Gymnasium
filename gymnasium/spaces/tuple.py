@@ -176,16 +176,15 @@ class Tuple(Space[tuple[_T_co, ...]], typing.Sequence[_T_co]):
 
     def from_jsonable(self, sample_n: list[list[Any]]) -> list[tuple[Any, ...]]:
         """Convert a JSONable data type to a batch of samples from this space."""
-        return [
-            sample
-            for sample in zip(
+        return list(
+            zip(
                 *[
                     space.from_jsonable(sample_n[i])
                     for i, space in enumerate(self.spaces)
                 ],
                 strict=True,
             )
-        ]
+        )
 
     @overload
     def __getitem__(self, index: int) -> Space[_T_co]: ...

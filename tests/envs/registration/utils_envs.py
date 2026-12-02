@@ -22,7 +22,7 @@ class NoHuman(gym.Env):
 
     metadata = {"render_modes": ["rgb_array"], "render_fps": 4}
 
-    def __init__(self, render_mode: list[str] = None):
+    def __init__(self, render_mode: list[str] | None = None):
         assert render_mode in self.metadata["render_modes"]
         self.render_mode = render_mode
 

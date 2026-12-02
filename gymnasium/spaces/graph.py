@@ -52,7 +52,7 @@ class Graph(Space[GraphInstance]):
     def __init__(
         self,
         node_space: Space[Any],
-        edge_space: None | Space[Any],
+        edge_space: Space[Any] | None,
         seed: int | np.random.Generator | None = None,
     ) -> None:
         r"""Constructor of :class:`Graph`.

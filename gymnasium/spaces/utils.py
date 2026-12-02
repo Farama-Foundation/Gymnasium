@@ -273,10 +273,10 @@ def _flatten_dict(space: Dict, x: dict[str, Any]) -> dict[str, Any] | NDArray[An
 def _flatten_graph(space: Graph, x: GraphInstance) -> GraphInstance:
     """The nodes and edges should be an instances of a batched of a flattened node/edge space."""
     flat_node_space = flatten_space(space.node_space)
-    flattened_nodes = list(
+    flattened_nodes = [
         flatten(space.node_space, node)
         for node in gym.vector.utils.iterate(space.batch_node_space, x.nodes)
-    )
+    ]
     node_out = gym.vector.utils.create_empty_array(
         flat_node_space, n=len(flattened_nodes)
     )
@@ -287,10 +287,10 @@ def _flatten_graph(space: Graph, x: GraphInstance) -> GraphInstance:
     if x.edges is not None:
         assert space.edge_space is not None
         flat_edge_space = flatten_space(space.edge_space)
-        flattened_edges = list(
+        flattened_edges = [
             flatten(space.edge_space, edge)
             for edge in gym.vector.utils.iterate(space.batch_edge_space, x.edges)
-        )
+        ]
         edge_out = gym.vector.utils.create_empty_array(
             flat_edge_space, n=len(flattened_edges)
         )
@@ -692,7 +692,7 @@ def is_space_dtype_shape_equiv(space_1: Space, space_2: Space) -> bool:
             "`check_dtype_shape_equivalence` doesn't support Generic Gymnasium Spaces, "
         )
     else:
-        raise TypeError()
+        raise TypeError
 
 
 @is_space_dtype_shape_equiv.register(Box)

@@ -23,7 +23,7 @@ from celshast.gen_tutorials import generate_tutorials
 sys.path.insert(0, os.path.abspath("."))  # For building from root
 sys.path.insert(0, os.path.abspath(".."))  # For building from docs dir
 
-import gymnasium  # noqa: E402
+import gymnasium
 
 project = "Gymnasium"
 copyright = f"{time.localtime().tm_year} Farama Foundation"

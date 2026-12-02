@@ -207,7 +207,6 @@ class Env(Generic[ObsType, ActType]):
         This is critical for closing rendering windows, database or HTTP connections.
         Calling ``close`` on an already closed environment has no effect and won't raise an error.
         """
-        pass
 
     @property
     def unwrapped(self) -> Env[ObsType, ActType]:
@@ -623,7 +622,7 @@ class ActionWrapper(Wrapper[ObsType, WrapperActType, ObsType, ActType]):
 
     If you would like to apply a function to the action before passing it to the base environment,
     you can simply inherit from :class:`ActionWrapper` and overwrite the method :meth:`action` to implement
-    that transformation. The transformation defined in that method must take values in the base environment’s
+    that transformation. The transformation defined in that method must take values in the base environment's
     action space. However, its domain might differ from the original action space.
     In that case, you need to specify the new action space of the wrapper by setting :attr:`action_space` in
     the :meth:`__init__` method of your wrapper.

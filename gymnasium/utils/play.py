@@ -109,7 +109,7 @@ class PlayableGame:
             raise TypeError(
                 f"keys_to_action must be a dictionary, got {type(keys_to_action)}"
             )
-        relevant_keys = set(sum((list(k) for k in keys_to_action.keys()), []))
+        relevant_keys = {key for keys in keys_to_action for key in keys}
         return relevant_keys
 
     def _get_video_size(self, zoom: float | None = None) -> tuple[int, int]:

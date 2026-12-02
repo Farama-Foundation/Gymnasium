@@ -187,12 +187,12 @@ class FilterObservation(
                 raise ValueError(f"Duplicate keys exist, filter_keys: {filter_keys}")
 
             if any(
-                0 < key and key >= len(env.observation_space) for key in filter_keys
+                key > 0 and key >= len(env.observation_space) for key in filter_keys
             ):
                 missing_index = [
                     key
                     for key in filter_keys
-                    if 0 < key and key >= len(env.observation_space)
+                    if key > 0 and key >= len(env.observation_space)
                 ]
                 raise ValueError(
                     "All the `filter_keys` must be included in the length of the observation space.\n"

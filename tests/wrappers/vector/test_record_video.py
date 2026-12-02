@@ -229,7 +229,7 @@ def test_record_video_step_returns_arrays_not_scalars():
 
     envs.reset(seed=42)
     envs.action_space.seed(42)
-    obs, rewards, terminations, truncations, info = envs.step(
+    _obs, rewards, terminations, truncations, _info = envs.step(
         envs.action_space.sample()
     )
 

@@ -95,6 +95,5 @@ This environment is part of the [{env_module_name} environments](../{env_module}
             env_module,
             snake_env_name + ".md",
         )
-        file = open(env_md_path, "w", encoding="utf-8")
-        file.write(env_page)
-        file.close()
+        with open(env_md_path, "w", encoding="utf-8") as file:
+            file.write(env_page)

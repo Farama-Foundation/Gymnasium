@@ -215,7 +215,7 @@ class OffScreenViewer(BaseRender):
                 ) from e
 
         else:
-            for name, _ in _ALL_RENDERERS.items():
+            for name in _ALL_RENDERERS.keys():
                 try:
                     self.opengl_context = _ALL_RENDERERS[name](width, height)
                     self.backend = name
@@ -862,5 +862,5 @@ class MujocoRenderer:
 
     def close(self):
         """Close the OpenGL rendering contexts of all viewer modes"""
-        for _, viewer in self._viewers.items():
+        for viewer in self._viewers.values():
             viewer.close()

@@ -23,8 +23,8 @@ def test_vectorize_box_to_dict_action():
         ),
     )
 
-    obs, _ = envs.reset()
-    obs, _, _, _, _ = envs.step(envs.action_space.sample())
+    envs.reset()
+    _obs, _, _, _, _ = envs.step(envs.action_space.sample())
     envs.close()
 
 

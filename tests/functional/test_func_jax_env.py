@@ -132,7 +132,7 @@ def test_equal_episode_length(vectorization_mode: str):
     for t in range(1000):
         actions = env.action_space.sample()
 
-        next_obs, reward, term, trunc, info = env.step(actions)
+        _next_obs, _reward, term, trunc, _info = env.step(actions)
 
         done = np.logical_or(term, trunc).any()
 
@@ -142,4 +142,4 @@ def test_equal_episode_length(vectorization_mode: str):
             assert t not in expected_dones
 
         if done:
-            obs, *_ = env.step(actions)
+            _obs, *_ = env.step(actions)

@@ -4,10 +4,6 @@ import gymnasium as gym
 from gymnasium.envs.classic_control import CartPoleEnv
 from gymnasium.envs.registration import EnvSpec
 
-
-# To ignore the trailing whitespaces, will need flake to ignore this file.
-# flake8: noqa
-
 EXAMPLE_ENTRY_POINT = "gymnasium.envs.classic_control.cartpole:CartPoleEnv"
 
 

@@ -92,19 +92,47 @@ gymnasium = [
     "py.typed",
 ]
 
+[tool.ruff]
+# Apply `exclude` below to files that pre-commit passes explicitly
+force-exclude = true
+
+[tool.ruff.format]
+# Ruff >= 0.17 also formats Python code blocks in Markdown; docs snippets are
+# often partial (e.g. indented methods) or hand-aligned, so leave them alone.
+exclude = ["*.md"]
+
 [tool.ruff.lint]
- select = [
-      "E",  # pycodestyle errors
-      "F",  # pyflakes
-      "UP", # pyupgrade
-      "I",  # isort
-      "D",  # pydocstyle
-      "B",  # bugbear
+select = [
+    "E",    # pycodestyle errors
+    "F",    # pyflakes
+    "UP",   # pyupgrade
+    "I",    # isort
+    "D",    # pydocstyle
+    "B",    # bugbear
+    "C4",   # flake8-comprehensions
+    "ISC",  # flake8-implicit-str-concat
+    "NPY",  # numpy-specific rules
+    "PERF", # perflint
+    "PGH",  # pygrep-hooks (blanket ignore / noqa comments)
+    "PIE",  # flake8-pie
+    "RSE",  # flake8-raise
+    "RUF",  # ruff-specific rules
+    "SIM",  # flake8-simplify
 ]
 ignore = [
-    "E501"
+    "E501",
+    "RUF005",  # `[*a, b]` instead of `a + [b]`, the fix changes behaviour when `a` is a tuple or array
+    "RUF012",  # mutable class attributes, e.g. `metadata = {...}` on environments
+    "RUF022",  # `__all__` is grouped by topic, not sorted
+    "PERF401", # manual list comprehension, style only
+    "SIM102",  # collapsible `if`, style only
+    "SIM105",  # `contextlib.suppress`, style only
+    "SIM108",  # ternary operator, style only
+    "SIM117",  # combine nested `with` statements, style only
+    "SIM118",  # `key in space.keys()` -> `key in space` is wrong for `spaces.Dict`, whose `__contains__` checks samples
 ]
-# Ideas: "COM", "C4", "EXE", "FA", "ISC", "PT", "Q", "RSE", "SIM", "TC", "NPY", "RUF"
+allowed-confusables = ["×", "–", "α", "γ"]
+# Ideas: "COM", "EXE", "FA", "PT", "Q", "TC"
 
 [tool.ruff.lint.per-file-ignores]
 # Disable all docstring rules
@@ -112,8 +140,8 @@ ignore = [
 "gymnasium/envs/classic_control/*" = ["D"]  # TODO remove
 "gymnasium/envs/mujoco/*" = ["D"]  # TODO remove
 "gymnasium/envs/toy_text/*" = ["D"]  # TODO remove
-"tests/*" = ["D"]  # TODO remove
-"docs/*" = ["D"]  # TODO remove
+"tests/*" = ["D", "NPY002"]  # TODO remove D
+"docs/*" = ["D", "NPY002"]  # TODO remove D
 
 "gymnasium/envs/mujoco/mujoco_rendering.py" = ["UP031"]
 

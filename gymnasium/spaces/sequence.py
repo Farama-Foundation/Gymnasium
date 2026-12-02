@@ -106,8 +106,8 @@ class Sequence(Space[tuple[Any, ...] | Any]):
 
     def sample(
         self,
-        mask: tuple[None | int | NDArray[np.integer], Any] | None = None,
-        probability: tuple[None | int | NDArray[np.integer], Any] | None = None,
+        mask: tuple[int | NDArray[np.integer] | None, Any] | None = None,
+        probability: tuple[int | NDArray[np.integer] | None, Any] | None = None,
     ) -> tuple[Any, ...] | Any:
         """Generates a single random sample from this space.
 
@@ -158,13 +158,13 @@ class Sequence(Space[tuple[Any, ...] | Any]):
 
     def generate_sample_length(
         self,
-        length_mask: None | np.integer | NDArray[np.integer],
-        mask_type: None | str,
+        length_mask: np.integer | NDArray[np.integer] | None,
+        mask_type: str | None,
     ) -> int:
         """Generate the sample length for a given length mask and mask type."""
         if length_mask is not None:
             if np.issubdtype(type(length_mask), np.integer):
-                assert 0 <= length_mask, (
+                assert length_mask >= 0, (
                     f"Expects the length mask of `{mask_type}` to be greater than or equal to zero, actual value: {length_mask}"
                 )
 
@@ -173,7 +173,7 @@ class Sequence(Space[tuple[Any, ...] | Any]):
                 assert len(length_mask.shape) == 1, (
                     f"Expects the shape of the length mask of `{mask_type}` to be 1-dimensional, actual shape: {length_mask.shape}"
                 )
-                assert np.all(0 <= length_mask), (
+                assert np.all(length_mask >= 0), (
                     f"Expects all values in the length_mask of `{mask_type}` to be greater than or equal to zero, actual values: {length_mask}"
                 )
                 assert np.issubdtype(length_mask.dtype, np.integer), (

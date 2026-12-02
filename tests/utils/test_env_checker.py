@@ -170,7 +170,7 @@ def test_check_reset_seed_determinism_snapshots_reused_observations():
 
     with pytest.raises(
         AssertionError,
-        match="Using `env.reset\(seed=123\)` is non-deterministic as the observations are not equivalent.",
+        match=r"Using `env.reset\(seed=123\)` is non-deterministic as the observations are not equivalent.",
     ):
         check_reset_seed_determinism(env)
 
@@ -245,9 +245,11 @@ def test_check_reset_return_type(test, func: Callable, message: str):
         [
             UserWarning,
             _deprecated_return_info,
-            "`return_info` is deprecated as an optional argument to `reset`. `reset`"
-            "should now always return `obs, info` where `obs` is an observation, and `info` is a dictionary"
-            "containing additional information.",
+            (
+                "`return_info` is deprecated as an optional argument to `reset`. `reset`"
+                "should now always return `obs, info` where `obs` is an observation, and `info` is a dictionary"
+                "containing additional information."
+            ),
         ],
     ],
 )
