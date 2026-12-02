@@ -141,3 +141,26 @@ def test_vectorized(env_class):
         assert "final_info" not in info
         assert "_final_observation" not in info
         assert "_final_info" not in info
+
+
+def test_cartpole_matches_numpy_cartpole():
+    """Checks that the jax CartPole has the same dynamics as the numpy CartPole."""
+    from gymnasium.envs.classic_control.cartpole import CartPoleEnv
+
+    func_env = CartPoleFunctional()
+    numpy_env = CartPoleEnv()
+    numpy_env.reset(seed=0)
+
+    state = jnp.array([0.01, -0.02, 0.03, 0.01], dtype=jnp.float32)
+    numpy_env.state = np.array(state, dtype=np.float64)
+    for action in [1, 0, 1, 1, 0]:
+        state = func_env.transition(state, action)
+        numpy_obs, *_ = numpy_env.step(action)
+
+        assert np.allclose(state, numpy_obs, atol=1e-5)
+
+
+def test_cartpole_derived_params():
+    params = CartPoleFunctional().get_default_params(masspole=0.2, length=1.0)
+    assert np.isclose(params.total_mass, 1.2)
+    assert np.isclose(params.polemass_length, 0.2)

@@ -1,4 +1,6 @@
 import collections
+import inspect
+import pickle
 import warnings
 
 import mujoco
@@ -767,3 +769,30 @@ def test_half_cheetah_mass(version: str, capfd):
     np.testing.assert_allclose(
         env.model.body_inertia, ref_model.body_inertia, atol=1e-12
     )
+
+
+@pytest.mark.parametrize("env_name", ALL_MUJOCO_ENVS)
+def test_ezpickle_args(env_name: str):
+    """Verify that the `EzPickle` arguments match the constructor arguments, such that pickled environments keep their arguments."""
+    env_class = type(gym.make(f"{env_name}-v5").unwrapped)
+    signature = inspect.signature(env_class.__init__)
+
+    kwargs = {
+        name: param.default + 0.5
+        for name, param in signature.parameters.items()
+        if isinstance(param.default, float)
+    }
+    env = env_class(**kwargs)
+
+    pickled_args = signature.bind(
+        env, *env._ezpickle_args, **env._ezpickle_kwargs
+    ).arguments
+    for name, value in kwargs.items():
+        assert pickled_args[name] == value, name
+
+    pickled_env = pickle.loads(pickle.dumps(env))
+    unpickled_args = signature.bind(
+        pickled_env, *pickled_env._ezpickle_args, **pickled_env._ezpickle_kwargs
+    ).arguments
+    for name, value in kwargs.items():
+        assert unpickled_args[name] == value, name
