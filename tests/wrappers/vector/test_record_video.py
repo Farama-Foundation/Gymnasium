@@ -208,6 +208,41 @@ def test_video_length(autoreset_mode, video_length: int = 10, n_envs=10):
     assert len(mp4_files) == 1
 
 
+def test_record_first_only_partial_reset_of_other_envs(n_envs=8):
+    """Test that resetting only other sub-environments doesn't add frames to the first environment's video."""
+    envs = gym.make_vec(
+        "CartPole-v1",
+        num_envs=n_envs,
+        render_mode="rgb_array",
+        vectorization_mode=gym.VectorizeMode.SYNC,
+        vector_kwargs={"autoreset_mode": AutoresetMode.DISABLED},
+    )
+    envs = RecordVideo(
+        envs, "videos", episode_trigger=lambda x: x == 0, record_first_only=True
+    )
+
+    envs.reset(seed=123)
+    envs.action_space.seed(123)
+    steps, other_env_resets = 0, 0
+    while True:
+        _, _, terminations, truncations, _ = envs.step(envs.action_space.sample())
+        steps += 1
+
+        dones = np.logical_or(terminations, truncations)
+        if dones[0]:
+            break
+        elif np.any(dones):
+            envs.reset(options={"reset_mask": dones})
+            other_env_resets += 1
+
+    assert other_env_resets > 0
+    # the reset frame and a frame for each step of the first sub-environment
+    assert len(envs.recorded_frames) == steps + 1
+
+    envs.close()
+    shutil.rmtree("videos")
+
+
 def test_record_video_step_returns_arrays_not_scalars():
     """Regression test for https://github.com/Farama-Foundation/Gymnasium/issues/1580.
 
