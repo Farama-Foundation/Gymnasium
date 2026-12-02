@@ -26,7 +26,8 @@ on the next step (`AutoresetMode.NEXT_STEP`, the default for Gymnasium’s imple
 (`AutoresetMode.DISABLED`). The mode used by a vector environment should be available in `metadata["autoreset_mode"]`.
 As the mode changes what [`step()`](#gymnasium.vector.VectorEnv.step) returns at the end of an episode, training code must handle it correctly.
 Warning, some vector implementations, wrappers or training algorithms will only support particular autoreset modes.
-See [https://gymnasium.farama.org/api/vector/autoreset/](https://gymnasium.farama.org/api/vector/autoreset/) for each mode’s behaviour and example training loops,
+See [https://gymnasium.farama.org/main/api/vector/autoreset/](https://gymnasium.farama.org/main/api/vector/autoreset/)
+for each mode’s behaviour and example training loops,
 and [https://farama.org/Vector-Autoreset-Mode](https://farama.org/Vector-Autoreset-Mode) for background.
 
 #### NOTE
@@ -101,7 +102,8 @@ Take an action for each parallel environment.
 
 #### NOTE
 What is returned for a sub-environment whose episode ends depends on the autoreset mode,
-`metadata["autoreset_mode"]`, see [https://gymnasium.farama.org/api/vector/autoreset/](https://gymnasium.farama.org/api/vector/autoreset/).
+`metadata["autoreset_mode"]`, see
+[https://gymnasium.farama.org/main/api/vector/autoreset/](https://gymnasium.farama.org/main/api/vector/autoreset/).
 
 - `AutoresetMode.NEXT_STEP` (default) - The final observation, reward, termination, truncation and info
   are returned as normal. On the next step, the sub-environment’s action is ignored and it is reset,

@@ -317,14 +317,8 @@ Moreover, the most recent rewards and episode lengths are stored in buffers that
 `wrapped_env.return_queue` and `wrapped_env.length_queue` respectively.
 
 * **Variables:**
-  * **return_queue** (*deque* *[**np.float64* *]*) – The cumulative rewards of the last `deque_size`-many episodes
-  * **length_queue** (deque[
-
-    ```
-    np.int_
-    ```
-
-    ]) – The lengths of the last `deque_size`-many episodes
+  * **return_queue** (`deque[np.float64]`) – The cumulative rewards of the last `deque_size`-many episodes
+  * **length_queue** (`deque[np.int_]`) – The lengths of the last `deque_size`-many episodes
 
 ### Example
 

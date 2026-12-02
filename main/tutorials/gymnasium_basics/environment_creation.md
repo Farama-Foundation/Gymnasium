@@ -17,7 +17,7 @@ This tutorial shows how to create new environment and links to relevant useful w
 
 ### Recommended solution
 
-1. Install `pipx` following the [pipx documentation](https://pipx.pypa.io/stable/how-to/install-pipx/).
+1. Install `pipx` following the [pipx documentation](https://pipx.pypa.io/stable/how-to/install-pipx.html).
 2. Then install Copier:
 
 ```console

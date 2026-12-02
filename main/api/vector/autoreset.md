@@ -183,7 +183,8 @@ The autoreset modes of a vector environment, deciding when a sub-environment is 
 
 The mode of a vector environment is given by `metadata["autoreset_mode"]` and, for [`SyncVectorEnv`](sync_vector_env.md#gymnasium.vector.SyncVectorEnv) and
 [`AsyncVectorEnv`](async_vector_env.md#gymnasium.vector.AsyncVectorEnv), is set with the `autoreset_mode` argument (an `AutoresetMode` or its string value).
-See [https://gymnasium.farama.org/api/vector/autoreset/](https://gymnasium.farama.org/api/vector/autoreset/) for details and example training loops for each mode.
+See [https://gymnasium.farama.org/main/api/vector/autoreset/](https://gymnasium.farama.org/main/api/vector/autoreset/)
+for details and example training loops for each mode.
 
 ### Examples
 

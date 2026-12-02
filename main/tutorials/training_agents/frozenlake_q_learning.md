@@ -533,7 +533,7 @@ signal.
 
 - Code inspired by [Deep Reinforcement Learning
   Course](https://simoninithomas.github.io/Deep_reinforcement_learning_Course/)
-  by Thomas Simonini ([https://www.simoninithomas.com/](https://www.simoninithomas.com/))
+  by Thomas Simonini ([https://github.com/simoninithomas](https://github.com/simoninithomas))
 - [Dissecting Reinforcement
   Learning-Part.2](https://mpatacchiola.github.io/blog/2017/01/15/dissecting-reinforcement-learning-2.html)
 - [David Silver’s course](https://www.davidsilver.uk/teaching/) in

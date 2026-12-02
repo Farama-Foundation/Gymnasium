@@ -577,7 +577,8 @@
 <dd><p>The autoreset modes of a vector environment, deciding when a sub-environment is reset after its episode ends.</p>
 <p>The mode of a vector environment is given by <code class="docutils literal notranslate"><span class="pre">metadata[&quot;autoreset_mode&quot;]</span></code> and, for <a class="reference internal" href="../sync_vector_env/#gymnasium.vector.SyncVectorEnv" title="gymnasium.vector.SyncVectorEnv"><code class="xref py py-class docutils literal notranslate"><span class="pre">SyncVectorEnv</span></code></a> and
 <a class="reference internal" href="../async_vector_env/#gymnasium.vector.AsyncVectorEnv" title="gymnasium.vector.AsyncVectorEnv"><code class="xref py py-class docutils literal notranslate"><span class="pre">AsyncVectorEnv</span></code></a>, is set with the <code class="docutils literal notranslate"><span class="pre">autoreset_mode</span></code> argument (an <code class="docutils literal notranslate"><span class="pre">AutoresetMode</span></code> or its string value).
-See <a class="reference external" href="https://gymnasium.farama.org/api/vector/autoreset/">https://gymnasium.farama.org/api/vector/autoreset/</a> for details and example training loops for each mode.</p>
+See <a class="reference external" href="https://gymnasium.farama.org/main/api/vector/autoreset/">https://gymnasium.farama.org/main/api/vector/autoreset/</a>
+for details and example training loops for each mode.</p>
 <p class="rubric">Examples</p>
 <p>The first sub-environment’s episode is truncated on the first step, the second sub-environment’s continues.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>

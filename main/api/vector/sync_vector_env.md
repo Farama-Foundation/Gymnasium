@@ -48,7 +48,7 @@ array([False, False])
     allows the user to set some custom observation space mode not covered by ‘same’ or ‘different.’
   * **autoreset_mode** – When sub-environments are reset after their episode ends, either an [`AutoresetMode`](autoreset.md#gymnasium.vector.AutoresetMode)
     or its string value (`"NextStep"`, `"SameStep"` or `"Disabled"`), recorded in `metadata["autoreset_mode"]`.
-    See [https://gymnasium.farama.org/api/vector/autoreset/](https://gymnasium.farama.org/api/vector/autoreset/) for more information.
+    See [https://gymnasium.farama.org/main/api/vector/autoreset/](https://gymnasium.farama.org/main/api/vector/autoreset/) for more information.
 * **Raises:**
   **RuntimeError** – If the observation space of some sub-environment does not match observation_space
       (or, by default, the observation space of the first sub-environment).
