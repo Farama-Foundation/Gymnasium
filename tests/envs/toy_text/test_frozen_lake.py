@@ -1,5 +1,6 @@
 import re
 
+import numpy as np
 import pytest
 
 from gymnasium.envs.toy_text.frozen_lake import FrozenLakeEnv, generate_random_map
@@ -29,6 +30,25 @@ def test_sprites_fit_rectangular_cells(desc, monkeypatch):
         ):
             assert sprite.get_width() <= env.cell_size[0]
             assert sprite.get_height() <= env.cell_size[1]
+    finally:
+        env.close()
+
+
+def test_falling_in_a_hole_only_changes_that_hole(monkeypatch):
+    pytest.importorskip("pygame")
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+
+    env = FrozenLakeEnv(desc=["SH", "HG"], is_slippery=False, render_mode="rgb_array")
+    try:
+        env.reset(seed=0)
+        before = env.render()
+        width, height = env.cell_size
+        np.testing.assert_array_equal(before[:height, width:], before[height:, :width])
+
+        env.step(2)  # move right into the top hole
+        after = env.render()
+        assert not np.array_equal(after[:height, width:], before[:height, width:])
+        np.testing.assert_array_equal(after[height:, :width], before[height:, :width])
     finally:
         env.close()
 
