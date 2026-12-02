@@ -13,6 +13,18 @@ from gymnasium.spaces import Box, Discrete
 from gymnasium.spaces.space import Space
 
 
+def _reseed_space(space: Space[Any]) -> None:
+    """Reseed a space (or leaf subspaces of Dict/Tuple spaces) from its RNG."""
+    if isinstance(space, gym.spaces.Dict):
+        for subspace in space.spaces.values():
+            _reseed_space(subspace)
+    elif isinstance(space, gym.spaces.Tuple):
+        for subspace in space.spaces:
+            _reseed_space(subspace)
+    else:
+        space.seed(int(space.np_random.integers(np.iinfo(np.int32).max)))
+
+
 class GraphInstance(NamedTuple):
     """A Graph space instance.
 
@@ -234,9 +246,9 @@ class Graph(Space[GraphInstance]):
             self.node_space, num_nodes
         )
         sampled_nodes = sample_batch_node_space.sample(**node_sample_kwargs)
-        # The batch_space function deepcopies the node_space's np_random therefore to avoid generating the same samples each time
-        #   we need to get the updated np_random
-        self.node_space.np_random.random()
+        # The batch_space function deepcopies node_space's np_random; reseed node_space
+        # so successive samples draw fresh values instead of reusing the prior stream.
+        _reseed_space(self.node_space)
 
         # It is valid to sample one node and one edge (self loop)
         if num_nodes >= 1 and num_edges >= 1 and self.edge_space is not None:
@@ -245,7 +257,7 @@ class Graph(Space[GraphInstance]):
             )
 
             sampled_edges = sample_batch_edge_space.sample(**edge_sample_kwargs)
-            self.edge_space.np_random.random()
+            _reseed_space(self.edge_space)
         else:
             sampled_edges = None
 
