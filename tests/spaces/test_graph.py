@@ -53,6 +53,20 @@ def test_composite_feature_sampling_advances(feature_type, feature_location, fea
     )
 
 
+@pytest.mark.parametrize("feature_type", ["dict", "tuple"])
+def test_composite_feature_sampling_consumes_batch(feature_type):
+    box = Box(0, 1, (1,), dtype=np.float64)
+    feature = Dict(value=box) if feature_type == "dict" else Tuple((box,))
+    key = "value" if feature_type == "dict" else 0
+    space = Graph(feature, None, seed=42)
+
+    reference = deepcopy(box)
+    expected = np.stack([reference.sample() for _ in range(8)])
+    first = space.sample(num_nodes=4).nodes[key]
+    second = space.sample(num_nodes=4).nodes[key]
+    np.testing.assert_array_equal(np.concatenate([first, second]), expected)
+
+
 @pytest.mark.parametrize("feature_type", ["dict", "tuple", "nested"])
 def test_composite_feature_sampling_lifecycle(feature_type):
     feature = Box(0, 1, (3,))

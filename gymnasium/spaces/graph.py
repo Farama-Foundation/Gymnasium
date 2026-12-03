@@ -15,15 +15,23 @@ from gymnasium.spaces.space import Space
 from gymnasium.spaces.tuple import Tuple
 
 
-def _advance_rng(space: Space[Any]) -> None:
-    """Advance the generators copied by batch_space, including container children."""
+def _advance_rng(space: Space[Any], batched_space: Space[Any]) -> None:
+    """Keep the child generators in step with the samples drawn by batch_space."""
     space.np_random.random()
-    if isinstance(space, Dict):
-        for subspace in space.spaces.values():
-            _advance_rng(subspace)
-    elif isinstance(space, Tuple):
-        for subspace in space.spaces:
-            _advance_rng(subspace)
+    if isinstance(space, Dict) and isinstance(batched_space, Dict):
+        children = ((child, batched_space[key]) for key, child in space.items())
+    elif isinstance(space, Tuple) and isinstance(batched_space, Tuple):
+        children = zip(space.spaces, batched_space.spaces, strict=True)
+    else:
+        return
+
+    for child, batched_child in children:
+        if isinstance(batched_child, (Dict, Tuple)):
+            _advance_rng(child, batched_child)
+        else:
+            child.np_random.bit_generator.state = (
+                batched_child.np_random.bit_generator.state
+            )
 
 
 class GraphInstance(NamedTuple):
@@ -247,9 +255,7 @@ class Graph(Space[GraphInstance]):
             self.node_space, num_nodes
         )
         sampled_nodes = sample_batch_node_space.sample(**node_sample_kwargs)
-        # batch_space copies child generators too, so advancing only a container's
-        # generator would leave its features identical across samples.
-        _advance_rng(self.node_space)
+        _advance_rng(self.node_space, sample_batch_node_space)
 
         # It is valid to sample one node and one edge (self loop)
         if num_nodes >= 1 and num_edges >= 1 and self.edge_space is not None:
@@ -258,7 +264,7 @@ class Graph(Space[GraphInstance]):
             )
 
             sampled_edges = sample_batch_edge_space.sample(**edge_sample_kwargs)
-            _advance_rng(self.edge_space)
+            _advance_rng(self.edge_space, sample_batch_edge_space)
         else:
             sampled_edges = None
 
