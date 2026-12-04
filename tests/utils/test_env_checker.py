@@ -1,6 +1,7 @@
 """Tests that the `env_checker` runs as expects and all errors are possible."""
 
 import re
+import sys
 import warnings
 from collections.abc import Callable
 
@@ -519,4 +520,57 @@ def test_check_returned_data_not_reused_immutable_info_value():
 def test_check_env(env: gym.Env, error_type, message: str):
     """Tests the check_env function works as expected."""
     with pytest.raises(error_type, match=f"^{re.escape(message)}$"):
+        check_env(env)
+
+
+def test_check_env_torch():
+    """Tests that check_env converts and checks PyTorch environments."""
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("array_api_compat")
+
+    class TorchEnv(gym.Env):
+        metadata = {"torch": True}
+
+        def __init__(self, action_space):
+            self.observation_space = spaces.Box(-1.0, 1.0, (2,), np.float32)
+            self.action_space = action_space
+
+        def reset(self, *, seed=None, options=None):
+            super().reset(seed=seed)
+            return torch.zeros(2), {"data": torch.ones(1)}
+
+        def step(self, action):
+            assert isinstance(action, torch.Tensor)
+            return (
+                torch.zeros(2),
+                torch.tensor(0.0),
+                torch.tensor(False),
+                torch.tensor(False),
+                {"data": torch.ones(1)},
+            )
+
+    for action_space in (
+        spaces.Discrete(2),
+        spaces.Box(-1.0, 1.0, (2,), np.float32),
+    ):
+        with warnings.catch_warnings(record=True) as caught_warnings:
+            check_env(TorchEnv(action_space), skip_render_check=True)
+        caught_warnings = [
+            warning
+            for warning in caught_warnings
+            if str(warning.message) not in CHECK_ENV_IGNORE_WARNINGS
+        ]
+        assert len(caught_warnings) == 0, [
+            warning.message for warning in caught_warnings
+        ]
+
+
+def test_check_env_torch_missing_dependency(monkeypatch):
+    """Tests that check_env raises DependencyNotInstalled when torch is unavailable."""
+    monkeypatch.setitem(sys.modules, "torch", None)
+
+    env = GenericTestEnv()
+    env.metadata = {**env.metadata, "torch": True}
+
+    with pytest.raises(gym.error.DependencyNotInstalled):
         check_env(env)
