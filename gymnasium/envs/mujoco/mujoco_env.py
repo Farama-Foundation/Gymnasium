@@ -1,4 +1,4 @@
-from os import path
+from os import PathLike, fspath, path
 
 import numpy as np
 from numpy.typing import NDArray
@@ -18,8 +18,9 @@ except ImportError as e:
 DEFAULT_SIZE = 480
 
 
-def expand_model_path(model_path: str) -> str:
+def expand_model_path(model_path: str | PathLike[str]) -> str:
     """Expands the `model_path` to a full path if it starts with '~' or '.' or '/'."""
+    model_path = fspath(model_path)
     if model_path.startswith(".") or model_path.startswith("/"):
         fullpath = model_path
     elif model_path.startswith("~"):

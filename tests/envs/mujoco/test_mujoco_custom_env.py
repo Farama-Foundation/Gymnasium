@@ -2,6 +2,7 @@ __credits__ = ["Kallinteris-Andreas"]
 
 import os
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -119,6 +120,11 @@ def test_xml_file():
 
     full_path = os.getcwd() + "/tests/envs/mujoco/assets/walker2d_v5_uneven_feet.xml"
     env = PointEnv(xml_file=full_path).unwrapped
+    assert isinstance(env, MujocoEnv)
+    assert env.data.qpos.size == 9
+
+    # Model files located with `pathlib`, e.g. `Path(__file__).parent / "robot.xml"`
+    env = PointEnv(xml_file=Path(full_path)).unwrapped
     assert isinstance(env, MujocoEnv)
     assert env.data.qpos.size == 9
 
