@@ -306,7 +306,7 @@ The MuJoCo simulator renders images with OpenGL and can use 3 different back end
 | `EGL`     | `MUJOCO_GL=egl`            | Renders headless on GPU           |
 | `OSMESA`  | `MUJOCO_GL=osmesa`         | Renders headless on CPU           |
 
-More information of the [MuJoCo/OpenGL documentation](https://mujoco.readthedocs.io/en/stable/programming/index.html#using-opengl).
+More information of the [MuJoCo/OpenGL documentation](https://mujoco.readthedocs.io/en/stable/python.html#rendering).
 
 <!--
 ## Custom Models

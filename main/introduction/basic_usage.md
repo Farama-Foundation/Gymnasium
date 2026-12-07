@@ -134,7 +134,7 @@ Importantly, `Env.action_space` and `Env.observation_space` are instances of `Sp
 - [`Graph`](../api/spaces/composite.md#gymnasium.spaces.Graph): describes a mathematical graph (network) with interlinking nodes and edges.
 - [`Sequence`](../api/spaces/composite.md#gymnasium.spaces.Sequence): describes a variable length of simpler space elements.
 
-For example usage of spaces, see their [documentation](/api/spaces) along with [utility functions](/api/spaces/utils).
+For example usage of spaces, see their [documentation](../api/spaces.md) along with [utility functions](../api/spaces/utils.md).
 
 Let’s look at some examples:
 

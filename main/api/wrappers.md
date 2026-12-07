@@ -65,7 +65,7 @@ The wrappers in this module are for single environments, [`gymnasium.Env`](env.m
 have their own [vector wrappers](vector/wrappers.md) in `gymnasium.wrappers.vector` that operate on the batched data, for example, [`gymnasium.wrappers.vector.NormalizeObservation`](vector/wrappers.md#gymnasium.wrappers.vector.NormalizeObservation).
 Alternatively, single-environment wrappers can be applied to each sub-environment with the `wrappers` argument of [`gymnasium.make_vec()`](registry.md#gymnasium.make_vec).
 
-If you’d like to implement your own custom wrapper, check out [the corresponding tutorial](../../tutorials/gymnasium_basics/implementing_custom_wrappers).
+If you’d like to implement your own custom wrapper, check out [the corresponding tutorial](../tutorials/gymnasium_basics/implementing_custom_wrappers.md).
 
 ### *class* gymnasium.Wrapper(env: [Env](env.md#gymnasium.Env)[WrapperObsType, WrapperActType])
 

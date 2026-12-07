@@ -442,7 +442,7 @@
 <section id="subclassing-gymnasium-env">
 <h2>Subclassing gymnasium.Env<a class="headerlink" href="#subclassing-gymnasium-env" title="Link to this heading">¶</a></h2>
 <p>Before learning how to create your own environment you should check out
-<a class="reference external" href="/api/env">the documentation of Gymnasium’s API</a>.</p>
+<a class="reference internal" href="../../../api/env/"><span class="doc">the documentation of Gymnasium’s API</span></a>.</p>
 <p>To illustrate the process of subclassing <code class="docutils literal notranslate"><span class="pre">gymnasium.Env</span></code>, we will
 implement a very simplistic game, called <code class="docutils literal notranslate"><span class="pre">GridWorldEnv</span></code>. We will write
 the code for our custom environment in
@@ -782,8 +782,8 @@ recommended approach), <code class="docutils literal notranslate"><span class="p
 the appropriate ID should then be used during environment creation.</p>
 <p>The keyword argument <code class="docutils literal notranslate"><span class="pre">max_episode_steps=300</span></code> will ensure that
 GridWorld environments that are instantiated via <code class="docutils literal notranslate"><span class="pre">gymnasium.make</span></code> will
-be wrapped in a <code class="docutils literal notranslate"><span class="pre">TimeLimit</span></code> wrapper (see <a class="reference external" href="/api/wrappers">the wrapper
-documentation</a> for more information). The episode
+be wrapped in a <code class="docutils literal notranslate"><span class="pre">TimeLimit</span></code> wrapper (see <a class="reference internal" href="../../../api/wrappers/"><span class="doc">the wrapper
+documentation</span></a> for more information). The episode
 then ends if the agent has reached the target (<code class="docutils literal notranslate"><span class="pre">terminated=True</span></code>)
 <em>or</em> 300 steps have been executed in the current episode
 (<code class="docutils literal notranslate"><span class="pre">truncated=True</span></code>).</p>
@@ -916,7 +916,7 @@ perfectly fine (but remember to add wrappers as well!).</p>
 or we want to modify the behavior of an environment that is provided by
 Gymnasium or some other party. Wrappers allow us to do this without
 changing the environment implementation or adding any boilerplate code.
-Check out the <a class="reference external" href="/api/wrappers/">wrapper documentation</a> for details on
+Check out the <a class="reference internal" href="../../../api/wrappers/"><span class="doc">wrapper documentation</span></a> for details on
 how to use wrappers and instructions for implementing your own. In our
 example, observations cannot be used directly in learning code because
 they are dictionaries. However, we don’t actually need to touch our
