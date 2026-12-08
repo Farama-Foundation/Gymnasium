@@ -470,6 +470,13 @@ goal-RL ([Gymnasium-Robotics](https://robotics.farama.org/)).
   ![GitHub stars](https://img.shields.io/github/stars/elbecerrasoto/gym-cellular-automata)
 
   Environments where the agent interacts with _Cellular Automata_ by changing its cell states.
+  
+- [gym-double-pendulum: Fully actuated and underactuated planar double pendulum](https://github.com/jinchen7-cmd/gym-double-pendulum)
+
+  ![Gymnasium version dependency](https://img.shields.io/badge/Gymnasium-%3E%3D0.28-blue)
+  ![GitHub stars](https://img.shields.io/github/stars/jinchen7-cmd/gym-double-pendulum)
+
+  A planar double pendulum under gravity with a configurable set of actuated joints, giving four environments from one implementation: a fully actuated arm with a continuous torque at each joint, and the classic underactuated acrobot (elbow only) and pendubot (shoulder only). Dynamics are integrated with RK4 and checked by unforced energy conservation, which the test suite pins at a drift of 1.5e-6 over 10 s. The reset distribution is selectable between a textbook hanging start and exploring starts over the whole state space, and the package depends only on numpy and gymnasium.
 
 - [Gym-Gridworlds: Collection of Customizable Minimalistic Gridworlds](https://github.com/sparisi/gym_gridworlds)
 
