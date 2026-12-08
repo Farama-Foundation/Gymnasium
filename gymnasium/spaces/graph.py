@@ -10,7 +10,28 @@ from numpy.typing import NDArray
 
 import gymnasium as gym
 from gymnasium.spaces import Box, Discrete
+from gymnasium.spaces.dict import Dict
 from gymnasium.spaces.space import Space
+from gymnasium.spaces.tuple import Tuple
+
+
+def _advance_rng(space: Space[Any], batched_space: Space[Any]) -> None:
+    """Keep the child generators in step with the samples drawn by batch_space."""
+    space.np_random.random()
+    if isinstance(space, Dict) and isinstance(batched_space, Dict):
+        children = ((child, batched_space[key]) for key, child in space.items())
+    elif isinstance(space, Tuple) and isinstance(batched_space, Tuple):
+        children = zip(space.spaces, batched_space.spaces, strict=True)
+    else:
+        return
+
+    for child, batched_child in children:
+        if isinstance(batched_child, (Dict, Tuple)):
+            _advance_rng(child, batched_child)
+        else:
+            child.np_random.bit_generator.state = (
+                batched_child.np_random.bit_generator.state
+            )
 
 
 class GraphInstance(NamedTuple):
@@ -234,9 +255,7 @@ class Graph(Space[GraphInstance]):
             self.node_space, num_nodes
         )
         sampled_nodes = sample_batch_node_space.sample(**node_sample_kwargs)
-        # The batch_space function deepcopies the node_space's np_random therefore to avoid generating the same samples each time
-        #   we need to get the updated np_random
-        self.node_space.np_random.random()
+        _advance_rng(self.node_space, sample_batch_node_space)
 
         # It is valid to sample one node and one edge (self loop)
         if num_nodes >= 1 and num_edges >= 1 and self.edge_space is not None:
@@ -245,7 +264,7 @@ class Graph(Space[GraphInstance]):
             )
 
             sampled_edges = sample_batch_edge_space.sample(**edge_sample_kwargs)
-            self.edge_space.np_random.random()
+            _advance_rng(self.edge_space, sample_batch_edge_space)
         else:
             sampled_edges = None
 
