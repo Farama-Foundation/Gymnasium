@@ -450,7 +450,14 @@ def check_env(
     if env.metadata.get("jax", False):
         env = gym.wrappers.JaxToNumpy(env)
     elif env.metadata.get("torch", False):
-        env = gym.wrappers.TorchToNumpy(env)
+        try:
+            import torch
+        except ImportError as e:
+            raise gym.error.DependencyNotInstalled(
+                'Torch is not installed, run `pip install "gymnasium[torch]"`'
+            ) from e
+
+        env = gym.wrappers.ArrayConversion(env, env_xp=torch, target_xp=np)
 
     # ============= Check the spaces (observation and action) ================
     if not hasattr(env, "action_space"):
