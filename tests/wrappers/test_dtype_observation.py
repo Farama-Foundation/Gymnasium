@@ -3,6 +3,8 @@
 import numpy as np
 import pytest
 
+import gymnasium as gym
+from gymnasium.envs.registration import EnvSpec
 from gymnasium.spaces import Box, Discrete, MultiBinary, MultiDiscrete
 from gymnasium.wrappers import DtypeObservation
 from tests.testing_env import GenericTestEnv
@@ -116,3 +118,13 @@ def test_dtype_observation_multidiscrete_keeps_start():
     obs, _ = wrapped_env.reset()
     assert obs in wrapped_env.observation_space
     assert obs.dtype == np.int32
+
+
+@pytest.mark.parametrize("dtype", (np.float64, np.dtype(np.float64), "float64"))
+def test_dtype_observation_spec_json(dtype):
+    """Tests that a ``DtypeObservation`` environment can be recreated from its spec serialised to json."""
+    env = DtypeObservation(gym.make("CartPole-v1"), dtype=dtype)
+
+    recreated_env = gym.make(EnvSpec.from_json(env.spec.to_json()))
+    assert isinstance(recreated_env, DtypeObservation)
+    assert recreated_env.observation_space == env.observation_space

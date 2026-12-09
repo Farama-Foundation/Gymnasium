@@ -650,7 +650,8 @@ class DtypeObservation(
                 "DtypeObservation is only compatible with value / array-based observations."
             )
 
-        gym.utils.RecordConstructorArgs.__init__(self, dtype=dtype)
+        # Records the dtype's name, as NumPy types are not json serialisable for `EnvSpec.to_json`
+        gym.utils.RecordConstructorArgs.__init__(self, dtype=np.dtype(dtype).name)
         TransformObservation.__init__(
             self,
             env=env,
