@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 import gymnasium as gym
+from gymnasium.envs.registration import EnvSpec
 from gymnasium.wrappers import RecordVideo, RenderCollection
 
 
@@ -206,3 +207,29 @@ def test_incompatible_render_mode():
 
     # `__del__` on a wrapper whose `__init__` never reached `recorded_frames`.
     RecordVideo.__new__(RecordVideo).__del__()
+
+
+def test_record_video_spec_json(tmp_path):
+    """Tests that a ``RecordVideo`` environment with the default ``gc_trigger`` can be recreated from its spec serialised to json."""
+    env = RecordVideo(gym.make("CartPole-v1", render_mode="rgb_array"), str(tmp_path))
+
+    recreated_env = gym.make(EnvSpec.from_json(env.spec.to_json()))
+    assert isinstance(recreated_env, RecordVideo)
+    assert recreated_env.gc_trigger is env.gc_trigger
+    env.close()
+    recreated_env.close()
+
+
+@pytest.mark.parametrize("gc_trigger", [None, lambda episode: episode % 10 == 0])
+def test_record_video_spec_gc_trigger(tmp_path, gc_trigger):
+    """Tests that a ``gc_trigger`` passed by the user is kept when the environment is recreated from its spec."""
+    env = RecordVideo(
+        gym.make("CartPole-v1", render_mode="rgb_array"),
+        str(tmp_path),
+        gc_trigger=gc_trigger,
+    )
+
+    recreated_env = gym.make(env.spec)
+    assert recreated_env.gc_trigger is gc_trigger
+    env.close()
+    recreated_env.close()
