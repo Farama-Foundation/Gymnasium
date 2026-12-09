@@ -1,20 +1,23 @@
 """A collection of stateful observation wrappers.
 
+* ``DelayObservation`` - A wrapper for delaying the returned observation
 * ``NormalizeObservation`` - Normalize the observations
 """
 
 from __future__ import annotations
 
-from typing import Any
+from collections import deque
+from copy import deepcopy
+from typing import Any, Final, cast
 
 import numpy as np
 
 import gymnasium as gym
-from gymnasium.core import ActType
+from gymnasium.core import ActType, ObsType
 from gymnasium.error import InvalidBound
 from gymnasium.logger import warn
 from gymnasium.spaces import Box
-from gymnasium.vector.utils import batch_space
+from gymnasium.vector.utils import batch_space, concatenate, create_empty_array, iterate
 from gymnasium.vector.vector_env import (
     ArrayType,
     AutoresetMode,
@@ -22,9 +25,186 @@ from gymnasium.vector.vector_env import (
     VectorObservationWrapper,
     VectorWrapper,
 )
-from gymnasium.wrappers.utils import RunningMeanStd
+from gymnasium.wrappers.utils import RunningMeanStd, create_zero_array
 
-__all__ = ["NormalizeObservation"]
+__all__ = ["DelayObservation", "NormalizeObservation"]
+
+
+class DelayObservation(
+    VectorObservationWrapper[ObsType, ActType, ObsType, np.ndarray],
+    gym.utils.RecordConstructorArgs,
+):
+    """Adds a delay to the returned observation from each sub-environment.
+
+    Before reaching the :attr:`delay` number of timesteps within an episode, returned observations for that
+    sub-environment are zero arrays with the same shape and dtype as :attr:`single_observation_space`.
+
+    Vector version of :class:`gymnasium.wrappers.DelayObservation`.
+
+    Example:
+        >>> import gymnasium as gym
+        >>> from gymnasium.wrappers.vector import DelayObservation
+        >>> envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="sync")
+        >>> obs, info = envs.reset(seed=123)
+        >>> obs
+        array([[ 0.01823519, -0.0446179 , -0.02796401, -0.03156282],
+               [ 0.02852531,  0.02858594,  0.0469136 ,  0.02480598],
+               [ 0.03517495, -0.000635  , -0.01098382, -0.03203924]],
+              dtype=float32)
+        >>> envs = DelayObservation(envs, delay=2)
+        >>> obs, info = envs.reset(seed=123)
+        >>> obs
+        array([[0., 0., 0., 0.],
+               [0., 0., 0., 0.],
+               [0., 0., 0., 0.]], dtype=float32)
+        >>> _ = envs.action_space.seed(123)
+        >>> obs, *_ = envs.step(envs.action_space.sample())
+        >>> obs
+        array([[0., 0., 0., 0.],
+               [0., 0., 0., 0.],
+               [0., 0., 0., 0.]], dtype=float32)
+        >>> obs, *_ = envs.step(envs.action_space.sample())
+        >>> obs
+        array([[ 0.01823519, -0.0446179 , -0.02796401, -0.03156282],
+               [ 0.02852531,  0.02858594,  0.0469136 ,  0.02480598],
+               [ 0.03517495, -0.000635  , -0.01098382, -0.03203924]],
+              dtype=float32)
+        >>> envs.close()
+    """
+
+    autoreset_mode: AutoresetMode
+
+    def __init__(
+        self,
+        env: VectorEnv[ObsType, ActType, np.ndarray],
+        delay: int,
+    ) -> None:
+        """Initialises the vector DelayObservation wrapper with an integer delay.
+
+        Args:
+            env: The vector environment to wrap.
+            delay: The number of timesteps to delay observations.
+        """
+        if not np.issubdtype(type(delay), np.integer):
+            raise TypeError(
+                f"The delay is expected to be an integer, actual type: {type(delay)}"
+            )
+        if not 0 <= delay:
+            raise ValueError(
+                f"The delay needs to be greater than zero, actual value: {delay}"
+            )
+
+        gym.utils.RecordConstructorArgs.__init__(self, delay=delay)
+        # Skips `VectorObservationWrapper.__init__` as it rejects same-step autoreset, supported by `step` delaying `info["final_obs"]`
+        VectorWrapper.__init__(self, env)
+
+        if "autoreset_mode" not in self.env.metadata:
+            warn(
+                f"Vector environment ({self.env}) is missing `autoreset_mode` metadata key."
+            )
+            self.autoreset_mode = AutoresetMode.NEXT_STEP
+        else:
+            if not isinstance(self.env.metadata["autoreset_mode"], AutoresetMode):
+                raise TypeError(
+                    f"Expected env.metadata['autoreset_mode'] to be an AutoresetMode, got {type(self.env.metadata['autoreset_mode'])}"
+                )
+            self.autoreset_mode = self.env.metadata["autoreset_mode"]
+
+        self.delay: Final[int] = int(delay)
+        self.observation_queues: Final[tuple[deque[Any], ...]] = tuple(
+            deque() for _ in range(self.num_envs)
+        )
+        self._last_obs: list[Any] = [
+            create_zero_array(self.single_observation_space)
+            for _ in range(self.num_envs)
+        ]
+        self._autoreset_envs: np.ndarray = np.zeros((self.num_envs,), dtype=np.bool_)
+        self._out: Any = create_empty_array(
+            self.single_observation_space, n=self.num_envs
+        )
+
+    def _delay_observation(self, env_idx: int, observation: Any) -> Any:
+        """Pushes an observation into a sub-environment queue and returns the delayed observation."""
+        queue = self.observation_queues[env_idx]
+        queue.append(deepcopy(observation))
+
+        if len(queue) > self.delay:
+            return queue.popleft()
+        return create_zero_array(self.single_observation_space)
+
+    def _concatenate_last_obs(self) -> ObsType:
+        """Concatenates the latest delayed sub-environment observations into a batched observation."""
+        return cast(
+            "ObsType",
+            deepcopy(
+                concatenate(self.single_observation_space, self._last_obs, self._out)
+            ),
+        )
+
+    def reset(
+        self,
+        *,
+        seed: int | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> tuple[ObsType, dict[str, Any]]:
+        """Resets the environment, clearing the observation queues for the reset sub-environments."""
+        observations, infos = self.env.reset(seed=seed, options=options)
+
+        if options is not None and "reset_mask" in options:
+            reset_mask = options["reset_mask"]
+            self._autoreset_envs[reset_mask] = False
+            for i, (sub_obs, env_reset) in enumerate(
+                zip(
+                    iterate(self.observation_space, observations),
+                    reset_mask,
+                    strict=True,
+                )
+            ):
+                if env_reset:
+                    self.observation_queues[i].clear()
+                    self._last_obs[i] = self._delay_observation(i, sub_obs)
+            return self._concatenate_last_obs(), infos
+
+        self._autoreset_envs[:] = False
+        for queue in self.observation_queues:
+            queue.clear()
+        return self.observations(observations), infos
+
+    def step(
+        self, actions: ActType
+    ) -> tuple[ObsType, np.ndarray, np.ndarray, np.ndarray, dict[str, Any]]:
+        """Steps through the environment, returning delayed observations and updating per-environment queues."""
+        observations, rewards, terminations, truncations, infos = self.env.step(actions)
+
+        if self.autoreset_mode == AutoresetMode.NEXT_STEP:
+            for i, autoreset in enumerate(self._autoreset_envs):
+                if autoreset:
+                    self.observation_queues[i].clear()
+            delayed_observations = self.observations(observations)
+            self._autoreset_envs = np.logical_or(terminations, truncations)
+        elif self.autoreset_mode == AutoresetMode.SAME_STEP:
+            dones = np.logical_or(terminations, truncations)
+            if "final_obs" in infos:
+                final_obs = infos["final_obs"]
+                for i, has_final_obs in enumerate(infos["_final_obs"]):
+                    if has_final_obs:
+                        final_obs[i] = self._delay_observation(i, final_obs[i])
+            for i, done in enumerate(dones):
+                if done:
+                    self.observation_queues[i].clear()
+            delayed_observations = self.observations(observations)
+        elif self.autoreset_mode == AutoresetMode.DISABLED:
+            delayed_observations = self.observations(observations)
+        else:
+            raise ValueError(f"Unexpected autoreset mode, {self.autoreset_mode}")
+
+        return delayed_observations, rewards, terminations, truncations, infos
+
+    def observations(self, observations: ObsType) -> ObsType:
+        """Returns the delayed observations for each sub-environment."""
+        for i, sub_obs in enumerate(iterate(self.observation_space, observations)):
+            self._last_obs[i] = self._delay_observation(i, sub_obs)
+        return self._concatenate_last_obs()
 
 
 class NormalizeObservation(

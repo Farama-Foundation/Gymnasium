@@ -14,6 +14,7 @@ Vector wrappers don't all support every [autoreset mode](autoreset.md), read fro
 | `VectorizeTransformObservation` and its subclasses (`FilterObservation`, `FlattenObservation`, `GrayscaleObservation`, `ResizeObservation`, `ReshapeObservation`, `RescaleObservation`, `DtypeObservation`) | ✓ | ✓ (`info["final_obs"]` is transformed for each sub-environment) | ✓ |
 | `TransformObservation` and other `VectorObservationWrapper` subclasses | ✓ | ✗ (`info["final_obs"]` is not transformed) | ✓ |
 | `NormalizeObservation` | ✓ | ✓ (`info["final_obs"]` is normalized and included in the statistics) | ✓ (only resets of all sub-environments, partial `reset_mask` resets are rejected) |
+| `DelayObservation` | ✓ | ✓ (`info["final_obs"]` is delayed before clearing the queue) | ✓ |
 | Action wrappers (`VectorActionWrapper` subclasses, including `VectorizeTransformAction`) | ✓ | ✓ | ✓ |
 | Reward wrappers (`VectorRewardWrapper` subclasses, including `VectorizeTransformReward`) | ✓ | ✓ | ✓ |
 | `NormalizeReward` | ✓ | ✓ | ✓ |
@@ -75,6 +76,7 @@ For next-step autoreset, reward wrappers return the reward of a sub-environment'
 .. autoclass:: gymnasium.wrappers.vector.ReshapeObservation
 .. autoclass:: gymnasium.wrappers.vector.RescaleObservation
 .. autoclass:: gymnasium.wrappers.vector.DtypeObservation
+.. autoclass:: gymnasium.wrappers.vector.DelayObservation
 .. autoclass:: gymnasium.wrappers.vector.NormalizeObservation
 ```
 
