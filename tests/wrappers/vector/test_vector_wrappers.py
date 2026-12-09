@@ -58,7 +58,7 @@ def custom_environments():
         # ("CartPole-v1", "RenderObservation", {}),  # not implemented
         # ("CartPole-v1", "TimeAwareObservation", {}),  # not implemented
         # ("CartPole-v1", "FrameStackObservation", {}),  # not implemented
-        # ("CartPole-v1", "DelayObservation", {}),  # not implemented
+        ("CartPole-v1", "DelayObservation", {"delay": 2}),
         ("MountainCarContinuous-v0", "ClipAction", {}),
         (
             "MountainCarContinuous-v0",

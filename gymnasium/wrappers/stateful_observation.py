@@ -40,7 +40,7 @@ class DelayObservation(
     Before reaching the :attr:`delay` number of timesteps, returned observations is an array of zeros with
     the same shape as the observation space.
 
-    No vector version of the wrapper exists.
+    A vector version of the wrapper exists :class:`gymnasium.wrappers.vector.DelayObservation`.
 
     Note:
         This does not support random delay values, if users are interested, please raise an issue or pull request to add this feature.
