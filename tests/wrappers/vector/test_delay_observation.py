@@ -323,7 +323,7 @@ def test_delay_failures():
         with pytest.raises(
             ValueError,
             match=re.escape(
-                "The delay needs to be greater than zero, actual value: -1"
+                "The delay needs to be greater than or equal to zero, actual value: -1"
             ),
         ):
             wrappers.vector.DelayObservation(env, delay=-1)

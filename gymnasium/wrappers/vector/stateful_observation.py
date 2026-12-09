@@ -16,7 +16,15 @@ import gymnasium as gym
 from gymnasium.core import ActType, ObsType
 from gymnasium.error import InvalidBound
 from gymnasium.logger import warn
-from gymnasium.spaces import Box
+from gymnasium.spaces import (
+    Box,
+    Dict,
+    Discrete,
+    MultiBinary,
+    MultiDiscrete,
+    Space,
+    Tuple,
+)
 from gymnasium.vector.utils import batch_space, concatenate, create_empty_array, iterate
 from gymnasium.vector.vector_env import (
     ArrayType,
@@ -28,6 +36,26 @@ from gymnasium.vector.vector_env import (
 from gymnasium.wrappers.utils import RunningMeanStd, create_zero_array
 
 __all__ = ["DelayObservation", "NormalizeObservation"]
+
+
+def _is_array_backed_space(space: Space[Any]) -> bool:
+    """Returns True if ``concatenate`` copies every leaf into ``out`` without aliasing ``items``."""
+    if isinstance(space, (Box, Discrete, MultiDiscrete, MultiBinary)):
+        return True
+    if isinstance(space, Tuple):
+        return all(_is_array_backed_space(subspace) for subspace in space.spaces)
+    if isinstance(space, Dict):
+        return all(
+            _is_array_backed_space(subspace) for subspace in space.spaces.values()
+        )
+    return False
+
+
+def _copy_observation(observation: Any) -> Any:
+    """Returns an isolated copy of a single-environment observation."""
+    if isinstance(observation, np.ndarray):
+        return observation.copy()
+    return deepcopy(observation)
 
 
 class DelayObservation(
@@ -91,7 +119,7 @@ class DelayObservation(
             )
         if not 0 <= delay:
             raise ValueError(
-                f"The delay needs to be greater than zero, actual value: {delay}"
+                f"The delay needs to be greater than or equal to zero, actual value: {delay}"
             )
 
         gym.utils.RecordConstructorArgs.__init__(self, delay=delay)
@@ -114,32 +142,33 @@ class DelayObservation(
         self.observation_queues: Final[tuple[deque[Any], ...]] = tuple(
             deque() for _ in range(self.num_envs)
         )
+        self._zero_obs: Final[Any] = create_zero_array(self.single_observation_space)
         self._last_obs: list[Any] = [
-            create_zero_array(self.single_observation_space)
-            for _ in range(self.num_envs)
+            _copy_observation(self._zero_obs) for _ in range(self.num_envs)
         ]
         self._autoreset_envs: np.ndarray = np.zeros((self.num_envs,), dtype=np.bool_)
-        self._out: Any = create_empty_array(
-            self.single_observation_space, n=self.num_envs
+        self._is_array_backed: Final[bool] = _is_array_backed_space(
+            self.single_observation_space
         )
 
     def _delay_observation(self, env_idx: int, observation: Any) -> Any:
         """Pushes an observation into a sub-environment queue and returns the delayed observation."""
         queue = self.observation_queues[env_idx]
-        queue.append(deepcopy(observation))
+        queue.append(_copy_observation(observation))
 
         if len(queue) > self.delay:
             return queue.popleft()
-        return create_zero_array(self.single_observation_space)
+        return _copy_observation(self._zero_obs)
 
     def _concatenate_last_obs(self) -> ObsType:
         """Concatenates the latest delayed sub-environment observations into a batched observation."""
-        return cast(
-            "ObsType",
-            deepcopy(
-                concatenate(self.single_observation_space, self._last_obs, self._out)
-            ),
+        out = create_empty_array(
+            self.single_observation_space, n=self.num_envs, fn=np.empty
         )
+        batched = concatenate(self.single_observation_space, self._last_obs, out)
+        if self._is_array_backed:
+            return cast("ObsType", batched)
+        return cast("ObsType", deepcopy(batched))
 
     def reset(
         self,
@@ -201,7 +230,11 @@ class DelayObservation(
         return delayed_observations, rewards, terminations, truncations, infos
 
     def observations(self, observations: ObsType) -> ObsType:
-        """Returns the delayed observations for each sub-environment."""
+        """Pushes each sub-environment observation into its delay queue and returns the delayed batch.
+
+        Note:
+            Calling this method directly advances every sub-environment's delay queue.
+        """
         for i, sub_obs in enumerate(iterate(self.observation_space, observations)):
             self._last_obs[i] = self._delay_observation(i, sub_obs)
         return self._concatenate_last_obs()
