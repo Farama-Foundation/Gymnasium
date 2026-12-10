@@ -3,7 +3,7 @@ import re
 import numpy as np
 import pytest
 
-from gymnasium.spaces import Discrete, Graph, GraphInstance
+from gymnasium.spaces import Box, Dict, Discrete, Graph, GraphInstance
 
 
 def test_node_space_sample():
@@ -230,3 +230,41 @@ def test_probability_node_and_edge_sampling():
     assert np.allclose(edge_empirical_distribution, edge_probability, atol=0.05), (
         f"Edge empirical distribution {edge_empirical_distribution} does not match expected probability {edge_probability}"
     )
+
+
+@pytest.mark.parametrize("seed", [42, 1234])
+def test_successive_graph_samples_do_not_reuse_box_features(seed):
+    """Test that successive Graph.sample() calls draw fresh Box node and edge features."""
+    space = Graph(
+        node_space=Box(0, 1, (1,), dtype=np.float64),
+        edge_space=Box(0, 1, (1,), dtype=np.float64),
+    )
+    space.seed(seed)
+    first = space.sample(num_nodes=32, num_edges=32)
+    second = space.sample(num_nodes=32, num_edges=32)
+
+    assert np.count_nonzero(first.nodes[1:, 0] == second.nodes[:-1, 0]) == 0
+    assert np.count_nonzero(first.edges[1:, 0] == second.edges[:-1, 0]) == 0
+
+    space.seed(seed)
+    first_repeat = space.sample(num_nodes=32, num_edges=32)
+    second_repeat = space.sample(num_nodes=32, num_edges=32)
+
+    assert np.array_equal(first.nodes, first_repeat.nodes)
+    assert np.array_equal(first.edges, first_repeat.edges)
+    assert np.array_equal(second.nodes, second_repeat.nodes)
+    assert np.array_equal(second.edges, second_repeat.edges)
+
+
+def test_successive_graph_samples_advance_composite_subspaces():
+    """Test that successive Graph.sample() calls advance composite node and edge subspaces."""
+    space = Graph(
+        node_space=Dict({"feat": Box(0, 1, (3,), dtype=np.float64)}),
+        edge_space=Dict({"weight": Box(0, 1, (2,), dtype=np.float64)}),
+        seed=42,
+    )
+    first = space.sample(num_nodes=4, num_edges=4)
+    second = space.sample(num_nodes=4, num_edges=4)
+
+    assert not np.array_equal(first.nodes["feat"], second.nodes["feat"])
+    assert not np.array_equal(first.edges["weight"], second.edges["weight"])
