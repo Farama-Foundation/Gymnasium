@@ -120,7 +120,9 @@ def test_dtype_observation_multidiscrete_keeps_start():
     assert obs.dtype == np.int32
 
 
-@pytest.mark.parametrize("dtype", (np.float64, np.dtype(np.float64), "float64"))
+@pytest.mark.parametrize(
+    "dtype", (np.float64, np.dtype(np.float64), "float64", ">f4", np.dtype(">f4"))
+)
 def test_dtype_observation_spec_json(dtype):
     """Tests that a ``DtypeObservation`` environment can be recreated from its spec serialised to json."""
     env = DtypeObservation(gym.make("CartPole-v1"), dtype=dtype)
@@ -128,3 +130,4 @@ def test_dtype_observation_spec_json(dtype):
     recreated_env = gym.make(EnvSpec.from_json(env.spec.to_json()))
     assert isinstance(recreated_env, DtypeObservation)
     assert recreated_env.observation_space == env.observation_space
+    assert recreated_env.observation_space.dtype == env.observation_space.dtype
