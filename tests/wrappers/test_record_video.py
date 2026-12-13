@@ -233,3 +233,29 @@ def test_record_video_spec_gc_trigger(tmp_path, gc_trigger):
     assert recreated_env.gc_trigger is gc_trigger
     env.close()
     recreated_env.close()
+
+
+@pytest.mark.parametrize("disable_gc", [False, True])
+def test_record_video_json_gc_after_recording(tmp_path, monkeypatch, disable_gc):
+    """JSON reconstruction preserves collection behavior after saving a video."""
+    kwargs = {"gc_trigger": None} if disable_gc else {}
+    original = RecordVideo(
+        gym.make("CartPole-v1", render_mode="rgb_array"),
+        str(tmp_path / "videos"),
+        video_length=1,
+        **kwargs,
+    )
+    recreated = gym.make(EnvSpec.from_json(original.spec.to_json()))
+    calls = []
+    monkeypatch.setattr(
+        "gymnasium.wrappers.rendering.gc.collect", lambda: calls.append(True)
+    )
+    try:
+        recreated.reset(seed=123)
+        recreated.step(0)
+        assert not recreated.recording
+        assert len(list((tmp_path / "videos").glob("*.mp4"))) == 1
+        assert len(calls) == (0 if disable_gc else 1)
+    finally:
+        recreated.close()
+        original.close()
