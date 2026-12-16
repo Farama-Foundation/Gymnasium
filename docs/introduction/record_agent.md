@@ -36,12 +36,12 @@ Recording agent behavior serves several important purposes in RL development:
 
 Gymnasium provides two essential wrappers for recording: :class:`RecordEpisodeStatistics` for numerical data and :class:`RecordVideo` for visual recordings. The first tracks episode metrics like total rewards, episode length, and time taken. The second generates MP4 videos of agent behavior using environment renderings.
 
-:class:`RecordVideo` writes the videos with MoviePy, which is installed with ``pip install "gymnasium[other]"``; :class:`RecordEpisodeStatistics` has no additional dependencies.
+:class:`RecordEpisodeStatistics` has no additional dependencies.
 
 We'll show how to use these wrappers for two common scenarios: recording data for every episode (typically during evaluation) and recording data periodically (during training).
 ```
 
-{class}`~gymnasium.wrappers.RecordVideo` uses [MoviePy](https://zulko.github.io/moviepy/) to write the videos, so install it first with `pip install "gymnasium[other]"` (or `pip install moviepy`).
+The examples below use `pygame-ce` to render `CartPole-v1` and [MoviePy](https://zulko.github.io/moviepy/) to write the videos. Install both with `pip install "gymnasium[classic-control,other]"`.
 
 ## Recording Every Episode (Evaluation)
 
