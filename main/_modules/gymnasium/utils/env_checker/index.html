@@ -860,7 +860,13 @@
             <span class="n">env_render_passive_checker</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">env</span><span class="o">.</span><span class="n">spec</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">render_mode</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"render_modes"</span><span class="p">]:</span>
+            <span class="n">render_modes</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"render_modes"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">render_modes</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                    <span class="s2">"Not able to test alternative render modes due to `env.metadata['render_modes']` being None or not defined. Add `render_modes` to the environment metadata."</span>
+                <span class="p">)</span>
+                <span class="n">render_modes</span> <span class="o">=</span> <span class="p">[]</span>
+            <span class="k">for</span> <span class="n">render_mode</span> <span class="ow">in</span> <span class="n">render_modes</span><span class="p">:</span>
                 <span class="n">new_env</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">spec</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="n">render_mode</span><span class="o">=</span><span class="n">render_mode</span><span class="p">)</span>
                 <span class="n">new_env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
                 <span class="n">env_render_passive_checker</span><span class="p">(</span><span class="n">new_env</span><span class="p">)</span>
