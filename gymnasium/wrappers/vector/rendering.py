@@ -382,13 +382,13 @@ class RecordVideo(
         )
         best_rows, best_cols = 1, n_frames
         min_diff = np.inf
-        for rows in range(1, int(n_frames**0.5) + 1):
+        for rows in range(1, n_frames + 1):
             if n_frames % rows == 0:
                 cols = n_frames // rows
                 total_height = rows * h
                 total_width = cols * w
                 aspect = total_width / total_height
-                diff = abs(aspect - target_video_aspect_ratio)
+                diff = abs(np.log(aspect / target_video_aspect_ratio))
                 if diff < min_diff:
                     min_diff = diff
                     best_rows, best_cols = rows, cols

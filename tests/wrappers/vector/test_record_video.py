@@ -2,6 +2,7 @@
 
 import os
 import shutil
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -273,3 +274,24 @@ def test_incompatible_render_mode():
 
     # `__del__` on a wrapper whose `__init__` never reached `recorded_frames`.
     RecordVideo.__new__(RecordVideo).__del__()
+
+
+@pytest.mark.parametrize(
+    "video_aspect_ratio, n_frames, h, w, expected",
+    [
+        ((1, 1), 6, 400, 600, (3, 2)),  # 3x2 is exactly square, 2x3 is not
+        ((1, 1), 2, 400, 600, (2, 1)),  # 0.75 is nearer to square than 3.0
+        ((9, 16), 6, 400, 600, (3, 2)),
+        ((16, 9), 2, 400, 600, (1, 2)),  # a widescreen request stays landscape
+        ((1, 1), 2, 64, 64, (1, 2)),  # too wide and too tall are equally far
+    ],
+)
+def test_concat_frame_shape_considers_tall_grids(
+    video_aspect_ratio, n_frames, h, w, expected
+):
+    """The grid can have more rows than columns when that fits the aspect ratio."""
+    # Only ``video_aspect_ratio`` is read, so no wrapper (or moviepy) is needed.
+    wrapper = SimpleNamespace(video_aspect_ratio=video_aspect_ratio)
+    RecordVideo._get_concat_frame_shape(wrapper, n_frames, h, w)
+
+    assert (wrapper.frame_rows, wrapper.frame_cols) == expected
