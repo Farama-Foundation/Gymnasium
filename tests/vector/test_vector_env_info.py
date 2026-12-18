@@ -118,6 +118,63 @@ def test_vector_add_info():
     assert data_equivalence(vector_infos, expected_vector_infos)
 
 
+@pytest.mark.parametrize(
+    "values",
+    [
+        # dtype mismatches that would otherwise be silently cast
+        (0, 0.5),
+        (False, 0.5),
+        (np.int32(0), np.float32(0.5)),
+        (np.float32(0.5), 0.5),
+        (np.array([0, 1]), np.array([0.5, 1.5])),
+        (np.array([False, True]), np.array([0.5, 1.5])),
+        # shape mismatches that would otherwise be silently broadcast or raise an unclear error
+        (np.zeros(3), 1.0),
+        (np.zeros(3), np.ones(1)),
+        (np.zeros(3), np.zeros(2)),
+        (np.zeros((2, 3)), np.zeros((3, 2))),
+        # numeric value then an unknown object
+        (0.5, None),
+    ],
+)
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("nested", [False, True])
+def test_vector_add_info_mismatched_dtype_or_shape(values, reverse, nested):
+    """Sub-environment infos with a different dtype or shape for the same key raise an error in either order."""
+    if reverse:
+        values = values[::-1]
+    if values[0] is None:
+        pytest.skip("Unknown objects are batched into an object array without checks")
+
+    env = VectorEnv()
+    env.num_envs = len(values)
+
+    vector_infos = env._add_info(
+        {}, {"episode": {"metric": values[0]}} if nested else {"metric": values[0]}, 0
+    )
+    with pytest.raises(ValueError, match="'metric'"):
+        env._add_info(
+            vector_infos,
+            {"episode": {"metric": values[1]}} if nested else {"metric": values[1]},
+            1,
+        )
+
+
+def test_vector_add_info_object_array_accepts_any_value():
+    """An info key whose first value is an unknown object is batched into an object array of any values."""
+    env = VectorEnv()
+    env.num_envs = 3
+
+    vector_infos = {}
+    for i, value in enumerate([None, 0.5, np.zeros(2)]):
+        vector_infos = env._add_info(vector_infos, {"metric": value}, i)
+
+    assert vector_infos["metric"].dtype == object
+    assert vector_infos["metric"][0] is None
+    assert vector_infos["metric"][1] == 0.5
+    assert np.array_equal(vector_infos["metric"][2], np.zeros(2))
+
+
 class ReturnInfoEnv(gym.Env):
     def __init__(self, infos):
         self.observation_space = Box(0, 1)
