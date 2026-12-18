@@ -163,6 +163,11 @@ class RenderCollection(
         return frames
 
 
+def _gc_every_episode(episode: int) -> bool:
+    """The default `RecordVideo` garbage collection trigger, collecting after every episode."""
+    return True
+
+
 class RecordVideo(
     gym.Wrapper[ObsType, ActType, ObsType, ActType],
     Generic[ObsType, ActType],
@@ -247,7 +252,7 @@ class RecordVideo(
         name_prefix: str = "rl-video",
         fps: int | None = None,
         disable_logger: bool = True,
-        gc_trigger: Callable[[int], bool] | None = lambda episode: True,
+        gc_trigger: Callable[[int], bool] | None = _gc_every_episode,
     ):
         """Wrapper records videos of rollouts.
 
@@ -275,6 +280,9 @@ class RecordVideo(
             disable_logger=disable_logger,
             gc_trigger=gc_trigger,
         )
+        # The default trigger is not json serialisable for `EnvSpec.to_json`, and an env rebuilt without it gets the same default
+        if gc_trigger is _gc_every_episode:
+            self._saved_kwargs.pop("gc_trigger", None)
         gym.Wrapper.__init__(self, env)
 
         if env.render_mode in {None, "human", "ansi"}:
