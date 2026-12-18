@@ -3,7 +3,7 @@
 # pyright: reportUnsupportedDunderAll=false
 from typing import TYPE_CHECKING
 
-from gymnasium.wrappers.vector.common import RecordEpisodeStatistics
+from gymnasium.wrappers.vector.common import OrderEnforcing, RecordEpisodeStatistics
 from gymnasium.wrappers.vector.dict_info_to_list import DictInfoToList
 from gymnasium.wrappers.vector.rendering import HumanRendering, RecordVideo
 from gymnasium.wrappers.vector.stateful_observation import NormalizeObservation
@@ -60,6 +60,7 @@ __all__ = [
     "ClipReward",
     "NormalizeReward",
     # --- Common ---
+    "OrderEnforcing",
     "RecordEpisodeStatistics",
     # --- Rendering ---
     # "RenderCollection",
