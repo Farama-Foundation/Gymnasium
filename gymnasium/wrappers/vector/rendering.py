@@ -261,7 +261,6 @@ class RecordVideo(
     video_length: float
     recording: bool
     recorded_frames: list[np.ndarray]
-    render_history: list[np.ndarray]
     step_id: int
     episode_id: int
 
@@ -363,7 +362,6 @@ class RecordVideo(
         self.video_length = video_length if video_length != 0 else float("inf")
         self.recording = False
         self.recorded_frames = []
-        self.render_history = []
 
         self.step_id = -1
         self.episode_id = -1
@@ -491,16 +489,7 @@ class RecordVideo(
 
     def render(self) -> RenderFrame | list[RenderFrame]:
         """Compute the render frames as specified by render_mode attribute during initialization of the environment."""
-        render_out = super().render()
-        if self.recording and isinstance(render_out, list):
-            self.recorded_frames += render_out
-
-        if len(self.render_history) > 0:
-            tmp_history = self.render_history
-            self.render_history = []
-            return tmp_history + render_out
-        else:
-            return render_out
+        return super().render()
 
     def close(self, **kwargs: Any) -> None:
         """Closes the wrapper then the video recorder."""
