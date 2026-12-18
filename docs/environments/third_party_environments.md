@@ -376,6 +376,13 @@ goal-RL ([Gymnasium-Robotics](https://robotics.farama.org/)).
 
   Mesozoic Labs is a reinforcement learning research project that trains robotic dinosaurs (Velociraptor, T-Rex, Brachiosaurus) to walk, run, and hunt using MuJoCo physics simulation, curriculum learning, and algorithms like PPO and SAC.
 
+- [Modo: MuJoCo pushing tasks and a world-model fidelity benchmark](https://github.com/CLICKPCLICK/modo-sim)
+
+  ![Gymnasium version dependency](https://img.shields.io/badge/Gymnasium-v1.4.0-blue)
+  ![GitHub stars](https://img.shields.io/github/stars/CLICKPCLICK/modo-sim)
+
+  Three planar pushing tasks in MuJoCo (Push-T, Push-L and Push-T with fixed posts) with state and image observations, scripted experts and datasets, installed with `pip install modo-sim`. Its Fidelity Benchmark runs the same policies in MuJoCo and inside a learned world model and checks whether the world model ranks them the way physics does.
+
 - [panda-gym: Robotics environments using the PyBullet physics engine](https://github.com/qgallouedec/panda-gym/)
 
   ![Gymnasium version dependency](https://img.shields.io/badge/Gymnasium-v0.26.3-blue)
