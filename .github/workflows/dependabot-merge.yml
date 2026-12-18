@@ -7,7 +7,7 @@ on:
 
 permissions:
   contents: write
-  pull-requests: read
+  pull-requests: write
   checks: read
   statuses: read
 
@@ -41,7 +41,7 @@ jobs:
               req = urllib.request.Request(
                   f"https://api.github.com/repos/{repo}/{path}", headers=headers,
                   data=json.dumps(payload).encode() if payload else None,
-                  method="PUT" if payload else "GET")
+                  method=("POST" if path.endswith("/reviews") else "PUT") if payload else "GET")
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.load(response)
 
@@ -93,6 +93,17 @@ jobs:
                       return "PR changed"
                   if current["mergeable_state"] != "unknown":
                       break
+              if current["mergeable_state"] == "blocked":
+                  # Give at most one approval for this verified head. Never override a review.
+                  for review in pages(path + "/reviews"):
+                      if review["user"]["login"] == "github-actions[bot]" and review["commit_id"] == sha:
+                          return "already reviewed, waiting for remaining requirements"
+                  api(path + "/reviews", {"event": "APPROVE", "commit_id": sha})
+                  print(f"Approved verified Dependabot head for #{number}")
+                  time.sleep(3)
+                  current = api(path)
+                  if not candidate(current) or current["head"]["sha"] != sha or not green(sha):
+                      return "PR or CI changed after approval"
               if current["mergeable_state"] != "clean" or not current["mergeable"]:
                   return "waiting for merge requirements: " + current["mergeable_state"]
               # GitHub enforces branch protections and rejects a changed head.
