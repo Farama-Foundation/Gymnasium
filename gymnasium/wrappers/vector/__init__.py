@@ -10,6 +10,7 @@ from gymnasium.wrappers.vector.stateful_observation import NormalizeObservation
 from gymnasium.wrappers.vector.stateful_reward import NormalizeReward
 from gymnasium.wrappers.vector.vectorize_action import (
     ClipAction,
+    DiscretizeAction,
     RescaleAction,
     TransformAction,
     VectorizeTransformAction,
@@ -54,6 +55,7 @@ __all__ = [
     # --- Action Wrappers ---
     "TransformAction",
     "ClipAction",
+    "DiscretizeAction",
     "RescaleAction",
     # --- Reward wrappers ---
     "TransformReward",
