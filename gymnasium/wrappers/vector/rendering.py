@@ -430,7 +430,10 @@ class RecordVideo(
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[ObsType, dict[str, Any]]:
         """Reset the environment and eventually starts a new recording."""
-        if options is None or "reset_mask" not in options or options["reset_mask"][0]:
+        first_env_reset = (
+            options is None or "reset_mask" not in options or options["reset_mask"][0]
+        )
+        if first_env_reset:
             self.episode_id += 1
 
             if self.recording and self.video_length == float("inf"):
@@ -441,7 +444,8 @@ class RecordVideo(
 
         obs, info = super().reset(seed=seed, options=options)
 
-        if self.recording:
+        # With `record_first_only`, a reset of only the other sub-environments doesn't change the recorded frame
+        if self.recording and (first_env_reset or not self.record_first_only):
             self._capture_frame()
             if len(self.recorded_frames) > self.video_length:
                 self.stop_recording()
