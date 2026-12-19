@@ -1,5 +1,9 @@
 name: Run PyTest
-on: [pull_request, push]
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['**']
 
 permissions:
   contents: read # to fetch code (actions/checkout)
