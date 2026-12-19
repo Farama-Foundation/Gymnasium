@@ -17,6 +17,7 @@ Vector wrappers don't all support every [autoreset mode](autoreset.md), read fro
 | Action wrappers (`VectorActionWrapper` subclasses, including `VectorizeTransformAction`) | ✓ | ✓ | ✓ |
 | Reward wrappers (`VectorRewardWrapper` subclasses, including `VectorizeTransformReward`) | ✓ | ✓ | ✓ |
 | `NormalizeReward` | ✓ | ✓ | ✓ |
+| `OrderEnforcing` | ✓ | ✓ | ✓ |
 | `RecordEpisodeStatistics` | ✓ | ✓ | ✓ |
 | `DictInfoToList` | ✓ | ✓ | ✓ |
 | `RecordVideo` | ✓ | ✓ (recorded episodes don't include the final frame) | ✓ |
@@ -59,6 +60,7 @@ For next-step autoreset, reward wrappers return the reward of a sub-environment'
 ## Vectorized common wrappers
 
 ```{eval-rst}
+.. autoclass:: gymnasium.wrappers.vector.OrderEnforcing
 .. autoclass:: gymnasium.wrappers.vector.RecordEpisodeStatistics
 .. autoclass:: gymnasium.wrappers.vector.RecordVideo
 .. autoclass:: gymnasium.wrappers.vector.HumanRendering

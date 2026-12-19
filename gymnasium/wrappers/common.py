@@ -408,7 +408,7 @@ class OrderEnforcing(
 ):
     """Will produce an error if ``step`` or ``render`` is called before ``reset``.
 
-    No vector version of the wrapper exists.
+    A vector version exists: :class:`gymnasium.wrappers.vector.OrderEnforcing`.
 
     Example:
         >>> import gymnasium as gym

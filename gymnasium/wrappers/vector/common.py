@@ -1,4 +1,4 @@
-"""Wrapper that tracks the cumulative rewards and episode lengths."""
+"""Common wrappers for vector environments."""
 
 from __future__ import annotations
 
@@ -9,15 +9,81 @@ from typing import Any
 import numpy as np
 import numpy.typing as npt
 
-from gymnasium.core import ActType, ObsType
+from gymnasium.core import ActType, ObsType, RenderFrame
+from gymnasium.error import ResetNeeded
 from gymnasium.logger import warn
 from gymnasium.vector.vector_env import (
+    ArrayType,
     AutoresetMode,
     VectorEnv,
     VectorWrapper,
 )
 
-__all__ = ["RecordEpisodeStatistics"]
+__all__ = ["OrderEnforcing", "RecordEpisodeStatistics"]
+
+
+class OrderEnforcing(VectorWrapper[ObsType, ActType, ObsType, ActType, ArrayType]):
+    """Require an initial reset before dispatching steps or renders to vector workers.
+
+    Example:
+        >>> import gymnasium as gym
+        >>> envs = OrderEnforcing(gym.make_vec("CartPole-v1", num_envs=2))
+        >>> envs.step(envs.action_space.sample())
+        Traceback (most recent call last):
+            ...
+        gymnasium.error.ResetNeeded: Cannot call env.step() before calling env.reset()
+        >>> _ = envs.reset(seed=42)
+        >>> _ = envs.step(envs.action_space.sample())
+        >>> envs.close()
+    """
+
+    def __init__(
+        self,
+        env: VectorEnv[ObsType, ActType, ArrayType],
+        disable_render_order_enforcing: bool = False,
+    ) -> None:
+        """Create a vector version of :class:`gymnasium.wrappers.OrderEnforcing`.
+
+        Args:
+            env: The vector environment to wrap.
+            disable_render_order_enforcing: Allow rendering before the first reset.
+        """
+        super().__init__(env)
+        self._has_reset = np.zeros(self.num_envs, dtype=bool)
+        self._disable_render_order_enforcing = disable_render_order_enforcing
+
+    @property
+    def has_reset(self) -> bool:
+        """Whether every sub-environment has been reset."""
+        return bool(self._has_reset.all())
+
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[ObsType, dict[str, Any]]:
+        """Record which sub-environments have reset successfully."""
+        result = super().reset(seed=seed, options=options)
+        if options is not None and "reset_mask" in options:
+            self._has_reset[options["reset_mask"]] = True
+        else:
+            self._has_reset[:] = True
+        return result
+
+    def step(
+        self, actions: ActType
+    ) -> tuple[ObsType, ArrayType, ArrayType, ArrayType, dict[str, Any]]:
+        """Check the call order before sending actions to the workers."""
+        if not self.has_reset:
+            raise ResetNeeded("Cannot call env.step() before calling env.reset()")
+        return super().step(actions)
+
+    def render(self) -> tuple[RenderFrame, ...] | None:
+        """Check the call order before rendering unless explicitly disabled."""
+        if not self._disable_render_order_enforcing and not self.has_reset:
+            raise ResetNeeded(
+                "Cannot call `env.render()` before calling `env.reset()`, if this is an intended action, "
+                "set `disable_render_order_enforcing=True` on the OrderEnforcer wrapper."
+            )
+        return super().render()
 
 
 class RecordEpisodeStatistics(
