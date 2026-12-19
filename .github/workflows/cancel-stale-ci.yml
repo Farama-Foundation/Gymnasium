@@ -1,4 +1,4 @@
-name: Cancel stale CI
+name: Cancel outdated main CI
 
 on:
   push:
@@ -7,7 +7,6 @@ on:
 permissions:
   actions: write
   contents: read
-  pull-requests: read
 
 jobs:
   cancel:
@@ -27,38 +26,13 @@ jobs:
               '.github/workflows/run-tutorial.yml',
             ]);
 
-            const { data: push } = await actions.getWorkflowRun({ ...repo, run_id: context.runId });
             const runs = new Map();
             for (const status of ['queued', 'pending', 'waiting', 'requested', 'in_progress']) {
               const active = await github.paginate(actions.listWorkflowRunsForRepo, {
-                ...repo, status, per_page: 100,
+                ...repo, event: 'push', branch: 'main', status, per_page: 100,
               });
               for (const run of active) {
                 if (ci.has(run.path)) runs.set(run.id, run);
-              }
-            }
-
-            // Fork runs can have an empty pull_requests array.
-            let openPRs;
-            async function targetsMain(run) {
-              if (run.pull_requests?.length) {
-                return run.pull_requests.some(pr => pr.base.ref === 'main');
-              }
-              openPRs ??= await github.paginate(github.rest.pulls.list, {
-                ...repo, state: 'open', base: 'main', per_page: 100,
-              });
-              return openPRs.some(pr => pr.head.repo?.id === run.head_repository?.id &&
-                run.head_repository && pr.head.ref === run.head_branch);
-            }
-
-            const stale = [];
-            for (const run of runs.values()) {
-              if (run.event === 'push' && run.head_branch === 'main' && run.head_sha !== context.sha) {
-                stale.push(run.id);
-              } else if (run.event === 'pull_request' &&
-                         (run.run_attempt > 1 ? run.run_started_at : run.created_at) < push.created_at &&
-                         await targetsMain(run)) {
-                stale.push(run.id);
               }
             }
 
@@ -66,7 +40,9 @@ jobs:
             const { data: main } = await github.rest.repos.getBranch({ ...repo, branch: 'main' });
             if (main.commit.sha !== context.sha) return;
 
-            for (const run_id of stale) {
+            for (const run of runs.values()) {
+              if (run.event !== 'push' || run.head_branch !== 'main' || run.head_sha === context.sha) continue;
+              const run_id = run.id;
               try {
                 await actions.cancelWorkflowRun({ ...repo, run_id });
                 core.info(`Requested cancellation of run ${run_id}`);
