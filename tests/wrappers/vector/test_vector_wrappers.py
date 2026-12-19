@@ -60,6 +60,12 @@ def custom_environments():
         # ("CartPole-v1", "FrameStackObservation", {}),  # not implemented
         # ("CartPole-v1", "DelayObservation", {}),  # not implemented
         ("MountainCarContinuous-v0", "ClipAction", {}),
+        ("Pendulum-v1", "DiscretizeAction", {"bins": 5}),
+        (
+            "CarRacing-v3",
+            "DiscretizeAction",
+            {"bins": (3, 2, 2), "multidiscrete": True},
+        ),
         (
             "MountainCarContinuous-v0",
             "RescaleAction",
