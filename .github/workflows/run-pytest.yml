@@ -15,7 +15,7 @@ jobs:
       fail-fast: true
       matrix:
         # Keep the full Python matrix on non-PR runs.
-        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11","3.13","3.14"]' || '["3.11","3.12","3.13","3.14"]') }}
+        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11","3.14"]' || '["3.11","3.12","3.13","3.14"]') }}
         numpy-version: ['>=1.21,<2.0', '>=2.1']
         exclude:
           - python-version: '3.13'
