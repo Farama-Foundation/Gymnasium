@@ -1,4 +1,4 @@
-from os import path
+from os import PathLike, fspath, path
 
 import numpy as np
 from numpy.typing import NDArray
@@ -18,8 +18,9 @@ except ImportError as e:
 DEFAULT_SIZE = 480
 
 
-def expand_model_path(model_path: str) -> str:
+def expand_model_path(model_path: str | PathLike[str]) -> str:
     """Expands the `model_path` to a full path if it starts with '~' or '.' or '/'."""
+    model_path = fspath(model_path)
     if model_path.startswith(".") or model_path.startswith("/"):
         fullpath = model_path
     elif model_path.startswith("~"):
@@ -63,9 +64,9 @@ class MujocoEnv(gym.Env):
                 way as `width`.
             camera_id: The camera ID used.
             camera_name: The name of the camera used (can not be used in conjunction with `camera_id`).
-            default_camera_config: configuration for rendering camera.
+            default_camera_config: configuration for rendering camera, a dictionary of `mujoco.MjvCamera` attribute values (e.g. `{"distance": 4.0}`).
             max_geom: max number of rendered geometries.
-            visual_options: render flag options.
+            visual_options: render flag options, a dictionary mapping `mujoco.mjtVisFlag` flags to booleans.
 
         Raises:
             OSError: when the `model_path` does not exist.

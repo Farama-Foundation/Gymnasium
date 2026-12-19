@@ -65,7 +65,17 @@ def generate_random_map(
 
     Returns:
         A random valid map
+
+    Raises:
+        ValueError: If ``size`` is less than 2 or ``p`` is not positive,
+            as no valid map exists for either
     """
+    # No valid map exists for these values, so the loop below would never end.
+    if size < 2:
+        raise ValueError(f"`size` must be at least 2, got {size}")
+    if p <= 0:
+        raise ValueError(f"`p` must be greater than 0, got {p}")
+
     valid = False
     board = []  # initialize to make pyright happy
 
@@ -102,7 +112,7 @@ class FrozenLakeEnv(Env):
      Pixel art assets are part of Farama Foundation's shared environment art set.
 
      ## Action Space
-     The action shape is `(1,)` in the range `{0, 3}` indicating
+     The action space is `Discrete(4)`, an integer in `{0, 1, 2, 3}` indicating
      which direction to move the player.
 
      - 0: Move left
@@ -116,7 +126,7 @@ class FrozenLakeEnv(Env):
      Therefore, the observation is returned as an integer.
 
      For example, the goal position in the 4x4 map can be calculated as follows: 3 * 4 + 3 = 15.
-     The number of possible observations is dependent on the size of the map.
+     The observation space is `Discrete(nrow * ncol)`, so the number of possible observations depends on the size of the map.
 
      ## Starting State
      The episode starts with the player in state `[0]` (location [0, 0]).
@@ -138,12 +148,13 @@ class FrozenLakeEnv(Env):
          2. The player reaches the goal at `max(nrow) * max(ncol) - 1` (location `[max(nrow)-1, max(ncol)-1]`).
 
      - Truncation (using the time_limit wrapper):
-         1. The length of the episode is 100 for FrozenLake4x4, 200 for FrozenLake8x8.
+         1. The length of the episode is 100 for `FrozenLake-v1` (4x4 map), 200 for `FrozenLake8x8-v1`.
 
      ## Information
 
      `step()` and `reset()` return a dict with the following keys:
-     - `p`: transition probability for the state which will be impacted by the `is_slippery` parameter.
+     - `prob`: transition probability for the state, which depends on the `is_slippery` and `success_rate` parameters
+       (always 1.0 on `reset()` or if `is_slippery=False`).
 
      ## Arguments
 
@@ -160,7 +171,7 @@ class FrozenLakeEnv(Env):
      )
      ```
 
-     * `desc=None`: Used to specify maps non-preloaded maps.
+     * `desc=None`: Used to specify non-preloaded maps.
          If `desc=None` then `map_name` will be used. If both `desc` and `map_name` are
          `None` a random 8x8 map with 80% of locations frozen will be generated.
 
@@ -316,6 +327,7 @@ class FrozenLakeEnv(Env):
         self.ice_img = None
         self.ice_crack_imgs = None
         self.hole_img = None
+        self.cracked_hole_img = None
         self.agent_img = None
         self.goal_flag_img = None
         self.letter_s_img = None
@@ -395,27 +407,28 @@ class FrozenLakeEnv(Env):
                     pygame.image.load(file_name), self.cell_size
                 )
 
-            def load_overlay(name, native_size):
-                # agent / flag / letters keep their proportions (art is drawn for a
+            def load_overlay(name):
+                # agent / gift / letters keep their proportions (art is drawn for a
                 # 64px cell) and are placed on top of a tile rather than stretched
+                image = pygame.image.load(path.join(path.dirname(__file__), name))
                 scale = min(self.cell_size) / 64
                 size = (
-                    max(1, round(native_size[0] * scale)),
-                    max(1, round(native_size[1] * scale)),
+                    max(1, round(image.get_width() * scale)),
+                    max(1, round(image.get_height() * scale)),
                 )
-                file_name = path.join(path.dirname(__file__), name)
-                return pygame.transform.scale(pygame.image.load(file_name), size)
+                return pygame.transform.scale(image, size)
 
             self.ice_img = load_tile("img/tile_ice.png")
             self.hole_img = load_tile("img/tile_hole.png")
+            self.cracked_hole_img = load_tile("img/tile_cracked_ice.png")
             self.ice_crack_imgs = [
                 load_tile("img/tile_ice_crack_a.png"),
                 load_tile("img/tile_ice_crack_b.png"),
             ]
-            self.agent_img = load_overlay("img/agent.png", (40, 36))
-            self.goal_flag_img = load_overlay("img/goal_flag.png", (24, 32))
-            self.letter_s_img = load_overlay("img/letter_s.png", (12, 20))
-            self.letter_g_img = load_overlay("img/letter_g.png", (12, 20))
+            self.agent_img = load_overlay("img/agent.png")
+            self.goal_flag_img = load_overlay("img/goal_flag.png")
+            self.letter_s_img = load_overlay("img/letter_s.png")
+            self.letter_g_img = load_overlay("img/letter_g.png")
         assert self.ice_crack_imgs is not None
         desc = self.desc.tolist()
         assert isinstance(desc, list), f"desc should be a list or an array, got {desc}"
@@ -426,7 +439,7 @@ class FrozenLakeEnv(Env):
             if anchor == "corner":
                 margin = round(self.cell_size[0] * 0.06)
                 self.window_surface.blit(img, (cx + margin, cy + margin))
-            elif anchor == "flag":  # planted, bottom-centered on the tile
+            elif anchor == "goal":  # bottom-centered on the tile
                 x = cx + (self.cell_size[0] - w) / 2
                 y = cy + self.cell_size[1] - h - round(self.cell_size[1] * 0.12)
                 self.window_surface.blit(img, (x, y))
@@ -435,6 +448,7 @@ class FrozenLakeEnv(Env):
                 y = cy + (self.cell_size[1] - h) / 2
                 self.window_surface.blit(img, (x, y))
 
+        bot_row, bot_col = divmod(self.s, self.ncol)
         for y in range(self.nrow):
             for x in range(self.ncol):
                 pos = (x * self.cell_size[0], y * self.cell_size[1])
@@ -442,7 +456,12 @@ class FrozenLakeEnv(Env):
                 tile = desc[y][x]
 
                 if tile == b"H":
-                    self.window_surface.blit(self.hole_img, pos)
+                    hole = (
+                        self.cracked_hole_img
+                        if (y, x) == (bot_row, bot_col)
+                        else self.hole_img
+                    )
+                    self.window_surface.blit(hole, pos)
                 else:
                     self.window_surface.blit(self.ice_img, pos)
                     if tile == b"F":
@@ -454,14 +473,11 @@ class FrozenLakeEnv(Env):
                     elif tile == b"S":
                         blit_overlay(self.letter_s_img, x, y, "corner")
                     elif tile == b"G":
-                        blit_overlay(self.goal_flag_img, x, y, "flag")
+                        blit_overlay(self.goal_flag_img, x, y, "goal")
                         blit_overlay(self.letter_g_img, x, y, "corner")
 
                 pygame.draw.rect(self.window_surface, (180, 200, 230), rect, 1)
 
-        # paint the agent (single sprite, no facing direction); if it fell in a
-        # hole the hole tile already covers the cell, so leave the agent hidden
-        bot_row, bot_col = self.s // self.ncol, self.s % self.ncol
         if desc[bot_row][bot_col] != b"H":
             blit_overlay(self.agent_img, bot_col, bot_row, "center")
 

@@ -25,15 +25,19 @@ from types import ModuleType, NoneType
 from typing import Any, SupportsFloat
 
 import numpy as np
-from array_api_compat import is_numpy_namespace
-from packaging.version import Version
 
 import gymnasium as gym
 from gymnasium.core import RenderFrame, WrapperActType, WrapperObsType
 from gymnasium.error import DependencyNotInstalled
 
 try:
-    from array_api_compat import array_namespace, is_array_api_obj, to_device
+    from array_api_compat import (
+        array_namespace,
+        is_array_api_obj,
+        is_numpy_namespace,
+        to_device,
+    )
+    from packaging.version import Version
 
 except ImportError as e:
     raise DependencyNotInstalled(
@@ -71,7 +75,7 @@ def module_name_to_namespace(name: str) -> ModuleType:
 
 @functools.singledispatch
 def array_conversion(value: Any, xp: ModuleType, device: Device | None = None) -> Any:
-    """Convert a value into the specified xp module array type."""
+    """Convert a value into the specified xp module array type, preserving strings."""
     raise Exception(
         f"No known conversion for ({type(value)}) to xp module ({xp}) registered. Report as issue on github."
     )
@@ -153,8 +157,16 @@ def _none_array_conversion(
     return value
 
 
+@array_conversion.register(str)
+def _str_array_conversion(
+    value: str, xp: ModuleType, device: Device | None = None
+) -> str:
+    """Pass through strings, including text in options, info and ANSI renders."""
+    return value
+
+
 class ArrayConversion(gym.Wrapper, gym.utils.RecordConstructorArgs):
-    """Wraps an Array API compatible environment so that it can be interacted with with another Array API framework.
+    """Wraps an Array API compatible environment so that it can be interacted with another Array API framework.
 
     Popular Array API frameworks include ``numpy``, ``torch``, ``jax.numpy``, ``cupy`` etc. With this wrapper, you can convert outputs from your environment to
     any of these frameworks. Conversely, actions are automatically mapped back to the environment framework, if possible without moving the

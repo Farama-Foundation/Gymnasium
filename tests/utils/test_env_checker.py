@@ -43,6 +43,16 @@ def _no_error_warnings_envs():
     yield GenericTestEnv(
         observation_space=spaces.Dict(a=spaces.Tuple([space_a, space_b]), b=space_b)
     )
+    # NumPy comparisons return `np.bool_` termination and truncation signals
+    yield GenericTestEnv(
+        step_func=lambda self, action: (
+            self.observation_space.sample(),
+            0,
+            np.False_,
+            np.False_,
+            {},
+        )
+    )
 
 
 @pytest.mark.parametrize("env", _no_error_warnings_envs())
@@ -304,6 +314,16 @@ def test_check_reset_options():
             lambda self, action: (0, 0, False, False, {"value": np.random.normal()}),
             "Deterministic step info are not equivalent for the same seed and action",
         ],
+        [
+            AssertionError,
+            lambda self, action: (0, 0, False, True, {}),
+            "Environment truncates after 1 step, something has gone very wrong.",
+        ],
+        [
+            AssertionError,
+            lambda self, action: (0, 0, False, np.True_, {}),
+            "Environment truncates after 1 step, something has gone very wrong.",
+        ],
     ],
 )
 def test_check_step_determinism(test, step_func, message: str):
@@ -500,3 +520,12 @@ def test_check_env(env: gym.Env, error_type, message: str):
     """Tests the check_env function works as expected."""
     with pytest.raises(error_type, match=f"^{re.escape(message)}$"):
         check_env(env)
+
+
+@pytest.mark.parametrize("metadata", [{}, {"render_modes": None}])
+def test_check_env_missing_render_modes(metadata):
+    """Tests that `check_env` warns, rather than raising a `KeyError`, when the render modes are not declared."""
+    with pytest.warns(
+        UserWarning, match=re.escape("Not able to test alternative render modes")
+    ):
+        check_env(GenericTestEnv(metadata=metadata))

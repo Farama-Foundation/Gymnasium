@@ -512,14 +512,14 @@ class NormalizeObservation(
             epsilon: A stability parameter that is used when scaling the observations.
 
         Raises:
-            InvalidBound: If ``epsilon`` is not strictly positive.
+            InvalidBound: If ``epsilon`` is not finite and strictly positive.
         """
         # `epsilon` is added under the square root to keep the division away from
         # zero, so a non-positive value defeats its purpose and, once it exceeds
         # the variance, silently turns every normalized observation into NaN.
-        if epsilon <= 0:
+        if not np.isfinite(epsilon) or epsilon <= 0:
             raise InvalidBound(
-                f"`epsilon` should be strictly positive. Received {epsilon}"
+                f"`epsilon` should be strictly positive and finite. Received {epsilon}"
             )
 
         gym.utils.RecordConstructorArgs.__init__(self, epsilon=epsilon)
@@ -567,6 +567,10 @@ class MaxAndSkipObservation(
     gym.utils.RecordConstructorArgs,
 ):
     """Skips the N-th frame (observation) and return the max values between the two last observations.
+
+    If the episode terminates or is truncated before ``skip`` steps, the maximum
+    is taken over the last two observations received during that call. If only
+    one step is taken, that step's observation is returned unchanged.
 
     No vector version of the wrapper exists.
 
@@ -638,9 +642,9 @@ class MaxAndSkipObservation(
         info = {}
         for i in range(self._skip):
             obs, reward, terminated, truncated, info = self.env.step(action)
-            if i == self._skip - 2:
-                self._obs_buffer[0] = obs
-            if i == self._skip - 1:
+            self._obs_buffer[i % 2] = obs
+            if i == 0:
+                # A one-step episode ending must not include a previous frame.
                 self._obs_buffer[1] = obs
             total_reward += float(reward)
             if terminated or truncated:

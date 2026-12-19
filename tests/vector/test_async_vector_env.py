@@ -87,6 +87,48 @@ def test_reset_async_vector_env(shared_memory):
     assert all([isinstance(info, dict) for info in infos])
 
 
+@pytest.mark.parametrize("shared_memory", [True, False])
+@pytest.mark.parametrize("masked_reset", [True, False])
+def test_explicit_reset_clears_pending_autoreset(shared_memory, masked_reset):
+    """An explicit reset must let the next action run, including after a partial reset."""
+    env_fns = [
+        make_env("CartPole-v1", 0, max_episode_steps=1),
+        make_env("CartPole-v1", 1, max_episode_steps=3),
+    ]
+    envs = AsyncVectorEnv(
+        env_fns,
+        shared_memory=shared_memory,
+        autoreset_mode=AutoresetMode.NEXT_STEP,
+    )
+    references = [env_fn() for env_fn in env_fns]
+    try:
+        envs.reset(seed=[0, 1])
+        for reference, seed in zip(references, [0, 1], strict=True):
+            reference.reset(seed=seed)
+            reference.step(0)
+        _, _, _, truncated, _ = envs.step([0, 0])
+        np.testing.assert_array_equal(truncated, [True, False])
+
+        mask = np.array([True, not masked_reset])
+        options = {"reset_mask": mask.copy()} if masked_reset else None
+        envs.reset(seed=[42, 43], options=options)
+        for reference, seed, reset in zip(references, [42, 43], mask, strict=True):
+            if reset:
+                reference.reset(seed=seed)
+
+        actual = envs.step([1, 1])
+        expected = [reference.step(1) for reference in references]
+        for field in range(4):
+            np.testing.assert_array_equal(
+                actual[field], [result[field] for result in expected]
+            )
+        assert actual[4] == {}
+    finally:
+        envs.close()
+        for reference in references:
+            reference.close()
+
+
 def test_render_async_vector():
     envs = AsyncVectorEnv(
         [make_env("CartPole-v1", i, render_mode="rgb_array") for i in range(3)]
@@ -183,6 +225,34 @@ def test_set_attr_async_vector_env(shared_memory):
     env.set_attr("gravity", [9.81, 3.72, 8.87, 1.62])
     gravity = env.get_attr("gravity")
     assert gravity == (9.81, 3.72, 8.87, 1.62)
+
+    env.close()
+
+
+@pytest.mark.parametrize("shared_memory", [True, False])
+def test_call_errors_keep_workers_running(shared_memory):
+    """Test that a failed `call`, `get_attr` or `set_attr` raises the error without shutting down the workers."""
+    env = AsyncVectorEnv(
+        [make_env("CartPole-v1", i) for i in range(2)], shared_memory=shared_memory
+    )
+    env.reset(seed=0)
+
+    with warnings.catch_warnings(record=True) as caught_warnings:
+        warnings.simplefilter("always")
+        with pytest.raises(AttributeError, match="has no attribute 'gravityy'"):
+            env.get_attr("gravityy")
+        with pytest.raises(ValueError, match="Trying to call function `reset`"):
+            env.call("reset")
+        with pytest.raises(AttributeError, match="has no setter"):
+            env.set_attr("unwrapped", None)
+
+    assert not any("Shutting it down" in str(w.message) for w in caught_warnings)
+
+    assert env.get_attr("gravity") == (9.8, 9.8)
+    env.set_attr("gravity", [9.81, 1.62])
+    assert env.get_attr("gravity") == (9.81, 1.62)
+    _, rewards, _, _, _ = env.step(np.array([0, 1]))
+    assert np.all(rewards == 1.0)
 
     env.close()
 
