@@ -513,15 +513,23 @@
 
 <div class="viewcode-block" id="benchmark_render">
 <a class="viewcode-back" href="../../../../api/utils/#gymnasium.utils.performance.benchmark_render">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">benchmark_render</span><span class="p">(</span><span class="n">env</span><span class="p">:</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">Env</span><span class="p">,</span> <span class="n">target_duration</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">benchmark_render</span><span class="p">(</span>
+    <span class="n">env</span><span class="p">:</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">Env</span><span class="p">,</span> <span class="n">target_duration</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A benchmark to measure the time of render().</span>
+
+<span class="sd">    The environment is reset before rendering, as environments must be reset before :meth:`render` can be called.</span>
 
 <span class="sd">    Note: does not work with `render_mode='human'`</span>
 <span class="sd">    Args:</span>
 <span class="sd">        env: the environment to benchmarked (Note: must be renderable).</span>
 <span class="sd">        target_duration: the duration of the benchmark in seconds (note: it will go slightly over it).</span>
+<span class="sd">        seed: seeds the reset of the environment before rendering.</span>
 
+<span class="sd">    Returns: the average renders per second.</span>
 <span class="sd">    """</span>
+    <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
+
     <span class="n">renders</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="n">end</span> <span class="o">=</span> <span class="mf">0.0</span>
     <span class="n">start</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>

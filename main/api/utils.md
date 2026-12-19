@@ -425,13 +425,18 @@ A benchmark to measure the initialization time and first reset.
   * **target_duration** – the duration of the benchmark in seconds (note: it will go slightly over it).
   * **seed** – seeds the first reset of the environment.
 
-### gymnasium.utils.performance.benchmark_render(env: [Env](env.md#gymnasium.Env), target_duration: int = 5) → float
+### gymnasium.utils.performance.benchmark_render(env: [Env](env.md#gymnasium.Env), target_duration: int = 5, seed: int | None = None) → float
 
 A benchmark to measure the time of render().
+
+The environment is reset before rendering, as environments must be reset before `render()` can be called.
 
 Note: does not work with render_mode=’human’
 :param env: the environment to benchmarked (Note: must be renderable).
 :param target_duration: the duration of the benchmark in seconds (note: it will go slightly over it).
+:param seed: seeds the reset of the environment before rendering.
+
+Returns: the average renders per second.
 
 ## Errors
 
