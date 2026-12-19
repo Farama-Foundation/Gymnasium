@@ -13,6 +13,8 @@ on:
     types: [completed]
 
 permissions:
+  actions: read
+  contents: read
   issues: write
 
 jobs:
@@ -20,59 +22,118 @@ jobs:
     if: >-
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository &&
-      contains(fromJSON('["failure","timed_out"]'), github.event.workflow_run.conclusion)
-    # Serialize reports for the same commit, including reruns.
-    concurrency: main-ci-issue-${{ github.event.workflow_run.head_sha }}
+      github.event.workflow_run.head_repository.full_name == github.repository
+    concurrency: main-ci-issue
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Open one issue per failing commit
+      - name: Reconcile the main CI issue
         shell: python
         env:
           GH_TOKEN: ${{ github.token }}
           CONTACTS: pseudo-rnd-thoughts Kallinteris-Andreas mwydmuch Trenza1ore
+          WATCHED: '["Test Gymnasium Tutorials","Build artifact for PyPI","Run PyTest","Run pre-commit","Build main branch documentation website"]'
         run: |
           import json
           import os
+          import re
           import urllib.request
 
-          # Use only GitHub metadata. Never check out code or download run artifacts.
-          with open(os.environ["GITHUB_EVENT_PATH"]) as event:
-              run = json.load(event)["workflow_run"]
+          # Read only GitHub metadata. Never check out or execute the triggering commit.
           repo = os.environ["GITHUB_REPOSITORY"]
-          sha = run["head_sha"]
-          marker = f"<!-- main-ci-failure:{sha} -->"
-          url = f"https://api.github.com/repos/{repo}/issues"
-          headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
-                     "Content-Type": "application/json"}
+          root = f"https://github.com/{repo}"
+          watched = set(json.loads(os.environ["WATCHED"]))
+          title = "CI failed on main"
+          marker = "<!-- main-ci-failure -->"
+          legacy = re.compile(r"<!-- main-ci-failure:[a-f0-9]{40} -->")
+          block = re.compile(r"<!-- main-ci-status:([0-9,]*) -->.*?<!-- /main-ci-status -->", re.S)
 
-          def api(query="", body=None):
-              data = json.dumps(body).encode() if body else None
-              request = urllib.request.Request(url + query, data=data, headers=headers)
+          def api(path, method="GET", body=None):
+              headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                         "Content-Type": "application/json"}
+              data = json.dumps(body).encode() if body is not None else None
+              request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}",
+                                               method=method, headers=headers, data=data)
               with urllib.request.urlopen(request, timeout=30) as response:
                   return json.load(response)
 
-          def reported():
+          def pages(path, key=None):
               page = 1
               while True:
-                  issues = api(f"?state=all&creator=github-actions%5Bbot%5D&per_page=100&page={page}")
-                  for issue in issues:
-                      if ("pull_request" not in issue and issue["user"]["login"] == "github-actions[bot]"
-                              and marker in (issue["body"] or "")):
-                          return True
-                  if len(issues) < 100:
-                      return False
+                  result = api(f"{path}&per_page=100&page={page}")
+                  rows = result[key] if key else result
+                  yield from rows
+                  if len(rows) < 100:
+                      return
                   page += 1
 
-          if not reported():
+          def head():
+              return api("git/ref/heads/main")["object"]["sha"]
+
+          # Reconcile the actual tip even if an older run finished late or queued events coalesced.
+          sha = head()
+          runs = {}
+          for run in pages(f"actions/runs?branch=main&event=push&head_sha={sha}", "workflow_runs"):
+              if run["name"] not in watched or run["head_sha"] != sha:
+                  continue
+              key = str(run["workflow_id"])
+              if key not in runs or run["id"] > runs[key]["id"]:
+                  runs[key] = run
+          if not runs:
+              raise SystemExit(0)
+
+          reports = []
+          for issue in pages("issues?state=open&creator=github-actions%5Bbot%5D"):
+              body = issue["body"] or ""
+              if ("pull_request" not in issue and issue["user"]["login"] == "github-actions[bot]"
+                      and (marker in body or legacy.search(body))):
+                  reports.append(issue)
+          reports.sort(key=lambda item: item["number"], reverse=True)
+          failed = {key for key, run in runs.items() if run["conclusion"] in ("failure", "timed_out")}
+          passed = {key for key, run in runs.items() if run["conclusion"] == "success"}
+          if not reports and not failed:
+              raise SystemExit(0)
+
+          # A filtered-out, skipped, cancelled or pending check cannot clear its previous failure.
+          outstanding = set(failed)
+          for issue in reports:
+              match = block.search(issue["body"])
+              if match:
+                  outstanding.update(filter(None, match[1].split(",")))
+          outstanding -= passed
+          green = not outstanding and passed and all(
+              run["status"] == "completed" and run["conclusion"] in ("success", "skipped")
+              for run in runs.values()
+          )
+          if head() != sha:
+              raise SystemExit(0)
+
+          if green:
+              for issue in reports:
+                  api(f"issues/{issue['number']}", "PATCH",
+                      {"state": "closed", "state_reason": "completed", "title": title})
+          else:
               contacts = " ".join("@" + name for name in os.environ["CONTACTS"].split())
-              root = f"https://github.com/{repo}"
-              logs = f"{root}/actions/runs/{run['id']}/attempts/{run['run_attempt']}"
-              checks = f"{root}/commit/{sha}/checks"
-              body = (f"{contacts}\n\n"
-                      f"[{run['name']}]({logs}) failed on `main` at [{sha[:12]}]({root}/commit/{sha}). "
-                      f"Please review [all checks for this commit]({checks}) and close this issue "
-                      f"when CI is passing again.\n\n{marker}")
-              issue = api(body={"title": f"CI failed on main at {sha[:12]}", "body": body})
-              print("Opened", issue["html_url"])
+              text = reports[0]["body"] if reports else contacts
+              text = block.sub("", text).strip()
+              if marker not in text:
+                  text += "\n\n" + marker
+              lines = [f"<!-- main-ci-status:{','.join(sorted(outstanding))} -->",
+                       f"[Checks on main at {sha[:12]}]({root}/commit/{sha}/checks)",
+                       "This issue closes automatically when CI passes.", ""]
+              for key in sorted(outstanding):
+                  if key in failed:
+                      run = runs[key]
+                      lines.append(f"- [{run['name']}]({root}/actions/runs/{run['id']}/attempts/{run['run_attempt']}) failed.")
+                  else:
+                      lines.append(f"- Waiting for a successful [workflow run]({root}/actions?query=branch%3Amain+event%3Apush).")
+              lines.append("<!-- /main-ci-status -->")
+              payload = {"title": title, "body": text + "\n\n" + "\n".join(lines)}
+              if not reports:
+                  api("issues", "POST", payload)
+              else:
+                  if any(reports[0][k] != v for k, v in payload.items()):
+                      api(f"issues/{reports[0]['number']}", "PATCH", payload)
+                  for duplicate in reports[1:]:
+                      api(f"issues/{duplicate['number']}", "PATCH",
+                          {"state": "closed", "state_reason": "not_planned"})
