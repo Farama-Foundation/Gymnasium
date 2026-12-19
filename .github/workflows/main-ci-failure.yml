@@ -1,0 +1,78 @@
+name: Report CI failures on main
+
+on:
+  workflow_run:
+    # Keep this list in sync with the names of CI workflows triggered by pushes.
+    workflows:
+      - "Test Gymnasium Tutorials"
+      - "Build artifact for PyPI"
+      - "Run PyTest"
+      - "Run pre-commit"
+      - "Build main branch documentation website"
+    branches: [main]
+    types: [completed]
+
+permissions:
+  issues: write
+
+jobs:
+  report:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["failure","timed_out"]'), github.event.workflow_run.conclusion)
+    # Serialize reports for the same commit, including reruns.
+    concurrency: main-ci-issue-${{ github.event.workflow_run.head_sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Open one issue per failing commit
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTACTS: pseudo-rnd-thoughts Kallinteris-Andreas mwydmuch Trenza1ore
+        run: |
+          import json
+          import os
+          import urllib.request
+
+          # Use only GitHub metadata. Never check out code or download run artifacts.
+          with open(os.environ["GITHUB_EVENT_PATH"]) as event:
+              run = json.load(event)["workflow_run"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sha = run["head_sha"]
+          marker = f"<!-- main-ci-failure:{sha} -->"
+          url = f"https://api.github.com/repos/{repo}/issues"
+          headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                     "Content-Type": "application/json"}
+
+          def api(query="", body=None):
+              data = json.dumps(body).encode() if body else None
+              request = urllib.request.Request(url + query, data=data, headers=headers)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+
+          def reported():
+              page = 1
+              while True:
+                  issues = api(f"?state=all&creator=github-actions%5Bbot%5D&per_page=100&page={page}")
+                  for issue in issues:
+                      if ("pull_request" not in issue and issue["user"]["login"] == "github-actions[bot]"
+                              and marker in (issue["body"] or "")):
+                          return True
+                  if len(issues) < 100:
+                      return False
+                  page += 1
+
+          if not reported():
+              contacts = " ".join("@" + name for name in os.environ["CONTACTS"].split())
+              root = f"https://github.com/{repo}"
+              logs = f"{root}/actions/runs/{run['id']}/attempts/{run['run_attempt']}"
+              checks = f"{root}/commit/{sha}/checks"
+              body = (f"{contacts}\n\n"
+                      f"[{run['name']}]({logs}) failed on `main` at [{sha[:12]}]({root}/commit/{sha}). "
+                      f"Please review [all checks for this commit]({checks}) and close this issue "
+                      f"when CI is passing again.\n\n{marker}")
+              issue = api(body={"title": f"CI failed on main at {sha[:12]}", "body": body})
+              print("Opened", issue["html_url"])
