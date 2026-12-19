@@ -18,6 +18,7 @@ import time
 import sphinx_gallery.gen_rst
 import sphinx_gallery.sorting
 from celshast.gen_tutorials import generate_tutorials
+from docutils import nodes
 
 # Path setup for building from source tree
 sys.path.insert(0, os.path.abspath("."))  # For building from root
@@ -112,8 +113,23 @@ def add_agent_links(app, pagename, templatename, context, doctree):
         )
 
 
+def fix_bare_code_blocks(app, doctree, docname):
+    """Drop the lone "code" class from literal blocks in the Markdown build.
+
+    sphinx_github_changelog >= 2 renders GitHub release notes with MyST, so a
+    fenced block without a language becomes a literal block whose classes are
+    just ``["code"]``, which crashes sphinx-markdown-builder (IndexError).
+    """
+    if app.builder.name != "markdown":
+        return
+    for node in doctree.findall(nodes.literal_block):
+        if node["classes"] == ["code"]:
+            node["classes"] = []
+
+
 def setup(app):
     app.connect("autodoc-process-docstring", remove_lines_before_parameters)
+    app.connect("doctree-resolved", fix_bare_code_blocks)
     app.connect("html-page-context", add_agent_links)
 
 
