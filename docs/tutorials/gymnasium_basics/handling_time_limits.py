@@ -77,7 +77,7 @@ as the agent in this case has no idea about this time-limit.
 #
 # .. code:: python
 #
-#   # terminated = done and 'TimeLimit.truncated' not in info
+#   # terminated = done and not info.get('TimeLimit.truncated', False)
 #   # This was needed in previous versions.
 #
 #   vf_target = rew + gamma * (1 - terminated) * vf_next_state
