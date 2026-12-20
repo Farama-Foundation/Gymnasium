@@ -2,7 +2,7 @@
 
 ### *class* gymnasium.spaces.Box(low: int | float | floating | integer | NDArray[floating | integer], high: int | float | floating | integer | NDArray[floating | integer], shape: Sequence[int | integer] | None = None, dtype: type[float32] | dtype[float32] = np.float32, seed: int | Generator | None = None)
 
-### *class* gymnasium.spaces.Box(low: int | float | floating | integer | NDArray[floating | integer], high: int | float | floating | integer | NDArray[floating | integer], shape: Sequence[int | integer] | None = None, \*, dtype: type[\_ScalarT] | dtype[\_ScalarT], seed: int | Generator | None = None)
+### *class* gymnasium.spaces.Box(low: int | float | floating | integer | NDArray[floating | integer], high: int | float | floating | integer | NDArray[floating | integer], shape: Sequence[int | integer] | None = None, , dtype: type[\_ScalarT] | dtype[\_ScalarT], seed: int | Generator | None = None)
 
 ### *class* gymnasium.spaces.Box(low: int | float | floating | integer | NDArray[floating | integer], high: int | float | floating | integer | NDArray[floating | integer], shape: Sequence[int | integer] | None, dtype: type[\_ScalarT] | dtype[\_ScalarT], seed: int | Generator | None = None)
 
@@ -74,9 +74,9 @@ Checks whether the box is bounded in some sense.
 * **Raises:**
   **ValueError** – If manner is neither `"both"` nor `"below"` or `"above"`
 
-### *class* gymnasium.spaces.Discrete(n: int | integer[Any], seed: int | Generator | None = None, start: int | integer[Any] = 0, \*, dtype: type[\_IntegerT_co] | dtype[\_IntegerT_co])
+### *class* gymnasium.spaces.Discrete(n: int | integer[Any], seed: int | Generator | None = None, start: int | integer[Any] = 0, , dtype: type[\_IntegerT_co] | dtype[\_IntegerT_co])
 
-### *class* gymnasium.spaces.Discrete(n: int | integer[Any], seed: int | Generator | None = None, start: int | integer[Any] = 0, \*, dtype: str)
+### *class* gymnasium.spaces.Discrete(n: int | integer[Any], seed: int | Generator | None = None, start: int | integer[Any] = 0, , dtype: str)
 
 ### *class* gymnasium.spaces.Discrete(n: int | integer[Any], seed: int | Generator | None = None, start: int | integer[Any] = 0, dtype: type[int64] = np.int64)
 
@@ -252,7 +252,7 @@ Seed the pseudorandom number generator (PRNG) of this space and, if applicable, 
 * **Returns:**
   **The seed values used for all the PRNGs, for composite spaces this can be a tuple or dictionary of values.**
 
-### *class* gymnasium.spaces.Text(max_length: int, \*, min_length: int = 1, charset: frozenset[str] | str = alphanumeric, seed: int | Generator | None = None)
+### *class* gymnasium.spaces.Text(max_length: int, , min_length: int = 1, charset: frozenset[str] | str = alphanumeric, seed: int | Generator | None = None)
 
 A space representing a string comprised of characters from a given charset.
 

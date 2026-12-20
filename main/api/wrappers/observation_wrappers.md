@@ -1,6 +1,6 @@
 # Observation Wrappers
 
-### *class* gymnasium.ObservationWrapper(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType])
+### *class* gymnasium.ObservationWrapper(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)])
 
 Modify observations from [`Env.reset()`](../env.md#gymnasium.Env.reset) and [`Env.step()`](../env.md#gymnasium.Env.step) using [`observation()`](#gymnasium.ObservationWrapper.observation) function.
 
@@ -13,7 +13,7 @@ wrapper by setting `self.observation_space` in the `__init__()` method of your w
 * **Parameters:**
   **env** – Environment to be wrapped.
 
-#### observation(observation: ObsType) → WrapperObsType
+#### observation(observation: [ObsType](../typing.md#gymnasium.core.ObsType)) → [WrapperObsType](../typing.md#gymnasium.core.WrapperObsType)
 
 Returns a modified observation.
 
@@ -24,7 +24,7 @@ Returns a modified observation.
 
 ## Implemented wrappers
 
-### *class* gymnasium.wrappers.TransformObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], func: Callable[[ObsType], Any], observation_space: [Space](../spaces.md#gymnasium.spaces.Space)[WrapperObsType] | None)
+### *class* gymnasium.wrappers.TransformObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], func: Callable[[[ObsType](../typing.md#gymnasium.core.ObsType)], Any], observation_space: [Space](../spaces.md#gymnasium.spaces.Space)[[WrapperObsType](../typing.md#gymnasium.core.WrapperObsType)] | None)
 
 Applies a function to the `observation` received from the environment’s `Env.reset()` and `Env.step()` that is passed back to the user.
 
@@ -58,7 +58,7 @@ Change logs:
   * **func** – A function that will transform an observation. If this transformed observation is outside the observation space of `env.observation_space` then provide an observation_space.
   * **observation_space** – The observation spaces of the wrapper, if None, then it is assumed the same as `env.observation_space`.
 
-### *class* gymnasium.wrappers.DelayObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], delay: int)
+### *class* gymnasium.wrappers.DelayObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], delay: int)
 
 Adds a delay to the returned observation from the environment.
 
@@ -96,7 +96,7 @@ Change logs:
   * **env** – The environment to wrap
   * **delay** – The number of timesteps to delay observations
 
-### *class* gymnasium.wrappers.DtypeObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], dtype: Any)
+### *class* gymnasium.wrappers.DtypeObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], dtype: Any)
 
 Modifies the dtype of an observation array to a specified dtype.
 
@@ -113,7 +113,7 @@ Change logs:
   * **dtype** – The new dtype of the observation, as a NumPy scalar type,
     dtype object, or string
 
-### *class* gymnasium.wrappers.FilterObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], filter_keys: Sequence[str | int])
+### *class* gymnasium.wrappers.FilterObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], filter_keys: Sequence[str | int])
 
 Filters a Dict or Tuple observation spaces by a set of keys or indexes.
 
@@ -145,7 +145,7 @@ Change logs:
   * **env** – The environment to wrap
   * **filter_keys** – The set of subspaces to be *included*, use a list of strings for `Dict` and integers for `Tuple` spaces
 
-### *class* gymnasium.wrappers.FlattenObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType])
+### *class* gymnasium.wrappers.FlattenObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)])
 
 Flattens the environment’s observation space and each observation from `reset` and `step` functions.
 
@@ -173,7 +173,7 @@ Change logs:
 * **Parameters:**
   **env** – The environment to wrap
 
-### *class* gymnasium.wrappers.FrameStackObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], stack_size: int, \*, padding_type: str | ObsType = 'reset')
+### *class* gymnasium.wrappers.FrameStackObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], stack_size: int, , padding_type: str | [ObsType](../typing.md#gymnasium.core.ObsType) = 'reset')
 
 Stacks the observations from the last `N` time steps in a rolling manner.
 
@@ -242,7 +242,7 @@ Change logs:
   * **stack_size** – The number of frames to stack.
   * **padding_type** – The padding type to use when stacking the observations, options: “reset”, “zero”, custom obs
 
-### *class* gymnasium.wrappers.GrayscaleObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], keep_dim: bool = False)
+### *class* gymnasium.wrappers.GrayscaleObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], keep_dim: bool = False)
 
 Converts an image observation computed by `reset` and `step` from RGB to Grayscale.
 
@@ -274,7 +274,7 @@ Change logs:
   * **env** – The environment to wrap
   * **keep_dim** – If to keep the channel in the observation, if `True`, `obs.shape == 3` else `obs.shape == 2`
 
-### *class* gymnasium.wrappers.MaxAndSkipObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], skip: int = 4)
+### *class* gymnasium.wrappers.MaxAndSkipObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], skip: int = 4)
 
 Skips the N-th frame (observation) and return the max values between the two last observations.
 
@@ -315,7 +315,7 @@ Change logs:
   * **env** ([*Env*](../env.md#gymnasium.Env)) – The environment to apply the wrapper
   * **skip** – The number of frames to skip
 
-### *class* gymnasium.wrappers.NormalizeObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], epsilon: float = 1e-8)
+### *class* gymnasium.wrappers.NormalizeObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], epsilon: float = 1e-8)
 
 Normalizes observations to be centered at the mean with unit variance.
 
@@ -363,7 +363,7 @@ Change logs:
 * **Raises:**
   [**InvalidBound**](../utils.md#gymnasium.error.InvalidBound) – If `epsilon` is not finite and strictly positive.
 
-### *class* gymnasium.wrappers.AddRenderObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], render_only: bool = True, render_key: str = 'pixels', obs_key: str = 'state')
+### *class* gymnasium.wrappers.AddRenderObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], render_only: bool = True, render_key: str = 'pixels', obs_key: str = 'state')
 
 Includes the rendered observations in the environment’s observations.
 
@@ -424,7 +424,7 @@ Change logs:
     Must differ from `render_key` when `render_only=False` and the
     original observation space is not a `spaces.Dict`.
 
-### *class* gymnasium.wrappers.ResizeObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], shape: tuple[int, int])
+### *class* gymnasium.wrappers.ResizeObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], shape: tuple[int, int])
 
 Resizes image observations using OpenCV to a specified shape.
 
@@ -451,7 +451,7 @@ Change logs:
   * **env** – The environment to wrap
   * **shape** – The resized observation shape
 
-### *class* gymnasium.wrappers.ReshapeObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], shape: tuple[int, ...])
+### *class* gymnasium.wrappers.ReshapeObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], shape: tuple[int, ...])
 
 Reshapes Array based observations to a specified shape.
 
@@ -479,7 +479,7 @@ Change logs:
   * **env** – The environment to wrap
   * **shape** – The reshaped observation space
 
-### *class* gymnasium.wrappers.RescaleObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], min_obs: floating | integer | ndarray, max_obs: floating | integer | ndarray)
+### *class* gymnasium.wrappers.RescaleObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], min_obs: floating | integer | ndarray, max_obs: floating | integer | ndarray)
 
 Affinely (linearly) rescales a `Box` observation space of the environment to within the range of `[min_obs, max_obs]`.
 
@@ -508,7 +508,7 @@ Change logs:
   * **min_obs** – The new minimum observation bound
   * **max_obs** – The new maximum observation bound
 
-### *class* gymnasium.wrappers.TimeAwareObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], flatten: bool = True, normalize_time: bool = False, \*, dict_time_key: str = 'time')
+### *class* gymnasium.wrappers.TimeAwareObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], flatten: bool = True, normalize_time: bool = False, , dict_time_key: str = 'time')
 
 Augment the observation with the number of time steps taken within an episode.
 
@@ -582,7 +582,7 @@ Change logs:
     otherwise return time as remaining timesteps before truncation
   * **dict_time_key** – For environment with a `Dict` observation space, the key for the time space. By default, “time”.
 
-### *class* gymnasium.wrappers.DiscretizeObservation(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], bins: int | tuple[int, ...], multidiscrete: bool = False)
+### *class* gymnasium.wrappers.DiscretizeObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], bins: int | tuple[int, ...], multidiscrete: bool = False)
 
 Uniformly discretizes a continuous Box observation space into a single Discrete space.
 

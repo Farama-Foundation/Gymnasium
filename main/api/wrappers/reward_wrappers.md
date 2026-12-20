@@ -1,6 +1,6 @@
 # Reward Wrappers
 
-### *class* gymnasium.RewardWrapper(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType])
+### *class* gymnasium.RewardWrapper(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)])
 
 Superclass of wrappers that can modify the returning reward from a step.
 
@@ -22,7 +22,7 @@ Returns a modified environment `reward`.
 
 ## Implemented wrappers
 
-### *class* gymnasium.wrappers.TransformReward(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], func: Callable[[SupportsFloat], SupportsFloat])
+### *class* gymnasium.wrappers.TransformReward(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], func: Callable[[SupportsFloat], SupportsFloat])
 
 Applies a function to the `reward` received from the environment’s `step`.
 
@@ -48,7 +48,7 @@ Change logs:
   * **env** ([*Env*](../env.md#gymnasium.Env)) – The environment to wrap
   * **func** – (Callable): The function to apply to reward
 
-### *class* gymnasium.wrappers.NormalizeReward(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], gamma: float = 0.99, epsilon: float = 1e-8)
+### *class* gymnasium.wrappers.NormalizeReward(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], gamma: float = 0.99, epsilon: float = 1e-8)
 
 Normalizes immediate rewards such that their exponential moving average has an approximately fixed variance.
 
@@ -108,13 +108,13 @@ Change logs:
   * v1.0.0 - Add update_running_mean attribute to allow disabling of updating the running mean / standard
 
 * **Parameters:**
-  * **env** (*env*) – The environment to apply the wrapper
+  * **env** ([*env*](../wrappers.md#gymnasium.Wrapper.env)) – The environment to apply the wrapper
   * **epsilon** (*float*) – A stability parameter
   * **gamma** (*float*) – The discount factor that is used in the exponential moving average.
 * **Raises:**
   [**InvalidBound**](../utils.md#gymnasium.error.InvalidBound) – If `gamma` is outside `[0, 1]`, or if `epsilon` is not finite and strictly positive.
 
-### *class* gymnasium.wrappers.ClipReward(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], min_reward: float | ndarray | None = None, max_reward: float | ndarray | None = None)
+### *class* gymnasium.wrappers.ClipReward(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], min_reward: float | ndarray | None = None, max_reward: float | ndarray | None = None)
 
 Clips the rewards for an environment between an upper and lower bound.
 

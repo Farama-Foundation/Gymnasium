@@ -79,7 +79,7 @@ A conversion layer for jax-based environments.
 
 Initialize the environment from a FuncEnv.
 
-#### reset(\*, seed: int | None = None, options: dict | None = None)
+#### reset(, seed: int | None = None, options: dict | None = None)
 
 Resets the environment using the seed.
 
@@ -106,7 +106,7 @@ are stepped in a single call and the observations, rewards, terminations and tru
   * **render_mode** – The render mode, only `"rgb_array"` is supported
   * **spec** – The environment spec
 
-#### reset(\*, seed: int | None = None, options: dict | None = None)
+#### reset(, seed: int | None = None, options: dict | None = None)
 
 Resets the environment.
 

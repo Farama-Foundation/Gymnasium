@@ -23,10 +23,10 @@ Example using the TimeLimit wrapper:
   >>> env = gym.make("CartPole-v1")
   >>> env  # TimeLimit is included within the environment stack
   <TimeLimit<OrderEnforcing<PassiveEnvChecker<CartPoleEnv<CartPole-v1>>>>>
-  >>> env.spec  
+  >>> env.spec
   EnvSpec(id='CartPole-v1', ..., max_episode_steps=500, ...)
   >>> env = gym.make("CartPole-v1", max_episode_steps=3)
-  >>> env.spec  
+  >>> env.spec
   EnvSpec(id='CartPole-v1', ..., max_episode_steps=3, ...)
   >>> env = TimeLimit(CartPoleEnv(), max_episode_steps=10)
   >>> env
@@ -57,7 +57,7 @@ Change logs:
   * **env** – The environment to apply the wrapper
   * **max_episode_steps** – the environment step after which the episode is truncated (`elapsed >= max_episode_steps`)
 
-### *class* gymnasium.wrappers.RecordVideo(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], video_folder: str, episode_trigger: Callable[[int], bool] | None = None, step_trigger: Callable[[int], bool] | None = None, video_length: int = 0, name_prefix: str = 'rl-video', fps: int | None = None, disable_logger: bool = True, gc_trigger: Callable[[int], bool] | None = lambda episode: ...)
+### *class* gymnasium.wrappers.RecordVideo(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], video_folder: str, episode_trigger: Callable[[int], bool] | None = None, step_trigger: Callable[[int], bool] | None = None, video_length: int = 0, name_prefix: str = 'rl-video', fps: int | None = None, disable_logger: bool = True, gc_trigger: Callable[[int], bool] | None = lambda episode: ...)
 
 Records videos of environment episodes using the environment’s render function.
 
@@ -144,7 +144,7 @@ Change logs:
   * **disable_logger** (*bool*) – Whether to disable moviepy logger or not, default it is disabled
   * **gc_trigger** – Function that accepts an integer and returns `True` iff garbage collection should be performed after this episode
 
-### *class* gymnasium.wrappers.RecordEpisodeStatistics(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], buffer_length: int = 100, stats_key: str = 'episode')
+### *class* gymnasium.wrappers.RecordEpisodeStatistics(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], buffer_length: int = 100, stats_key: str = 'episode')
 
 This wrapper will keep track of cumulative rewards and episode lengths.
 
@@ -283,7 +283,7 @@ Change logs:
   * **env** (*gym.Env*) – The environment to apply the wrapper
   * **autoreset_mode** – The autoreset mode, either `AutoresetMode.NEXT_STEP` or `AutoresetMode.SAME_STEP`
 
-### *class* gymnasium.wrappers.PassiveEnvChecker(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType])
+### *class* gymnasium.wrappers.PassiveEnvChecker(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)])
 
 A passive wrapper that surrounds the `step`, `reset` and `render` functions to check they follow Gymnasium’s API.
 
@@ -309,7 +309,7 @@ Change logs:
 
 Initialises the wrapper with the environments, run the observation and action space tests.
 
-### *class* gymnasium.wrappers.HumanRendering(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType])
+### *class* gymnasium.wrappers.HumanRendering(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)])
 
 Allows human like rendering for environments that support “rgb_array” rendering.
 
@@ -358,7 +358,7 @@ Change logs:
 * **Parameters:**
   **env** – The environment that is being wrapped
 
-### *class* gymnasium.wrappers.OrderEnforcing(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], disable_render_order_enforcing: bool = False)
+### *class* gymnasium.wrappers.OrderEnforcing(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], disable_render_order_enforcing: bool = False)
 
 Will produce an error if `step` or `render` is called before `reset`.
 
@@ -393,7 +393,7 @@ Change logs:
   * **env** – The environment to wrap
   * **disable_render_order_enforcing** – If to disable render order enforcing
 
-### *class* gymnasium.wrappers.RenderCollection(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], pop_frames: bool = True, reset_clean: bool = True)
+### *class* gymnasium.wrappers.RenderCollection(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], pop_frames: bool = True, reset_clean: bool = True)
 
 Collect rendered frames of an environment such `render` returns a `list[RenderedFrame]`.
 
@@ -471,7 +471,7 @@ Change logs:
   * **pop_frames** (*bool*) – If true, clear the collection frames after `meth:render` is called. Default value is `True`.
   * **reset_clean** (*bool*) – If true, clear the collection frames when `meth:reset` is called. Default value is `True`.
 
-### *class* gymnasium.wrappers.AddWhiteNoise(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], probability_of_noise_per_pixel: float, is_noise_grayscale: bool = False)
+### *class* gymnasium.wrappers.AddWhiteNoise(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], probability_of_noise_per_pixel: float, is_noise_grayscale: bool = False)
 
 Randomly replaces pixels with white noise.
 
@@ -493,7 +493,7 @@ Example - Every pixel will be replaced by white noise with probability 0.5:
   * **probability_of_noise_per_pixel** – the probability that a pixel is white noise
   * **is_noise_grayscale** – if True, RGB noise is converted to grayscale
 
-### *class* gymnasium.wrappers.ObstructView(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], obstructed_pixels_ratio: float, obstruction_width: int, is_noise_grayscale: bool = False)
+### *class* gymnasium.wrappers.ObstructView(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], obstructed_pixels_ratio: float, obstruction_width: int, is_noise_grayscale: bool = False)
 
 Randomly obstructs rendering with white noise patches.
 
@@ -533,23 +533,23 @@ A vector version of the wrapper exists, [`gymnasium.wrappers.vector.ArrayConvers
 ### Example
 
 ```pycon
->>> import torch                                                
->>> import jax.numpy as jnp                                     
->>> import gymnasium as gym                                     
->>> env = gym.make("JaxEnv-vx")                                 
->>> env = ArrayConversion(env, env_xp=jnp, target_xp=torch)     
->>> obs, _ = env.reset(seed=123)                                
->>> type(obs)                                                   
+>>> import torch
+>>> import jax.numpy as jnp
+>>> import gymnasium as gym
+>>> env = gym.make("JaxEnv-vx")
+>>> env = ArrayConversion(env, env_xp=jnp, target_xp=torch)
+>>> obs, _ = env.reset(seed=123)
+>>> type(obs)
 <class 'torch.Tensor'>
->>> action = torch.tensor(env.action_space.sample())            
->>> obs, reward, terminated, truncated, info = env.step(action) 
->>> type(obs)                                                   
+>>> action = torch.tensor(env.action_space.sample())
+>>> obs, reward, terminated, truncated, info = env.step(action)
+>>> type(obs)
 <class 'torch.Tensor'>
->>> type(reward)                                                
+>>> type(reward)
 <class 'float'>
->>> type(terminated)                                            
+>>> type(terminated)
 <class 'bool'>
->>> type(truncated)                                             
+>>> type(truncated)
 <class 'bool'>
 ```
 
@@ -563,7 +563,7 @@ Change logs:
   * **env_device** – The device the environment is on
   * **target_device** – The device on which Arrays should be returned
 
-### *class* gymnasium.wrappers.JaxToNumpy(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType])
+### *class* gymnasium.wrappers.JaxToNumpy(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)])
 
 Wraps a Jax-based environment such that it can be interacted with NumPy arrays.
 
@@ -578,21 +578,21 @@ The reason for this is jax does not support non-array values, therefore numpy `i
 ### Example
 
 ```pycon
->>> import gymnasium as gym                                     
->>> env = gym.make("JaxEnv-vx")                                 
->>> env = JaxToNumpy(env)                                       
->>> obs, _ = env.reset(seed=123)                                
->>> type(obs)                                                   
+>>> import gymnasium as gym
+>>> env = gym.make("JaxEnv-vx")
+>>> env = JaxToNumpy(env)
+>>> obs, _ = env.reset(seed=123)
+>>> type(obs)
 <class 'numpy.ndarray'>
->>> action = env.action_space.sample()                          
->>> obs, reward, terminated, truncated, info = env.step(action) 
->>> type(obs)                                                   
+>>> action = env.action_space.sample()
+>>> obs, reward, terminated, truncated, info = env.step(action)
+>>> type(obs)
 <class 'numpy.ndarray'>
->>> type(reward)                                                
+>>> type(reward)
 <class 'float'>
->>> type(terminated)                                            
+>>> type(terminated)
 <class 'bool'>
->>> type(truncated)                                             
+>>> type(truncated)
 <class 'bool'>
 ```
 
@@ -615,22 +615,22 @@ For `rendered` this is returned as a NumPy array not a pytorch Tensor.
 ### Example
 
 ```pycon
->>> import torch                                                
->>> import gymnasium as gym                                     
->>> env = gym.make("JaxEnv-vx")                                 
->>> env = JaxtoTorch(env)                                       
->>> obs, _ = env.reset(seed=123)                                
->>> type(obs)                                                   
+>>> import torch
+>>> import gymnasium as gym
+>>> env = gym.make("JaxEnv-vx")
+>>> env = JaxtoTorch(env)
+>>> obs, _ = env.reset(seed=123)
+>>> type(obs)
 <class 'torch.Tensor'>
->>> action = torch.tensor(env.action_space.sample())            
->>> obs, reward, terminated, truncated, info = env.step(action) 
->>> type(obs)                                                   
+>>> action = torch.tensor(env.action_space.sample())
+>>> obs, reward, terminated, truncated, info = env.step(action)
+>>> type(obs)
 <class 'torch.Tensor'>
->>> type(reward)                                                
+>>> type(reward)
 <class 'float'>
->>> type(terminated)                                            
+>>> type(terminated)
 <class 'bool'>
->>> type(truncated)                                             
+>>> type(truncated)
 <class 'bool'>
 ```
 

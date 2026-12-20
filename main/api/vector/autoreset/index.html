@@ -1,6 +1,80 @@
 <!doctype html>
 <html class="no-js" lang="en" data-content_root="../../../">
   <head><meta charset="utf-8"/>
+    
+      <script>
+  (() => {
+    const measurementId = "G-6H9C8TWXZ8";
+    const storageKey = "acceptedCookieAlert";
+    let enabled = false;
+
+    const enableAnalytics = () => {
+      if (enabled) return;
+      enabled = true;
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+      // Queue configuration before loading Google's async script, so it cannot
+      // observe an unconfigured tag. Nothing is sent before the visitor allows it.
+      window.gtag("js", new Date());
+      window.gtag("config", measurementId);
+      const script = document.createElement("script");
+      script.async = true;
+      script.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(measurementId);
+      document.head.appendChild(script);
+    };
+
+    let consent = null;
+    try {
+      consent = localStorage.getItem(storageKey);
+    } catch (_) {
+      // When storage is blocked, require a choice for each page visit.
+    }
+    if (consent === "true") {
+      enableAnalytics();
+      return;
+    }
+    if (consent === "false") return;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const boxElem = document.createElement("div");
+      boxElem.classList.add("cookie-alert");
+      const containerElem = document.createElement("div");
+      containerElem.classList.add("cookie-alert__container");
+      const textElem = document.createElement("p");
+      textElem.innerHTML = 'This page uses <a href="https://analytics.google.com/">Google Analytics</a> to collect statistics.';
+      containerElem.appendChild(textElem);
+
+      const choose = (allowed) => {
+        try {
+          localStorage.setItem(storageKey, String(allowed));
+        } catch (_) {
+          // Still honor the choice on this page if it cannot be persisted.
+        }
+        boxElem.remove();
+        if (allowed) enableAnalytics();
+      };
+      const declineBtn = Object.assign(document.createElement("button"), {
+        innerText: "Deny",
+        className: "farama-btn cookie-alert__button",
+        id: "cookie-alert__decline",
+        type: "button",
+      });
+      declineBtn.addEventListener("click", () => choose(false));
+      const acceptBtn = Object.assign(document.createElement("button"), {
+        innerText: "Allow",
+        className: "farama-btn cookie-alert__button",
+        id: "cookie-alert__accept",
+        type: "button",
+      });
+      acceptBtn.addEventListener("click", () => choose(true));
+      containerElem.appendChild(declineBtn);
+      containerElem.appendChild(acceptBtn);
+      boxElem.appendChild(containerElem);
+      document.body.appendChild(boxElem);
+    }, { once: true });
+  })();
+</script>
+    
     <meta name="viewport" content="width=device-width,initial-scale=1"/>
     <meta name="color-scheme" content="light dark">
     <meta name="description" content="A standard API for reinforcement learning and a diverse set of reference environments (formerly Gym)">
@@ -12,7 +86,7 @@
 <link rel="alternate" type="text/markdown" href="../autoreset.md" /><link rel="index" title="Index" href="../../../genindex/" /><link rel="search" title="Search" href="../../../search/" /><link rel="next" title="AsyncVectorEnv" href="../async_vector_env/" /><link rel="prev" title="Wrappers" href="../wrappers/" />
         <link rel="canonical" href="https://gymnasium.farama.org/api/vector/autoreset/" />
 
-    <link rel="shortcut icon" href="../../../_static/favicon.svg"/><!-- Generated with Sphinx 7.4.7 and Celshast 0.0.3 -->
+    <link rel="shortcut icon" href="../../../_static/favicon.svg"/><!-- Generated with Sphinx 9.2.0 and Celshast 0.0.4 -->
         <title>Autoreset Mode - Gymnasium Documentation</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../../_static/styles/celshast.css?v=c1bb3f29" />
@@ -387,8 +461,8 @@
 <li><p><a class="reference internal" href="#autoreset-disabled"><span class="std std-ref">Disabled</span></a> (<code class="docutils literal notranslate"><span class="pre">AutoresetMode.DISABLED</span></code>) - the sub-environment isn’t reset automatically, the user resets it with <code class="docutils literal notranslate"><span class="pre">reset(options={&quot;reset_mask&quot;:</span> <span class="pre">...})</span></code>.</p></li>
 </ul>
 <p>The animation below follows a sub-environment whose episode ends after its third step (<code class="docutils literal notranslate"><span class="pre">s₃</span></code> is its final observation), showing the observation returned by each vector environment call in each mode.</p>
-<img alt="Animated timeline of the observations returned by each call for the next-step, same-step and disabled autoreset modes" class="only-light align-center" src="../../../_images/autoreset_modes.svg" />
-<img alt="Animated timeline of the observations returned by each call for the next-step, same-step and disabled autoreset modes" class="only-dark align-center" src="../../../_images/autoreset_modes_dark.svg" />
+<img alt="Animated timeline of the observations returned by each call for the next-step, same-step and disabled autoreset modes" class="align-center only-light" src="../../../_images/autoreset_modes.svg" />
+<img alt="Animated timeline of the observations returned by each call for the next-step, same-step and disabled autoreset modes" class="align-center only-dark" src="../../../_images/autoreset_modes_dark.svg" />
 <p>A training algorithm written for one mode won’t sample correctly from a vector environment using another, so check which mode an environment uses and which modes your wrappers and algorithms support.</p>
 <section id="choosing-and-reading-the-mode">
 <h2>Choosing and reading the mode<a class="headerlink" href="#choosing-and-reading-the-mode" title="Link to this heading">¶</a></h2>
@@ -419,8 +493,8 @@
 </pre></div>
 </div>
 </section>
-<section id="next-step-mode">
-<span id="autoreset-next-step"></span><h2>Next-step mode<a class="headerlink" href="#next-step-mode" title="Link to this heading">¶</a></h2>
+<section id="autoreset-next-step">
+<span id="next-step-mode"></span><h2>Next-step mode<a class="headerlink" href="#autoreset-next-step" title="Link to this heading">¶</a></h2>
 <p>On the step that a sub-environment’s episode ends, <code class="docutils literal notranslate"><span class="pre">step()</span></code> returns its final observation, reward, <code class="docutils literal notranslate"><span class="pre">terminated</span></code>/<code class="docutils literal notranslate"><span class="pre">truncated</span></code> and info as normal. On the following step, the sub-environment’s action is ignored and the sub-environment is reset instead, returning the reset observation and info, a reward of <code class="docutils literal notranslate"><span class="pre">0</span></code> and <code class="docutils literal notranslate"><span class="pre">terminated</span> <span class="pre">=</span> <span class="pre">truncated</span> <span class="pre">=</span> <span class="pre">False</span></code>.</p>
 <p>The transition returned by this reset step doesn’t come from the environment (it connects the final observation of one episode to the first observation of the next), so training code must skip or mask it, using the previous step’s <code class="docutils literal notranslate"><span class="pre">terminated</span> <span class="pre">or</span> <span class="pre">truncated</span></code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
@@ -448,8 +522,8 @@
 </div>
 <p>For rollout buffers, rather than skipping, store <code class="docutils literal notranslate"><span class="pre">autoreset</span></code> alongside each step and use it to mask the loss and to stop advantage or return calculations crossing an episode boundary.</p>
 </section>
-<section id="same-step-mode">
-<span id="autoreset-same-step"></span><h2>Same-step mode<a class="headerlink" href="#same-step-mode" title="Link to this heading">¶</a></h2>
+<section id="autoreset-same-step">
+<span id="same-step-mode"></span><h2>Same-step mode<a class="headerlink" href="#autoreset-same-step" title="Link to this heading">¶</a></h2>
 <p>On the step that a sub-environment’s episode ends, the sub-environment is reset within the same <code class="docutils literal notranslate"><span class="pre">step()</span></code> call. The returned observation and info are from the reset, while the reward and <code class="docutils literal notranslate"><span class="pre">terminated</span></code>/<code class="docutils literal notranslate"><span class="pre">truncated</span></code> are from the episode’s final step. The final observations are given in <code class="docutils literal notranslate"><span class="pre">info[&quot;final_obs&quot;]</span></code>, a NumPy object array indexed by sub-environment, and the final infos in <code class="docutils literal notranslate"><span class="pre">info[&quot;final_info&quot;]</span></code>, batched in the same format as the step’s info. The boolean masks <code class="docutils literal notranslate"><span class="pre">info[&quot;_final_obs&quot;]</span></code> and <code class="docutils literal notranslate"><span class="pre">info[&quot;_final_info&quot;]</span></code> are <code class="docutils literal notranslate"><span class="pre">True</span></code> for the sub-environments whose episode ended. These keys are only in <code class="docutils literal notranslate"><span class="pre">info</span></code> on steps where an episode ends.</p>
 <p>Every step is a real environment transition, so no steps need to be skipped, but the next observation of a finished sub-environment must be taken from <code class="docutils literal notranslate"><span class="pre">info[&quot;final_obs&quot;]</span></code>. This matters for truncated episodes, where the value of the final observation is bootstrapped.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
@@ -487,8 +561,8 @@
 <p>Some vector wrappers don’t support same-step autoreset as they don’t transform <code class="docutils literal notranslate"><span class="pre">info[&quot;final_obs&quot;]</span></code>, see <a class="reference internal" href="../wrappers/#vector-wrappers-autoreset-support"><span class="std std-ref">Autoreset mode support</span></a>.</p>
 </div>
 </section>
-<section id="disabled-mode">
-<span id="autoreset-disabled"></span><h2>Disabled mode<a class="headerlink" href="#disabled-mode" title="Link to this heading">¶</a></h2>
+<section id="autoreset-disabled">
+<span id="disabled-mode"></span><h2>Disabled mode<a class="headerlink" href="#autoreset-disabled" title="Link to this heading">¶</a></h2>
 <p>No sub-environment is reset automatically. On the step that a sub-environment’s episode ends, <code class="docutils literal notranslate"><span class="pre">step()</span></code> returns its final observation, reward, <code class="docutils literal notranslate"><span class="pre">terminated</span></code>/<code class="docutils literal notranslate"><span class="pre">truncated</span></code> and info, and the user must reset it before stepping it again by passing a boolean mask of shape <code class="docutils literal notranslate"><span class="pre">(num_envs,)</span></code> to <code class="docutils literal notranslate"><span class="pre">reset(options={&quot;reset_mask&quot;:</span> <span class="pre">mask})</span></code>. Only the masked sub-environments are reset. The returned observations contain the reset observations for masked sub-environments and the latest observations for the others, while the returned info only contains data for the reset sub-environments. Stepping a sub-environment that has ended without resetting it is an error, <code class="docutils literal notranslate"><span class="pre">SyncVectorEnv</span></code> raises an <code class="docutils literal notranslate"><span class="pre">AssertionError</span></code> while <code class="docutils literal notranslate"><span class="pre">AsyncVectorEnv</span></code> doesn’t check.</p>
 <p>As in single environment training, every step is a real transition and the next observation is the final observation, at the cost of an additional <code class="docutils literal notranslate"><span class="pre">reset</span></code> call when episodes end.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
@@ -573,7 +647,7 @@
 <h2>API<a class="headerlink" href="#api" title="Link to this heading">¶</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="gymnasium.vector.AutoresetMode">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">gymnasium.vector.</span></span><span class="sig-name descname"><span class="pre">AutoresetMode</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">names</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">_not_given</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">module</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">qualname</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">type</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">boundary</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/gymnasium/vector/vector_env/#AutoresetMode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gymnasium.vector.AutoresetMode" title="Link to this definition">¶</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">gymnasium.vector.</span></span><span class="sig-name descname"><span class="pre">AutoresetMode</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">values</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/gymnasium/vector/vector_env/#AutoresetMode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#gymnasium.vector.AutoresetMode" title="Link to this definition">¶</a></dt>
 <dd><p>The autoreset modes of a vector environment, deciding when a sub-environment is reset after its episode ends.</p>
 <p>The mode of a vector environment is given by <code class="docutils literal notranslate"><span class="pre">metadata[&quot;autoreset_mode&quot;]</span></code> and, for <a class="reference internal" href="../sync_vector_env/#gymnasium.vector.SyncVectorEnv" title="gymnasium.vector.SyncVectorEnv"><code class="xref py py-class docutils literal notranslate"><span class="pre">SyncVectorEnv</span></code></a> and
 <a class="reference internal" href="../async_vector_env/#gymnasium.vector.AsyncVectorEnv" title="gymnasium.vector.AsyncVectorEnv"><code class="xref py py-class docutils literal notranslate"><span class="pre">AsyncVectorEnv</span></code></a>, is set with the <code class="docutils literal notranslate"><span class="pre">autoreset_mode</span></code> argument (an <code class="docutils literal notranslate"><span class="pre">AutoresetMode</span></code> or its string value).
@@ -636,19 +710,19 @@ for details and example training loops for each mode.</p>
 </div>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="gymnasium.vector.AutoresetMode.DISABLED">
-<span class="sig-name descname"><span class="pre">DISABLED</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Disabled'</span></em><a class="headerlink" href="#gymnasium.vector.AutoresetMode.DISABLED" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">DISABLED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'Disabled'</span></span><a class="headerlink" href="#gymnasium.vector.AutoresetMode.DISABLED" title="Link to this definition">¶</a></dt>
 <dd><p>Sub-environments are not reset automatically, use <code class="docutils literal notranslate"><span class="pre">reset(options={&quot;reset_mask&quot;:</span> <span class="pre">mask})</span></code>.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="gymnasium.vector.AutoresetMode.NEXT_STEP">
-<span class="sig-name descname"><span class="pre">NEXT_STEP</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'NextStep'</span></em><a class="headerlink" href="#gymnasium.vector.AutoresetMode.NEXT_STEP" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">NEXT_STEP</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'NextStep'</span></span><a class="headerlink" href="#gymnasium.vector.AutoresetMode.NEXT_STEP" title="Link to this definition">¶</a></dt>
 <dd><p>Sub-environments are reset on the step after their episode ends (the default).</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="gymnasium.vector.AutoresetMode.SAME_STEP">
-<span class="sig-name descname"><span class="pre">SAME_STEP</span></span><em class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'SameStep'</span></em><a class="headerlink" href="#gymnasium.vector.AutoresetMode.SAME_STEP" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">SAME_STEP</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'SameStep'</span></span><a class="headerlink" href="#gymnasium.vector.AutoresetMode.SAME_STEP" title="Link to this definition">¶</a></dt>
 <dd><p>Sub-environments are reset within the step that their episode ends.</p>
 </dd></dl>
 
@@ -729,9 +803,9 @@ for details and example training loops for each mode.</p>
               <ul>
 <li><a class="reference internal" href="#">Autoreset Mode</a><ul>
 <li><a class="reference internal" href="#choosing-and-reading-the-mode">Choosing and reading the mode</a></li>
-<li><a class="reference internal" href="#next-step-mode">Next-step mode</a></li>
-<li><a class="reference internal" href="#same-step-mode">Same-step mode</a></li>
-<li><a class="reference internal" href="#disabled-mode">Disabled mode</a></li>
+<li><a class="reference internal" href="#autoreset-next-step">Next-step mode</a></li>
+<li><a class="reference internal" href="#autoreset-same-step">Same-step mode</a></li>
+<li><a class="reference internal" href="#autoreset-disabled">Disabled mode</a></li>
 <li><a class="reference internal" href="#summary">Summary</a></li>
 <li><a class="reference internal" href="#api">API</a><ul>
 <li><a class="reference internal" href="#gymnasium.vector.AutoresetMode"><code class="docutils literal notranslate"><span class="pre">AutoresetMode</span></code></a><ul>
@@ -773,64 +847,9 @@ for details and example training loops for each mode.</p>
       document.getElementById("farama-close-menu").addEventListener("click", toggleMenu);
     </script>
 
-    
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6H9C8TWXZ8"></script>
-      <script>
-        const enableGtag = () => {
-          window.dataLayer = window.dataLayer || [];
-          function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
-          gtag('config', 'G-6H9C8TWXZ8');
-        }
-        (() => {
-            if (!localStorage.getItem("acceptedCookieAlert")) {
-                const boxElem = document.createElement("div");
-                boxElem.classList.add("cookie-alert");
-                const containerElem = document.createElement("div");
-                containerElem.classList.add("cookie-alert__container");
-                const textElem = document.createElement("p");
-                textElem.innerHTML = `This page uses <a href="https://analytics.google.com/">
-                                    Google Analytics</a> to collect statistics.`;
-                                    containerElem.appendChild(textElem);
-
-                const declineBtn = Object.assign(document.createElement("button"),
-                  {
-                    innerText: "Deny",
-                    className: "farama-btn cookie-alert__button",
-                    id: "cookie-alert__decline",
-                  }
-                );
-                declineBtn.addEventListener("click", () => {
-                  localStorage.setItem("acceptedCookieAlert", false);
-                  boxElem.remove();
-                });
-
-                const acceptBtn = Object.assign(document.createElement("button"),
-                  {
-                    innerText: "Allow",
-                    className: "farama-btn cookie-alert__button",
-                    id: "cookie-alert__accept",
-                  }
-                );
-                acceptBtn.addEventListener("click", () => {
-                  localStorage.setItem("acceptedCookieAlert", true);
-                  boxElem.remove();
-                  enableGtag();
-                });
-
-                containerElem.appendChild(declineBtn);
-                containerElem.appendChild(acceptBtn);
-                boxElem.appendChild(containerElem);
-                document.body.appendChild(boxElem);
-            } else if (localStorage.getItem("acceptedCookieAlert") === "true") {
-              enableGtag();
-            }
-        })()
-      </script>
-
     <script src="../../../_static/documentation_options.js?v=74824699"></script>
-    <script src="../../../_static/doctools.js?v=9a2dae69"></script>
-    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../_static/scripts/celshast.js?v=87571037"></script>
     <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../../../_static/copybutton.js?v=ccdb6887"></script>

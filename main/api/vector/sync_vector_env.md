@@ -53,7 +53,7 @@ array([False, False])
   **RuntimeError** – If the observation space of some sub-environment does not match observation_space
       (or, by default, the observation space of the first sub-environment).
 
-#### reset(\*, seed: int | list[int | None] | None = None, options: dict[str, Any] | None = None) → tuple[ObsType, dict[str, Any]]
+#### reset(, seed: int | list[int | None] | None = None, options: dict[str, Any] | None = None) → tuple[[ObsType](../typing.md#gymnasium.core.ObsType), dict[str, Any]]
 
 Resets each of the sub-environments and concatenate the results together.
 
@@ -67,7 +67,7 @@ Resets each of the sub-environments and concatenate the results together.
 * **Returns:**
   **Concatenated observations and info from each sub-environment**
 
-#### step(actions: ActType) → tuple[ObsType, NDArray[float64], NDArray[bool], NDArray[bool], dict[str, Any]]
+#### step(actions: [ActType](../typing.md#gymnasium.core.ActType)) → tuple[[ObsType](../typing.md#gymnasium.core.ObsType), NDArray[float64], NDArray[bool], NDArray[bool], dict[str, Any]]
 
 Steps through each of the environments returning the batched results.
 

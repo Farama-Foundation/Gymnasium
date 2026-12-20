@@ -80,7 +80,7 @@ from the code for `_worker` (or `_async_worker`) method, and add changes.
   * **ValueError** – If `max_concurrency` is not a positive integer, or if a custom `worker` does not
         accept the `semaphore` keyword argument.
 
-#### reset(\*, seed: int | list[int | None] | None = None, options: dict[str, Any] | None = None) → tuple[ObsType, dict[str, Any]]
+#### reset(, seed: int | list[int | None] | None = None, options: dict[str, Any] | None = None) → tuple[[ObsType](../typing.md#gymnasium.core.ObsType), dict[str, Any]]
 
 Resets all sub-environments in parallel and return a batch of concatenated observations and info.
 
@@ -91,7 +91,7 @@ Resets all sub-environments in parallel and return a batch of concatenated obser
 * **Returns:**
   **A batch of observations and info from the vectorized environment.**
 
-#### step(actions: ActType) → tuple[ObsType, NDArray[float64], NDArray[bool], NDArray[bool], dict[str, Any]]
+#### step(actions: [ActType](../typing.md#gymnasium.core.ActType)) → tuple[[ObsType](../typing.md#gymnasium.core.ObsType), NDArray[float64], NDArray[bool], NDArray[bool], dict[str, Any]]
 
 Take an action for each parallel environment.
 
@@ -171,7 +171,7 @@ To get the results of these calls, you may invoke [`reset_wait()`](#gymnasium.ve
         method (e.g. [`step_async()`](#gymnasium.vector.AsyncVectorEnv.step_async)). This can be caused by two consecutive
         calls to [`reset_async()`](#gymnasium.vector.AsyncVectorEnv.reset_async), with no call to [`reset_wait()`](#gymnasium.vector.AsyncVectorEnv.reset_wait) in between.
 
-#### AsyncVectorEnv.reset_wait(timeout: float | None = None) → tuple[ObsType, dict[str, Any]]
+#### AsyncVectorEnv.reset_wait(timeout: float | None = None) → tuple[[ObsType](../typing.md#gymnasium.core.ObsType), dict[str, Any]]
 
 Waits for the calls triggered by [`reset_async()`](#gymnasium.vector.AsyncVectorEnv.reset_async) to finish and returns the results.
 
@@ -184,7 +184,7 @@ Waits for the calls triggered by [`reset_async()`](#gymnasium.vector.AsyncVector
   * [**NoAsyncCallError**](../utils.md#gymnasium.error.NoAsyncCallError) – If [`reset_wait()`](#gymnasium.vector.AsyncVectorEnv.reset_wait) was called without any prior call to [`reset_async()`](#gymnasium.vector.AsyncVectorEnv.reset_async).
   * **TimeoutError** – If [`reset_wait()`](#gymnasium.vector.AsyncVectorEnv.reset_wait) timed out.
 
-#### AsyncVectorEnv.step_async(actions: ActType) → None
+#### AsyncVectorEnv.step_async(actions: [ActType](../typing.md#gymnasium.core.ActType)) → None
 
 Send the calls to `Env.step()` to each sub-environment.
 
@@ -197,7 +197,7 @@ Send the calls to `Env.step()` to each sub-environment.
         calls to [`step_async()`](#gymnasium.vector.AsyncVectorEnv.step_async), with no call to [`step_wait()`](#gymnasium.vector.AsyncVectorEnv.step_wait) in
         between.
 
-#### AsyncVectorEnv.step_wait(timeout: float | None = None) → tuple[ObsType, NDArray[float64], NDArray[bool], NDArray[bool], dict[str, Any]]
+#### AsyncVectorEnv.step_wait(timeout: float | None = None) → tuple[[ObsType](../typing.md#gymnasium.core.ObsType), NDArray[float64], NDArray[bool], NDArray[bool], dict[str, Any]]
 
 Wait for the calls to [`step`](#gymnasium.vector.AsyncVectorEnv.step) in each sub-environment to finish.
 
@@ -210,7 +210,7 @@ Wait for the calls to [`step`](#gymnasium.vector.AsyncVectorEnv.step) in each su
   * [**NoAsyncCallError**](../utils.md#gymnasium.error.NoAsyncCallError) – If [`step_wait()`](#gymnasium.vector.AsyncVectorEnv.step_wait) was called without any prior call to [`step_async()`](#gymnasium.vector.AsyncVectorEnv.step_async).
   * **TimeoutError** – If [`step_wait()`](#gymnasium.vector.AsyncVectorEnv.step_wait) timed out.
 
-#### AsyncVectorEnv.call_async(name: str, /, \*args: object, \*\*kwargs: object) → None
+#### AsyncVectorEnv.call_async(name: str, , \*args: object, \*\*kwargs: object) → None
 
 Calls the method with name asynchronously and apply args and kwargs to the method.
 

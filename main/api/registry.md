@@ -82,9 +82,9 @@ function stops the import from being flagged or removed as unused.
 ### Example
 
 ```pycon
->>> import ale_py  
->>> gym.register_envs(ale_py)  
->>> env = gym.make("ALE/Pong-v5")  
+>>> import ale_py
+>>> gym.register_envs(ale_py)
+>>> env = gym.make("ALE/Pong-v5")
 ```
 
 ### gymnasium.spec(env_id: str) → [EnvSpec](#gymnasium.envs.registration.EnvSpec)
@@ -98,7 +98,7 @@ Retrieve the `EnvSpec` for the environment id from the `registry`.
 * **Raises:**
   [**Error**](utils.md#gymnasium.error.Error) – If the environment id doesn’t exist
 
-### gymnasium.pprint_registry(print_registry: dict[str, [EnvSpec](#gymnasium.envs.registration.EnvSpec)] = registry, \*, num_cols: int = 3, exclude_namespaces: list[str] | None = None, disable_print: bool = False) → str | None
+### gymnasium.pprint_registry(print_registry: dict[str, [EnvSpec](#gymnasium.envs.registration.EnvSpec)] = registry, , num_cols: int = 3, exclude_namespaces: list[str] | None = None, disable_print: bool = False) → str | None
 
 Pretty prints all environments in the `registry`.
 
@@ -114,7 +114,7 @@ All arguments are keyword only
 
 ## Core variables
 
-### *class* gymnasium.envs.registration.EnvSpec(id: str, entry_point: ~gymnasium.envs.registration.EnvCreator | str | None = None, reward_threshold: float | None = None, nondeterministic: bool = False, max_episode_steps: int | None = None, order_enforce: bool = True, disable_env_checker: bool = False, kwargs: dict[str, ~typing.Any] = <factory>, additional_wrappers: tuple[~gymnasium.envs.registration.WrapperSpec, ...] = <factory>, vector_entry_point: ~gymnasium.envs.registration.VectorEnvCreator | str | None = None)
+### *class* gymnasium.envs.registration.EnvSpec(id: str, entry_point: EnvCreator | str | None = None, reward_threshold: float | None = None, nondeterministic: bool = False, max_episode_steps: int | None = None, order_enforce: bool = True, disable_env_checker: bool = False, kwargs: dict[str, ~typing.Any]=<factory>, additional_wrappers: tuple[~gymnasium.envs.registration.WrapperSpec, ...]=<factory>, vector_entry_point: VectorEnvCreator | str | None = None)
 
 A specification for creating environments with [`gymnasium.make()`](#gymnasium.make).
 
@@ -171,7 +171,7 @@ A specification for recording wrapper configs.
 * entry_point: The location of the wrapper to create from.
 * kwargs: Additional keyword arguments passed to the wrapper. If the wrapper doesn’t inherit from EzPickle then this is `None`
 
-### *class* gymnasium.VectorizeMode(value, names=\_not_given, \*values, module=None, qualname=None, type=None, start=1, boundary=None)
+### *class* gymnasium.VectorizeMode(\*values)
 
 All possible vectorization modes used in [`gymnasium.make_vec()`](#gymnasium.make_vec), passed as its `vectorization_mode` argument.
 

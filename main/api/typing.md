@@ -60,6 +60,11 @@ class StrOrBytesSequence[A: (str, bytes)]:
     ...
 ```
 
+Type variables can also have defaults:
+
+> class IntDefault[T = int]:
+> : …
+
 However, if desired, reusable type variables can also be constructed
 manually, like so:
 
@@ -67,6 +72,7 @@ manually, like so:
 T = TypeVar('T')  # Can be anything
 S = TypeVar('S', bound=str)  # Can be any subtype of str
 A = TypeVar('A', str, bytes)  # Must be exactly str or bytes
+D = TypeVar('D', default=int)  # Defaults to int
 ```
 
 Type variables exist primarily for the benefit of static type
@@ -106,6 +112,11 @@ class StrOrBytesSequence[A: (str, bytes)]:
     ...
 ```
 
+Type variables can also have defaults:
+
+> class IntDefault[T = int]:
+> : …
+
 However, if desired, reusable type variables can also be constructed
 manually, like so:
 
@@ -113,6 +124,7 @@ manually, like so:
 T = TypeVar('T')  # Can be anything
 S = TypeVar('S', bound=str)  # Can be any subtype of str
 A = TypeVar('A', str, bytes)  # Must be exactly str or bytes
+D = TypeVar('D', default=int)  # Defaults to int
 ```
 
 Type variables exist primarily for the benefit of static type
@@ -152,6 +164,11 @@ class StrOrBytesSequence[A: (str, bytes)]:
     ...
 ```
 
+Type variables can also have defaults:
+
+> class IntDefault[T = int]:
+> : …
+
 However, if desired, reusable type variables can also be constructed
 manually, like so:
 
@@ -159,6 +176,7 @@ manually, like so:
 T = TypeVar('T')  # Can be anything
 S = TypeVar('S', bound=str)  # Can be any subtype of str
 A = TypeVar('A', str, bytes)  # Must be exactly str or bytes
+D = TypeVar('D', default=int)  # Defaults to int
 ```
 
 Type variables exist primarily for the benefit of static type
@@ -198,6 +216,11 @@ class StrOrBytesSequence[A: (str, bytes)]:
     ...
 ```
 
+Type variables can also have defaults:
+
+> class IntDefault[T = int]:
+> : …
+
 However, if desired, reusable type variables can also be constructed
 manually, like so:
 
@@ -205,6 +228,7 @@ manually, like so:
 T = TypeVar('T')  # Can be anything
 S = TypeVar('S', bound=str)  # Can be any subtype of str
 A = TypeVar('A', str, bytes)  # Must be exactly str or bytes
+D = TypeVar('D', default=int)  # Defaults to int
 ```
 
 Type variables exist primarily for the benefit of static type
@@ -254,6 +278,11 @@ class StrOrBytesSequence[A: (str, bytes)]:
     ...
 ```
 
+Type variables can also have defaults:
+
+> class IntDefault[T = int]:
+> : …
+
 However, if desired, reusable type variables can also be constructed
 manually, like so:
 
@@ -261,6 +290,7 @@ manually, like so:
 T = TypeVar('T')  # Can be anything
 S = TypeVar('S', bound=str)  # Can be any subtype of str
 A = TypeVar('A', str, bytes)  # Must be exactly str or bytes
+D = TypeVar('D', default=int)  # Defaults to int
 ```
 
 Type variables exist primarily for the benefit of static type

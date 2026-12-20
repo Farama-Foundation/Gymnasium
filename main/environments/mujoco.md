@@ -232,7 +232,7 @@ Note: The exact behavior of the MuJoCo simulator changes slightly between `mujoc
 `mujoco` 4.0 changes the simulation results of some environments, even though the environment versions are unchanged. With the same seed and actions, `mujoco` 3.3.7 and 4.0.1 give these results:
 
 - **`Ant`, `Humanoid` and `HumanoidStandup`**: observations differ from the first step. These environments combine the `RK4` integrator with a free root joint, and `mujoco` 4.0 made `RK4` more accurate for free and ball joint orientations. `Humanoid` and `HumanoidStandup` also use the `PGS` solver, which changed in `mujoco` 3.11 and 3.17. Training results for these environments are not directly comparable across `mujoco` versions, so report the `mujoco` version you used.
-- **`HalfCheetah` and `Hopper`**: rounding-level differences that grow over long episodes, as described in [Numerical sensitivity of long-horizon trajectory comparisons]().
+- **`HalfCheetah` and `Hopper`**: rounding-level differences that grow over long episodes, as described in [Numerical sensitivity of long-horizon trajectory comparisons](#numerical-sensitivity-of-long-horizon-trajectory-comparisons).
 - **The other environments**: identical within about `1e-12`.
 
 For more information, see the [MuJoCo changelog](https://mujoco.readthedocs.io/en/stable/changelog.html).

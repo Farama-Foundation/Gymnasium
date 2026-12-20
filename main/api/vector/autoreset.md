@@ -177,7 +177,7 @@ For further background on the design of the autoreset modes, see the Farama blog
 
 ## API
 
-### *class* gymnasium.vector.AutoresetMode(value, names=\_not_given, \*values, module=None, qualname=None, type=None, start=1, boundary=None)
+### *class* gymnasium.vector.AutoresetMode(\*values)
 
 The autoreset modes of a vector environment, deciding when a sub-environment is reset after its episode ends.
 

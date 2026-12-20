@@ -2,7 +2,7 @@
 
 ## Base class
 
-### *class* gymnasium.ActionWrapper(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType])
+### *class* gymnasium.ActionWrapper(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)])
 
 Superclass of wrappers that can modify the action before `step()`.
 
@@ -19,7 +19,7 @@ Among others, Gymnasium provides the action wrappers [`gymnasium.wrappers.ClipAc
 * **Parameters:**
   **env** – Environment to be wrapped.
 
-#### action(action: WrapperActType) → ActType
+#### action(action: [WrapperActType](../typing.md#gymnasium.core.WrapperActType)) → [ActType](../typing.md#gymnasium.core.ActType)
 
 Returns a modified action before `step()` is called.
 
@@ -30,7 +30,7 @@ Returns a modified action before `step()` is called.
 
 ## Implemented wrappers
 
-### *class* gymnasium.wrappers.TransformAction(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], func: Callable[[WrapperActType], ActType], action_space: [Space](../spaces.md#gymnasium.spaces.Space)[WrapperActType] | None)
+### *class* gymnasium.wrappers.TransformAction(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], func: Callable[[[WrapperActType](../typing.md#gymnasium.core.WrapperActType)], [ActType](../typing.md#gymnasium.core.ActType)], action_space: [Space](../spaces.md#gymnasium.spaces.Space)[[WrapperActType](../typing.md#gymnasium.core.WrapperActType)] | None)
 
 Applies a function to the `action` before passing the modified value to the environment `step` function.
 
@@ -62,7 +62,7 @@ Change logs:
   * **func** – Function to apply to the `step()`’s `action`
   * **action_space** – The updated action space of the wrapper given the function.
 
-### *class* gymnasium.wrappers.ClipAction(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType])
+### *class* gymnasium.wrappers.ClipAction(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)])
 
 Clips the `action` pass to `step` to be within the environment’s action_space.
 
@@ -90,7 +90,7 @@ Change logs:
 * **Parameters:**
   **env** – The environment to wrap
 
-### *class* gymnasium.wrappers.RescaleAction(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], min_action: floating | integer | ndarray, max_action: floating | integer | ndarray)
+### *class* gymnasium.wrappers.RescaleAction(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], min_action: floating | integer | ndarray, max_action: floating | integer | ndarray)
 
 Affinely (linearly) rescales a `Box` action space of the environment to within the range of `[min_action, max_action]`.
 
@@ -127,7 +127,7 @@ Change logs:
 * **Raises:**
   [**InvalidBound**](../utils.md#gymnasium.error.InvalidBound) – If a component of `min_action` equals the matching component of `max_action`.
 
-### *class* gymnasium.wrappers.StickyAction(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], repeat_action_probability: float, repeat_action_duration: int | tuple[int, int] = 1)
+### *class* gymnasium.wrappers.StickyAction(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], repeat_action_probability: float, repeat_action_duration: int | tuple[int, int] = 1)
 
 Adds a probability that the action is repeated for the same `step` function.
 
@@ -166,7 +166,7 @@ Change logs:
     the action is repeated. It can be either an int (for deterministic
     repeats) or a tuple[int, int] for a range of stochastic number of repeats.
 
-### *class* gymnasium.wrappers.RepeatAction(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], num_repeats: int)
+### *class* gymnasium.wrappers.RepeatAction(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], num_repeats: int)
 
 Repeats the given action for `num_repeats` steps, accumulating the reward.
 
@@ -202,7 +202,7 @@ Change logs:
   * **env** ([*Env*](../env.md#gymnasium.Env)) – The wrapped environment.
   * **num_repeats** (*int*) – The number of times to repeat each action.
 
-### *class* gymnasium.wrappers.DiscretizeAction(env: [Env](../env.md#gymnasium.Env)[ObsType, ActType], bins: int | tuple[int, ...], multidiscrete: bool = False)
+### *class* gymnasium.wrappers.DiscretizeAction(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], bins: int | tuple[int, ...], multidiscrete: bool = False)
 
 Uniformly discretizes a continuous Box action space into a single Discrete space.
 

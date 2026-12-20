@@ -1,6 +1,6 @@
 # Composite Spaces
 
-### *class* gymnasium.spaces.Dict(spaces: dict[str, [Space](../spaces.md#gymnasium.spaces.Space)[\_T_co]] | Sequence[tuple[str, [Space](../spaces.md#gymnasium.spaces.Space)[\_T_co]]] | None = None, seed: dict | int | Generator | None = None, \*, sort_keys: bool = True, \*\*spaces_kwargs: [Space](../spaces.md#gymnasium.spaces.Space))
+### *class* gymnasium.spaces.Dict(spaces: dict[str, [Space](../spaces.md#gymnasium.spaces.Space)[\_T_co]] | Sequence[tuple[str, [Space](../spaces.md#gymnasium.spaces.Space)[\_T_co]]] | None = None, seed: dict | int | Generator | None = None, , sort_keys: bool = True, \*\*spaces_kwargs: [Space](../spaces.md#gymnasium.spaces.Space))
 
 A dictionary of [`Space`](../spaces.md#gymnasium.spaces.Space) instances.
 
@@ -19,7 +19,7 @@ With a nested dict:
 
 ```pycon
 >>> from gymnasium.spaces import Box, Dict, Discrete, MultiBinary, MultiDiscrete
->>> Dict(  
+>>> Dict(
 ...     {
 ...         "ext_controller": MultiDiscrete([5, 2, 2]),
 ...         "inner_state": Dict(

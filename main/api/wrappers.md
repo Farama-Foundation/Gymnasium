@@ -47,7 +47,7 @@ If the environment is already a bare environment, the [`gymnasium.Wrapper.unwrap
 ```pycon
 >>> wrapped_env
 <RescaleAction<TimeLimit<OrderEnforcing<PassiveEnvChecker<HopperEnv<Hopper-v4>>>>>>
->>> wrapped_env.unwrapped 
+>>> wrapped_env.unwrapped
 <gymnasium.envs.mujoco.hopper_v4.HopperEnv object at 0x7fbb5efd0490>
 ```
 
@@ -67,7 +67,7 @@ Alternatively, single-environment wrappers can be applied to each sub-environmen
 
 If you’d like to implement your own custom wrapper, check out [the corresponding tutorial](../tutorials/gymnasium_basics/implementing_custom_wrappers.md).
 
-### *class* gymnasium.Wrapper(env: [Env](env.md#gymnasium.Env)[WrapperObsType, WrapperActType])
+### *class* gymnasium.Wrapper(env: [Env](env.md#gymnasium.Env)[[WrapperObsType](typing.md#gymnasium.core.WrapperObsType), [WrapperActType](typing.md#gymnasium.core.WrapperActType)])
 
 Wraps a [`gymnasium.Env`](env.md#gymnasium.Env) to allow a modular transformation of the [`step()`](#gymnasium.Wrapper.step) and [`reset()`](#gymnasium.Wrapper.reset) methods.
 
@@ -87,11 +87,11 @@ If you inherit from [`Wrapper`](#gymnasium.Wrapper), don’t forget to call `sup
 
 ## Methods
 
-#### Wrapper.step(action: WrapperActType) → tuple[WrapperObsType, SupportsFloat, bool, bool, dict[str, Any]]
+#### Wrapper.step(action: [WrapperActType](typing.md#gymnasium.core.WrapperActType)) → tuple[[WrapperObsType](typing.md#gymnasium.core.WrapperObsType), SupportsFloat, bool, bool, dict[str, Any]]
 
 Uses the [`step()`](#gymnasium.Wrapper.step) of the [`env`](#gymnasium.Wrapper.env) that can be overwritten to change the returned data.
 
-#### Wrapper.reset(\*, seed: int | None = None, options: dict[str, Any] | None = None) → tuple[WrapperObsType, dict[str, Any]]
+#### Wrapper.reset(, seed: int | None = None, options: dict[str, Any] | None = None) → tuple[[WrapperObsType](typing.md#gymnasium.core.WrapperObsType), dict[str, Any]]
 
 Uses the [`reset()`](#gymnasium.Wrapper.reset) of the [`env`](#gymnasium.Wrapper.env) that can be overwritten to change the returned data.
 
@@ -120,7 +120,7 @@ Gets an attribute from the wrapper and lower environments if name doesn’t exis
 * **Returns:**
   **The variable with name in wrapper or lower environments**
 
-#### Wrapper.set_wrapper_attr(name: str, value: Any, \*, force: bool = True) → bool
+#### Wrapper.set_wrapper_attr(name: str, value: Any, , force: bool = True) → bool
 
 Sets an attribute on this wrapper or lower environment if name is already defined.
 
@@ -134,17 +134,17 @@ Sets an attribute on this wrapper or lower environment if name is already define
 
 ## Attributes
 
-#### Wrapper.env *: [Env](env.md#gymnasium.Env)[WrapperObsType, WrapperActType]*
+#### Wrapper.env *: [Env](env.md#gymnasium.Env)[[WrapperObsType](typing.md#gymnasium.core.WrapperObsType), [WrapperActType](typing.md#gymnasium.core.WrapperActType)]*
 
 The environment (one level underneath) this wrapper.
 
 This may itself be a wrapped environment. To obtain the environment underneath all layers of wrappers, use [`gymnasium.Wrapper.unwrapped`](#gymnasium.Wrapper.unwrapped).
 
-#### *property* Wrapper.action_space *: [Space](spaces.md#gymnasium.spaces.Space)[ActType] | [Space](spaces.md#gymnasium.spaces.Space)[WrapperActType]*
+#### *property* Wrapper.action_space *: [Space](spaces.md#gymnasium.spaces.Space)[[ActType](typing.md#gymnasium.core.ActType)] | [Space](spaces.md#gymnasium.spaces.Space)[[WrapperActType](typing.md#gymnasium.core.WrapperActType)]*
 
 Return the [`Env`](env.md#gymnasium.Env) [`action_space`](#gymnasium.Wrapper.action_space) unless overwritten then the wrapper [`action_space`](#gymnasium.Wrapper.action_space) is used.
 
-#### *property* Wrapper.observation_space *: [Space](spaces.md#gymnasium.spaces.Space)[ObsType] | [Space](spaces.md#gymnasium.spaces.Space)[WrapperObsType]*
+#### *property* Wrapper.observation_space *: [Space](spaces.md#gymnasium.spaces.Space)[[ObsType](typing.md#gymnasium.core.ObsType)] | [Space](spaces.md#gymnasium.spaces.Space)[[WrapperObsType](typing.md#gymnasium.core.WrapperObsType)]*
 
 Return the [`Env`](env.md#gymnasium.Env) [`observation_space`](#gymnasium.Wrapper.observation_space) unless overwritten then the wrapper [`observation_space`](#gymnasium.Wrapper.observation_space) is used.
 
@@ -164,7 +164,7 @@ Returns the [`Env`](env.md#gymnasium.Env) [`np_random`](#gymnasium.Wrapper.np_ra
 
 Returns the base environment’s [`np_random_seed`](#gymnasium.Wrapper.np_random_seed).
 
-#### *property* Wrapper.unwrapped *: [Env](env.md#gymnasium.Env)[ObsType, ActType]*
+#### *property* Wrapper.unwrapped *: [Env](env.md#gymnasium.Env)[[ObsType](typing.md#gymnasium.core.ObsType), [ActType](typing.md#gymnasium.core.ActType)]*
 
 Returns the base environment of the wrapper.
 

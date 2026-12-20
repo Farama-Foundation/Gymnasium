@@ -58,7 +58,7 @@ Checks if the environments env_a & env_b are identical.
 
 ## Visualization
 
-### gymnasium.utils.play.play(env: [Env](env.md#gymnasium.Env)[Any, ActType], transpose: bool | None = True, fps: int | None = None, zoom: float | None = None, callback: Callable | None = None, keys_to_action: dict[\_ActionKey, ActType] | None = None, seed: int | None = None, noop: ActType | int = 0, wait_on_player: bool = False) → None
+### gymnasium.utils.play.play(env: [Env](env.md#gymnasium.Env)[Any, [ActType](typing.md#gymnasium.core.ActType)], transpose: bool | None = True, fps: int | None = None, zoom: float | None = None, callback: Callable | None = None, keys_to_action: dict[\_ActionKey, [ActType](typing.md#gymnasium.core.ActType)] | None = None, seed: int | None = None, noop: [ActType](typing.md#gymnasium.core.ActType) | int = 0, wait_on_player: bool = False) → None
 
 Allows the user to play the environment using a keyboard.
 
@@ -125,7 +125,7 @@ If playing in a turn-based environment, set wait_on_player to True.
 >>> import gymnasium as gym
 >>> import numpy as np
 >>> from gymnasium.utils.play import play
->>> play(gym.make("CarRacing-v3", render_mode="rgb_array"),  
+>>> play(gym.make("CarRacing-v3", render_mode="rgb_array"),
 ...     keys_to_action={
 ...         "w": np.array([0, 0.7, 0], dtype=np.float32),
 ...         "a": np.array([-1, 0, 0], dtype=np.float32),
@@ -152,8 +152,8 @@ for last 150 steps.
 >>> from gymnasium.utils.play import PlayPlot, play
 >>> def callback(obs_t, obs_tp1, action, rew, terminated, truncated, info):
 ...        return [rew,]
->>> plotter = PlayPlot(callback, 150, ["reward"])             
->>> play(gym.make("CartPole-v1"), callback=plotter.callback)  
+>>> plotter = PlayPlot(callback, 150, ["reward"])
+>>> play(gym.make("CartPole-v1"), callback=plotter.callback)
 ```
 
 ### *class* gymnasium.utils.play.PlayPlot(callback: Callable[[\_ObsT_contra, \_ObsT_contra, \_ActT_contra, float, bool, bool, dict], Iterable[Any]], horizon_timesteps: int, plot_names: list[str])
@@ -183,9 +183,9 @@ and uses the returned values to update live plots of the metrics.
 Typically, this [`callback()`](#gymnasium.utils.play.PlayPlot.callback) will be used in conjunction with [`play()`](#gymnasium.utils.play.play) to see how the metrics evolve as you play:
 
 ```default
->>> plotter = PlayPlot(compute_metrics, horizon_timesteps=200,                               
+>>> plotter = PlayPlot(compute_metrics, horizon_timesteps=200,
 ...                    plot_names=["Immediate Rew.", "Cumulative Rew.", "Action Magnitude"])
->>> play(your_env, callback=plotter.callback)                                                
+>>> play(your_env, callback=plotter.callback)
 ```
 
 * **Parameters:**
@@ -250,7 +250,7 @@ This is generally needed only for environments which wrap C/C++ code, such as Mu
 
 Uses the `args` and `kwargs` from the object’s constructor for pickling.
 
-### *class* gymnasium.utils.RecordConstructorArgs(\*, \_disable_deepcopy: bool = False, \*\*kwargs: Any)
+### *class* gymnasium.utils.RecordConstructorArgs(, \_disable_deepcopy: bool = False, \*\*kwargs: Any)
 
 Records all arguments passed to constructor to \_saved_kwargs.
 
@@ -275,7 +275,7 @@ Save videos from rendering frames.
 This function extract video from a list of render frame episodes.
 
 * **Parameters:**
-  * **frames** (*List* *[**RenderFrame* *]*) – A list of frames to compose the video.
+  * **frames** (*List* *[*[*RenderFrame*](typing.md#gymnasium.core.RenderFrame) *]*) – A list of frames to compose the video.
   * **video_folder** (*str*) – The folder where the recordings will be stored
   * **episode_trigger** – Function that accepts an integer and returns `True` iff a recording should be started at this episode
   * **step_trigger** – Function that accepts an integer and returns `True` iff a recording should be started at this step
@@ -297,7 +297,7 @@ This function extract video from a list of render frame episodes.
 >>> _ = env.reset()
 >>> step_starting_index = 0
 >>> episode_index = 0
->>> for step_index in range(199): 
+>>> for step_index in range(199):
 ...    action = env.action_space.sample()
 ...    _, _, terminated, truncated, _ = env.step(action)
 ...
@@ -328,7 +328,7 @@ This function will trigger recordings at the episode indices $\{0, 1, 4, 8, 27, 
 
 ## Old to new step API compatibility
 
-### gymnasium.utils.step_api_compatibility.step_api_compatibility(step_returns: tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list] | tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list], output_truncation_bool: bool = True, is_vector_env: bool = False) → tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list] | tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list]
+### gymnasium.utils.step_api_compatibility.step_api_compatibility(step_returns: tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list] | tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list], output_truncation_bool: bool = True, is_vector_env: bool = False) → tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list] | tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list]
 
 Function to transform step returns to the API specified by `output_truncation_bool`.
 
@@ -363,7 +363,7 @@ wrapper is written in new API, and the final step output is desired to be in old
 >>> obs, rewards, terminations, truncations, infos = step_api_compatibility(vec_env.step([0]), is_vector_env=True, output_truncation_bool=True)
 ```
 
-### gymnasium.utils.step_api_compatibility.convert_to_terminated_truncated_step_api(step_returns: tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list] | tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list], is_vector_env: bool = False) → tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list]
+### gymnasium.utils.step_api_compatibility.convert_to_terminated_truncated_step_api(step_returns: tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list] | tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list], is_vector_env: bool = False) → tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list]
 
 Function to transform step returns to new step API irrespective of input API.
 
@@ -371,7 +371,7 @@ Function to transform step returns to new step API irrespective of input API.
   * **step_returns** (*tuple*) – Items returned by [`step()`](env.md#gymnasium.Env.step). Can be `(obs, rew, done, info)` or `(obs, rew, terminated, truncated, info)`
   * **is_vector_env** (*bool*) – Whether the `step_returns` are from a vector environment
 
-### gymnasium.utils.step_api_compatibility.convert_to_done_step_api(step_returns: tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list] | tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list], is_vector_env: bool = False) → tuple[ObsType | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list]
+### gymnasium.utils.step_api_compatibility.convert_to_done_step_api(step_returns: tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, bool | ndarray, dict | list] | tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list], is_vector_env: bool = False) → tuple[[ObsType](typing.md#gymnasium.core.ObsType) | ndarray, SupportsFloat | ndarray, bool | ndarray, dict | list]
 
 Function to transform step returns to old step API irrespective of input API.
 

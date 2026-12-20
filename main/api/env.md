@@ -39,7 +39,7 @@ see a space’s implementation to find its parameterized type.
 
 ## Methods
 
-#### Env.step(action: ActType) → tuple[ObsType, SupportsFloat, bool, bool, dict[str, Any]]
+#### Env.step(action: [ActType](typing.md#gymnasium.core.ActType)) → tuple[[ObsType](typing.md#gymnasium.core.ObsType), SupportsFloat, bool, bool, dict[str, Any]]
 
 Run one timestep of the environment’s dynamics using the agent actions.
 
@@ -52,7 +52,7 @@ to users when the environment had terminated or truncated which is critical for 
 bootstrapping algorithms.
 
 * **Parameters:**
-  **action** (*ActType*) – an action provided by the agent to update the environment state.
+  **action** ([*ActType*](typing.md#gymnasium.core.ActType)) – an action provided by the agent to update the environment state.
 * **Returns:**
   * **observation** (*ObsType*) – An element of the environment’s [`observation_space`](#gymnasium.Env.observation_space) as the next observation due to the agent actions.
     An example is a numpy array containing the positions and velocities of the pole in CartPole.
@@ -75,7 +75,7 @@ Users commonly keep the data from every timestep, most obviously in a replay or 
 call must return new observation and info objects rather than modifying and returning the same buffer.
 [`gymnasium.utils.env_checker.check_env()`](utils.md#gymnasium.utils.env_checker.check_env) checks this.
 
-#### Env.reset(\*, seed: int | None = None, options: dict[str, Any] | None = None) → tuple[ObsType, dict[str, Any]]
+#### Env.reset(, seed: int | None = None, options: dict[str, Any] | None = None) → tuple[[ObsType](typing.md#gymnasium.core.ObsType), dict[str, Any]]
 
 Resets the environment to an initial internal state, returning an initial observation and info.
 
@@ -160,13 +160,13 @@ Checks if the attribute name exists in the environment.
 
 Gets the attribute name from the environment.
 
-#### Env.set_wrapper_attr(name: str, value: Any, \*, force: bool = True) → bool
+#### Env.set_wrapper_attr(name: str, value: Any, , force: bool = True) → bool
 
 Sets the attribute name on the environment with value, see Wrapper.set_wrapper_attr for more info.
 
 ## Attributes
 
-#### Env.action_space *: [spaces.Space](spaces.md#gymnasium.spaces.Space)[ActType]*
+#### Env.action_space *: [spaces.Space](spaces.md#gymnasium.spaces.Space)[[ActType](typing.md#gymnasium.core.ActType)]*
 
 The Space object corresponding to valid actions, all valid actions should be contained within the space. For example, if the action space is of type Discrete and gives the value Discrete(2), this means there are two valid discrete actions: 0 & 1.
 
@@ -177,7 +177,7 @@ Discrete(2)
 Box(-inf, inf, (4,), float32)
 ```
 
-#### Env.observation_space *: [spaces.Space](spaces.md#gymnasium.spaces.Space)[ObsType]*
+#### Env.observation_space *: [spaces.Space](spaces.md#gymnasium.spaces.Space)[[ObsType](typing.md#gymnasium.core.ObsType)]*
 
 The Space object corresponding to valid observations, all valid observations should be contained with the space. For example, if the observation space is of type `Box` and the shape of the object is `(4,)`, this denotes a valid observation will be an array of 4 numbers. We can check the box bounds as well with attributes.
 
@@ -200,7 +200,7 @@ The render mode of the environment determined at initialisation
 
 The [`EnvSpec`](registry.md#gymnasium.envs.registration.EnvSpec) of the environment normally set during [`gymnasium.make()`](registry.md#gymnasium.make)
 
-#### *property* Env.unwrapped *: [Env](#gymnasium.Env)[ObsType, ActType]*
+#### *property* Env.unwrapped *: [Env](#gymnasium.Env)[[ObsType](typing.md#gymnasium.core.ObsType), [ActType](typing.md#gymnasium.core.ActType)]*
 
 Returns the base non-wrapped environment.
 

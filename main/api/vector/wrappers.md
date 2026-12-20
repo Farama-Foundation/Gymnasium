@@ -22,7 +22,7 @@ Unlike the single-environment `NormalizeReward`, the vector `NormalizeReward` re
 
 For next-step autoreset, reward wrappers return the reward of a sub-environment’s autoreset step unmodified, as no environment step occurs.
 
-### *class* gymnasium.vector.VectorWrapper(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType])
+### *class* gymnasium.vector.VectorWrapper(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)])
 
 Wraps the vectorized environment to allow a modular transformation.
 
@@ -41,11 +41,11 @@ Don’t forget to call `super().__init__(env)` if the subclass overrides `__init
 * **Parameters:**
   **env** – The environment to wrap
 
-#### step(actions: WrapperActType) → tuple[WrapperObsType, ArrayType, ArrayType, ArrayType, dict[str, Any]]
+#### step(actions: [WrapperActType](../typing.md#gymnasium.core.WrapperActType)) → tuple[[WrapperObsType](../typing.md#gymnasium.core.WrapperObsType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType), dict[str, Any]]
 
 Step through all environments using the actions returning the batched data.
 
-#### reset(\*, seed: int | None = None, options: dict[str, Any] | None = None) → tuple[WrapperObsType, dict[str, Any]]
+#### reset(, seed: int | None = None, options: dict[str, Any] | None = None) → tuple[[WrapperObsType](../typing.md#gymnasium.core.WrapperObsType), dict[str, Any]]
 
 Reset all environment using seed and options.
 
@@ -57,7 +57,7 @@ Returns the render mode from the base vector environment.
 
 Close all environments.
 
-### *class* gymnasium.vector.VectorObservationWrapper(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType])
+### *class* gymnasium.vector.VectorObservationWrapper(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)])
 
 Wraps the vectorized environment to allow a modular transformation of the observation.
 
@@ -68,7 +68,7 @@ Same-step autoreset is not supported as `info["final_obs"]` is not transformed.
 * **Parameters:**
   **env** – Vector environment.
 
-#### observations(observations: ObsType) → WrapperObsType
+#### observations(observations: [ObsType](../typing.md#gymnasium.core.ObsType)) → [WrapperObsType](../typing.md#gymnasium.core.WrapperObsType)
 
 Defines the vector observation transformation.
 
@@ -77,7 +77,7 @@ Defines the vector observation transformation.
 * **Returns:**
   **the transformed observation**
 
-### *class* gymnasium.vector.VectorActionWrapper(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType])
+### *class* gymnasium.vector.VectorActionWrapper(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)])
 
 Wraps the vectorized environment to allow a modular transformation of the actions.
 
@@ -86,16 +86,16 @@ Equivalent of [`gymnasium.ActionWrapper`](../wrappers/action_wrappers.md#gymnasi
 * **Parameters:**
   **env** – Vector environment.
 
-#### actions(actions: WrapperActType) → ActType
+#### actions(actions: [WrapperActType](../typing.md#gymnasium.core.WrapperActType)) → [ActType](../typing.md#gymnasium.core.ActType)
 
 Transform the actions before sending them to the environment.
 
 * **Parameters:**
-  **actions** (*WrapperActType*) – the actions to transform
+  **actions** ([*WrapperActType*](../typing.md#gymnasium.core.WrapperActType)) – the actions to transform
 * **Returns:**
   **ActType** – the transformed actions
 
-### *class* gymnasium.vector.VectorRewardWrapper(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType])
+### *class* gymnasium.vector.VectorRewardWrapper(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)])
 
 Wraps the vectorized environment to allow a modular transformation of the reward.
 
@@ -104,7 +104,7 @@ Equivalent of [`gymnasium.RewardWrapper`](../wrappers/reward_wrappers.md#gymnasi
 * **Parameters:**
   **env** – Vector environment.
 
-#### rewards(rewards: ArrayType) → ArrayType
+#### rewards(rewards: [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)) → [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)
 
 Transform the reward before returning it.
 
@@ -115,7 +115,7 @@ Transform the reward before returning it.
 
 ## Vector only wrappers
 
-### *class* gymnasium.wrappers.vector.DictInfoToList(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType])
+### *class* gymnasium.wrappers.vector.DictInfoToList(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)])
 
 Converts infos of vectorized environments from `dict` to `List[dict]`.
 
@@ -168,7 +168,7 @@ Another example for vector environments:
   >>> _ = envs.reset(seed=123)
   >>> _ = envs.action_space.seed(123)
   >>> _, _, _, _, infos = envs.step(envs.action_space.sample())
-  >>> infos  
+  >>> infos
   [{'x_position': np.float64(0.0333221...), 'x_velocity': np.float64(-0.0629652...), 'reward_forward': np.float64(-0.0629652...), 'reward_ctrl': np.float32(-0.2450350...)}, {'x_position': np.float64(0.1017235...), 'x_velocity': np.float64(0.8934584...), 'reward_forward': np.float64(0.8934584...), 'reward_ctrl': np.float32(-0.2194442...)}]
   ```
 
@@ -179,7 +179,7 @@ Change logs:
 * **Parameters:**
   **env** ([*Env*](../env.md#gymnasium.Env)) – The environment to apply the wrapper
 
-### *class* gymnasium.wrappers.vector.VectorizeTransformObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], wrapper: type[[TransformObservation](../wrappers/observation_wrappers.md#gymnasium.wrappers.TransformObservation)], \*\*kwargs: Any)
+### *class* gymnasium.wrappers.vector.VectorizeTransformObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], wrapper: type[[TransformObservation](../wrappers/observation_wrappers.md#gymnasium.wrappers.TransformObservation)], \*\*kwargs: Any)
 
 Vectorizes a single-agent transform observation wrapper for vector environments.
 
@@ -229,7 +229,7 @@ Example - Applying a custom lambda observation wrapper that duplicates the obser
   * **wrapper** – The wrapper to vectorize
   * **\*\*kwargs** – Keyword argument for the wrapper
 
-### *class* gymnasium.wrappers.vector.VectorizeTransformAction(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], wrapper: type[[TransformAction](../wrappers/action_wrappers.md#gymnasium.wrappers.TransformAction)], \*\*kwargs: Any)
+### *class* gymnasium.wrappers.vector.VectorizeTransformAction(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], wrapper: type[[TransformAction](../wrappers/action_wrappers.md#gymnasium.wrappers.TransformAction)], \*\*kwargs: Any)
 
 Vectorizes a single-agent transform action wrapper for vector environments.
 
@@ -268,7 +268,7 @@ Example - Adding a transform that applies a ReLU to the action:
   * **wrapper** – The wrapper to vectorize
   * **\*\*kwargs** – Arguments for the LambdaAction wrapper
 
-### *class* gymnasium.wrappers.vector.VectorizeTransformReward(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, \_ArrayT], wrapper: type[[TransformReward](../wrappers/reward_wrappers.md#gymnasium.wrappers.TransformReward)], \*\*kwargs: Any)
+### *class* gymnasium.wrappers.vector.VectorizeTransformReward(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), \_ArrayT], wrapper: type[[TransformReward](../wrappers/reward_wrappers.md#gymnasium.wrappers.TransformReward)], \*\*kwargs: Any)
 
 Vectorizes a single-agent transform reward wrapper for vector environments.
 
@@ -293,7 +293,7 @@ An example such that applies a ReLU to the reward:
 
 ## Vectorized common wrappers
 
-### *class* gymnasium.wrappers.vector.RecordEpisodeStatistics(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ndarray], buffer_length: int = 100, stats_key: str = 'episode')
+### *class* gymnasium.wrappers.vector.RecordEpisodeStatistics(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), ndarray], buffer_length: int = 100, stats_key: str = 'episode')
 
 This wrapper will keep track of cumulative rewards and episode lengths.
 
@@ -302,7 +302,7 @@ will be added to `info` using the key `episode`, and the `_episode` key
 is used to indicate the environment index which has a terminated or truncated episode.
 
 ```pycon
->>> infos = {  
+>>> infos = {
 ...     ...
 ...     "episode": {
 ...         "r": "<array of cumulative reward for each done sub-environment>",
@@ -336,7 +336,7 @@ Moreover, the most recent rewards and episode lengths are stored in buffers that
 ...     end = term.any() or trunc.any()
 ...
 >>> envs.close()
->>> pprint(info) 
+>>> pprint(info)
 {'_episode': array([ True, False, False]),
  'episode': {'l': array([11,  0,  0], dtype=int32),
              'r': array([11.,  0.,  0.], dtype=float32),
@@ -348,7 +348,7 @@ Moreover, the most recent rewards and episode lengths are stored in buffers that
   * **buffer_length** – The size of the buffers `return_queue`, `length_queue` and `time_queue`
   * **stats_key** – The info key to save the data
 
-### *class* gymnasium.wrappers.vector.RecordVideo(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ndarray], video_folder: str, video_aspect_ratio: tuple[int, int] = (1, 1), record_first_only: bool = False, episode_trigger: Callable[[int], bool] | None = None, step_trigger: Callable[[int], bool] | None = None, video_length: int = 0, name_prefix: str = 'rl-video', fps: int | None = None, disable_logger: bool = True, gc_trigger: Callable[[int], bool] | None = lambda episode: ...)
+### *class* gymnasium.wrappers.vector.RecordVideo(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), ndarray], video_folder: str, video_aspect_ratio: tuple[int, int] = (1, 1), record_first_only: bool = False, episode_trigger: Callable[[int], bool] | None = None, step_trigger: Callable[[int], bool] | None = None, video_length: int = 0, name_prefix: str = 'rl-video', fps: int | None = None, disable_logger: bool = True, gc_trigger: Callable[[int], bool] | None = lambda episode: ...)
 
 Adds support for video recording for Vector-based environments.
 
@@ -397,7 +397,7 @@ Examples - Run 5 environments for 200 timesteps, and save the video every 5 epis
 For vector environments that use same-step autoreset (see [https://farama.org/Vector-Autoreset-Mode](https://farama.org/Vector-Autoreset-Mode) for more details)
 then the final frame of the episode will not be included in the video.
 
-### *class* gymnasium.wrappers.vector.HumanRendering(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], screen_size: tuple[int, int] | None = None)
+### *class* gymnasium.wrappers.vector.HumanRendering(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], screen_size: tuple[int, int] | None = None)
 
 Adds support for Human-based Rendering for Vector-based environments.
 
@@ -407,7 +407,7 @@ Adds support for Human-based Rendering for Vector-based environments.
 
 ## Implemented observation wrappers
 
-### *class* gymnasium.wrappers.vector.TransformObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], func: Callable[[ObsType], WrapperObsType], observation_space: [Space](../spaces.md#gymnasium.spaces.Space) | None = None, single_observation_space: [Space](../spaces.md#gymnasium.spaces.Space) | None = None)
+### *class* gymnasium.wrappers.vector.TransformObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], func: Callable[[[ObsType](../typing.md#gymnasium.core.ObsType)], [WrapperObsType](../typing.md#gymnasium.core.WrapperObsType)], observation_space: [Space](../spaces.md#gymnasium.spaces.Space) | None = None, single_observation_space: [Space](../spaces.md#gymnasium.spaces.Space) | None = None)
 
 Transforms an observation via a function provided to the wrapper.
 
@@ -453,7 +453,7 @@ Example - With observation transformation:
   * **observation_space** – The observation spaces of the wrapper. If None, then it is computed from `single_observation_space`. If `single_observation_space` is not provided either, then it is assumed to be the same as `env.observation_space`.
   * **single_observation_space** – The observation space of the non-vectorized environment. If None, then it is assumed the same as `env.single_observation_space`.
 
-### *class* gymnasium.wrappers.vector.FilterObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], filter_keys: Sequence[str | int])
+### *class* gymnasium.wrappers.vector.FilterObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], filter_keys: Sequence[str | int])
 
 Vector wrapper for filtering dict or tuple observation spaces.
 
@@ -482,7 +482,7 @@ Example - Create a vectorized environment with a Dict space to demonstrate how t
   * **env** – The vector environment to wrap
   * **filter_keys** – The subspaces to be included, use a list of strings or integers for `Dict` and `Tuple` spaces respectively
 
-### *class* gymnasium.wrappers.vector.FlattenObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType])
+### *class* gymnasium.wrappers.vector.FlattenObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)])
 
 Observation wrapper that flattens the observation.
 
@@ -504,7 +504,7 @@ Observation wrapper that flattens the observation.
 * **Parameters:**
   **env** – The vector environment to wrap
 
-### *class* gymnasium.wrappers.vector.GrayscaleObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], keep_dim: bool = False)
+### *class* gymnasium.wrappers.vector.GrayscaleObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], keep_dim: bool = False)
 
 Observation wrapper that converts an RGB image to grayscale.
 
@@ -527,7 +527,7 @@ Observation wrapper that converts an RGB image to grayscale.
   * **env** – The vector environment to wrap
   * **keep_dim** – If to keep the channel in the observation, if `True`, `obs.shape == 3` else `obs.shape == 2`
 
-### *class* gymnasium.wrappers.vector.ResizeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], shape: tuple[int, ...])
+### *class* gymnasium.wrappers.vector.ResizeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], shape: tuple[int, ...])
 
 Resizes image observations using OpenCV to shape.
 
@@ -550,7 +550,7 @@ Resizes image observations using OpenCV to shape.
   * **env** – The vector environment to wrap
   * **shape** – The resized observation shape
 
-### *class* gymnasium.wrappers.vector.ReshapeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], shape: tuple[int, ...])
+### *class* gymnasium.wrappers.vector.ReshapeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], shape: tuple[int, ...])
 
 Reshapes array based observations to shapes.
 
@@ -573,7 +573,7 @@ Reshapes array based observations to shapes.
   * **env** – The vector environment to wrap
   * **shape** – The reshaped observation space
 
-### *class* gymnasium.wrappers.vector.RescaleObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], min_obs: float | floating | integer | ndarray, max_obs: float | floating | integer | ndarray)
+### *class* gymnasium.wrappers.vector.RescaleObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], min_obs: float | floating | integer | ndarray, max_obs: float | floating | integer | ndarray)
 
 Linearly rescales observation to between a minimum and maximum value.
 
@@ -601,7 +601,7 @@ np.float32(0.0)
   * **min_obs** – The new minimum observation bound
   * **max_obs** – The new maximum observation bound
 
-### *class* gymnasium.wrappers.vector.DtypeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], dtype: Any)
+### *class* gymnasium.wrappers.vector.DtypeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], dtype: Any)
 
 Observation wrapper for transforming the dtype of an observation.
 
@@ -625,7 +625,7 @@ dtype('float64')
   * **env** – The vector environment to wrap
   * **dtype** – The new dtype of the observation
 
-### *class* gymnasium.wrappers.vector.NormalizeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ndarray, ActType, ArrayType], epsilon: float = 1e-8)
+### *class* gymnasium.wrappers.vector.NormalizeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ndarray, [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], epsilon: float = 1e-8)
 
 This wrapper will normalize observations s.t. each coordinate is centered with unit variance.
 
@@ -681,7 +681,7 @@ Example with the normalize observation wrapper:
 
 ## Implemented action wrappers
 
-### *class* gymnasium.wrappers.vector.TransformAction(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], func: Callable[[WrapperActType], ActType], action_space: [Space](../spaces.md#gymnasium.spaces.Space) | None = None, single_action_space: [Space](../spaces.md#gymnasium.spaces.Space) | None = None)
+### *class* gymnasium.wrappers.vector.TransformAction(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], func: Callable[[[WrapperActType](../typing.md#gymnasium.core.WrapperActType)], [ActType](../typing.md#gymnasium.core.ActType)], action_space: [Space](../spaces.md#gymnasium.spaces.Space) | None = None, single_action_space: [Space](../spaces.md#gymnasium.spaces.Space) | None = None)
 
 Transforms an action via a function provided to the wrapper.
 
@@ -733,7 +733,7 @@ Example - With action transformation:
   * **action_space** – The action spaces of the wrapper. If None, then it is computed from `single_action_space`. If `single_action_space` is not provided either, then it is assumed to be the same as `env.action_space`.
   * **single_action_space** – The action space of the non-vectorized environment. If None, then it is assumed the same as `env.single_action_space`.
 
-### *class* gymnasium.wrappers.vector.ClipAction(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType])
+### *class* gymnasium.wrappers.vector.ClipAction(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)])
 
 Clip the continuous action within the valid `Box` observation space bound.
 
@@ -756,7 +756,7 @@ Example - Passing an out-of-bounds action to the environment to be clipped.
 * **Parameters:**
   **env** – The vector environment to wrap
 
-### *class* gymnasium.wrappers.vector.RescaleAction(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], min_action: float | int | ndarray, max_action: float | int | ndarray)
+### *class* gymnasium.wrappers.vector.RescaleAction(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], min_action: float | int | ndarray, max_action: float | int | ndarray)
 
 Affinely rescales the continuous action space of the environment to the range [min_action, max_action].
 
@@ -802,7 +802,7 @@ Example - With action scaling:
 
 ## Implemented reward wrappers
 
-### *class* gymnasium.wrappers.vector.TransformReward(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ArrayType], func: Callable[[ArrayType], ArrayType])
+### *class* gymnasium.wrappers.vector.TransformReward(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], func: Callable[[[ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)])
 
 A reward wrapper that allows a custom function to modify the step reward.
 
@@ -829,7 +829,7 @@ Example with reward transformation:
   * **env** ([*Env*](../env.md#gymnasium.Env)) – The vector environment to wrap
   * **func** – (Callable): The function to apply to reward
 
-### *class* gymnasium.wrappers.vector.ClipReward(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, \_ArrayT], min_reward: float | ndarray | None = None, max_reward: float | ndarray | None = None)
+### *class* gymnasium.wrappers.vector.ClipReward(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), \_ArrayT], min_reward: float | ndarray | None = None, max_reward: float | ndarray | None = None)
 
 A wrapper that clips the rewards for an environment between an upper and lower bound.
 
@@ -854,7 +854,7 @@ Example with clipped rewards:
   * **min_reward** – The min reward for each step
   * **max_reward** – the max reward for each step
 
-### *class* gymnasium.wrappers.vector.NormalizeReward(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, ndarray], gamma: float = 0.99, epsilon: float = 1e-8)
+### *class* gymnasium.wrappers.vector.NormalizeReward(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), ndarray], gamma: float = 0.99, epsilon: float = 1e-8)
 
 This wrapper will scale rewards s.t. their exponential moving average has an approximately fixed variance.
 
@@ -911,7 +911,7 @@ Example with the normalize reward wrapper:
   ```
 
 * **Parameters:**
-  * **env** (*env*) – The environment to apply the wrapper
+  * **env** ([*env*](../wrappers.md#gymnasium.Wrapper.env)) – The environment to apply the wrapper
   * **epsilon** (*float*) – A stability parameter
   * **gamma** (*float*) – The discount factor that is used in the exponential moving average.
 * **Raises:**
@@ -919,7 +919,7 @@ Example with the normalize reward wrapper:
 
 ## Implemented data conversion wrappers
 
-### *class* gymnasium.wrappers.vector.ArrayConversion(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ObsType, ActType, Any], env_xp: ModuleType, target_xp: ModuleType, env_device: Any | None = None, target_device: Any | None = None)
+### *class* gymnasium.wrappers.vector.ArrayConversion(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), Any], env_xp: ModuleType, target_xp: ModuleType, env_device: Any | None = None, target_device: Any | None = None)
 
 Wraps a vector environment returning Array API compatible arrays so that it can be interacted with through a specific framework.
 
@@ -934,9 +934,9 @@ A vectorized version of [`gymnasium.wrappers.ArrayConversion`](../wrappers/misc_
 ### Example
 
 ```pycon
->>> import gymnasium as gym                                         
->>> envs = gym.make_vec("JaxEnv-vx", 3)                             
->>> envs = ArrayConversion(envs, xp=np)                             
+>>> import gymnasium as gym
+>>> envs = gym.make_vec("JaxEnv-vx", 3)
+>>> envs = ArrayConversion(envs, xp=np)
 ```
 
 * **Parameters:**
@@ -959,9 +959,9 @@ Actions must be provided as numpy arrays and observations, rewards, terminations
 ### Example
 
 ```pycon
->>> import gymnasium as gym                                         
->>> envs = gym.make_vec("JaxEnv-vx", 3)                             
->>> envs = JaxToNumpy(envs)                                         
+>>> import gymnasium as gym
+>>> envs = gym.make_vec("JaxEnv-vx", 3)
+>>> envs = JaxToNumpy(envs)
 ```
 
 * **Parameters:**
@@ -976,9 +976,9 @@ Actions must be provided as PyTorch Tensors and observations, rewards, terminati
 ### Example
 
 ```pycon
->>> import gymnasium as gym                                         
->>> envs = gym.make_vec("JaxEnv-vx", 3)                             
->>> envs = JaxToTorch(envs)                                         
+>>> import gymnasium as gym
+>>> envs = gym.make_vec("JaxEnv-vx", 3)
+>>> envs = JaxToTorch(envs)
 ```
 
 * **Parameters:**

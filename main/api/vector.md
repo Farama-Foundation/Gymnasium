@@ -91,7 +91,7 @@ The Vector Environments have the additional attributes for users to understand t
 
 ### Methods
 
-#### VectorEnv.step(actions: ActType) → tuple[ObsType, ArrayType, ArrayType, ArrayType, dict[str, Any]]
+#### VectorEnv.step(actions: [ActType](typing.md#gymnasium.core.ActType)) → tuple[[ObsType](typing.md#gymnasium.core.ObsType), [ArrayType](typing.md#gymnasium.vector.vector_env.ArrayType), [ArrayType](typing.md#gymnasium.vector.vector_env.ArrayType), [ArrayType](typing.md#gymnasium.vector.vector_env.ArrayType), dict[str, Any]]
 
 Take an action for each parallel environment.
 
@@ -140,7 +140,7 @@ array([False, False, False])
 {}
 ```
 
-#### VectorEnv.reset(\*, seed: int | None = None, options: dict[str, Any] | None = None) → tuple[ObsType, dict[str, Any]]
+#### VectorEnv.reset(, seed: int | None = None, options: dict[str, Any] | None = None) → tuple[[ObsType](typing.md#gymnasium.core.ObsType), dict[str, Any]]
 
 Reset all parallel environments and return a batch of initial observations and info.
 
