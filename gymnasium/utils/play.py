@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import sys
 from collections import deque
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Any, Generic, TypeAlias
@@ -33,7 +35,18 @@ except ImportError as e:
 try:
     import matplotlib
 
-    matplotlib.use("TkAgg")
+    # Preserve an explicit backend or pyplot session configured by the caller.
+    _backend = (
+        matplotlib.rcParams._get_backend_or_none()
+        if hasattr(matplotlib.rcParams, "_get_backend_or_none")
+        else None
+    )
+    if (
+        "MPLBACKEND" not in os.environ
+        and "matplotlib.pyplot" not in sys.modules
+        and _backend is None
+    ):
+        matplotlib.use("TkAgg")
     import matplotlib.pyplot as plt
 except ImportError:
     logger.warn('matplotlib is not installed, run `pip install "gymnasium[other]"`')
