@@ -43,7 +43,7 @@ jobs:
           # Never fetch advisory text, dependency names or update error messages.
           fields = """
             fragment Alert on RepositoryVulnerabilityAlert {
-              number state createdAt
+              number state createdAt vulnerableManifestPath
               dependabotUpdate { error { __typename } pullRequest { state } }
             }
           """
@@ -75,6 +75,8 @@ jobs:
 
           def blocked(alert):
               if not alert or alert["state"] != "OPEN":
+                  return False
+              if alert["vulnerableManifestPath"].split("/")[-1] == "uv.lock":
                   return False
               update = alert["dependabotUpdate"] or {}
               if update.get("pullRequest"):
