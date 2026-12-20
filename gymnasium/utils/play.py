@@ -305,10 +305,6 @@ def play(
 
     for key, action in keys_to_action.items():
         if isinstance(key, tuple):
-            if len(key) == 0:
-                raise ValueError(
-                    "Key combinations in keys_to_action tuples cannot be empty"
-                )
             if not all(isinstance(k, (str, int)) for k in key):
                 raise TypeError(
                     f"All keys in key combination tuple must be integers or strings, got {key}"

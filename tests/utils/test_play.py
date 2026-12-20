@@ -325,3 +325,22 @@ def test_play_callback_receives_reset_observation():
     assert len(observations) == 1
     assert isinstance(observations[0], np.ndarray)
     assert np.all(observations[0] == expected_obs)
+
+
+def test_play_mountain_car_default_keys():
+    """MountainCar's own key mapping plays: no key coasts, and the arrow keys push left and right."""
+    events = [
+        Event(KEYDOWN, {"key": pygame.K_LEFT}),
+        Event(KEYDOWN, {"key": pygame.K_RIGHT}),
+        Event(KEYUP, {"key": pygame.K_LEFT}),
+        Event(QUIT),
+    ]
+    actions = []
+
+    def callback(obs_t, obs_tp1, action, rew, terminated, truncated, info):
+        actions.append(action)
+        event.post(events.pop(0))
+
+    play(gym.make("MountainCar-v0", render_mode="rgb_array"), callback=callback)
+
+    assert actions == [1, 0, 1, 2]

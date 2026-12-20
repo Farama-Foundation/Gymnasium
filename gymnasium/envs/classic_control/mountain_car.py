@@ -277,8 +277,15 @@ class MountainCarEnv(gym.Env):
             )
 
     def get_keys_to_action(self):
+        import pygame
+
         # Control with left and right arrow keys.
-        return {(): 1, (276,): 0, (275,): 2, (275, 276): 1}
+        return {
+            (): 1,
+            (pygame.K_LEFT,): 0,
+            (pygame.K_RIGHT,): 2,
+            (pygame.K_LEFT, pygame.K_RIGHT): 1,
+        }
 
     def close(self):
         if self.screen is not None:
