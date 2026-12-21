@@ -330,8 +330,8 @@ def test_play_callback_receives_reset_observation():
     assert np.all(observations[0] == expected_obs)
 
 
-@pytest.mark.parametrize("setup_mode", ["env", "use", "pyplot"])
-def test_play_preserves_matplotlib_backend(setup_mode):
+@pytest.mark.parametrize("setup_mode", ["env", "use", "pyplot", "rcfile"])
+def test_play_preserves_matplotlib_backend(setup_mode, tmp_path):
     """Importing play must not replace a backend chosen by the evaluation script."""
     pytest.importorskip("matplotlib")
     code = """
@@ -349,10 +349,15 @@ plt.close(plotter.fig)
     elif setup_mode == "use":
         env.pop("MPLBACKEND", None)
         code = "import matplotlib; matplotlib.use('Agg')\n" + code
-    else:
+    elif setup_mode == "pyplot":
         env.pop("MPLBACKEND", None)
         code = (
             "import matplotlib; matplotlib.use('Agg'); "
             "import matplotlib.pyplot as plt; plt.figure()\n" + code
         )
+    else:
+        env.pop("MPLBACKEND", None)
+        rcfile = tmp_path / "matplotlibrc"
+        rcfile.write_text("backend: Agg\n")
+        env["MATPLOTLIBRC"] = str(rcfile)
     subprocess.run([sys.executable, "-c", code], env=env, check=True)
