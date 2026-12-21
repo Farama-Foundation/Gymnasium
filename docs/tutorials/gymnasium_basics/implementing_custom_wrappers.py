@@ -69,7 +69,8 @@ class RelativePosition(ObservationWrapper, RecordConstructorArgs):
 # by updating the action space of the wrapper.
 #
 # Let’s say you have an environment with action space of type :class:`gymnasium.spaces.Box`, but you would only like
-# to use a finite subset of actions. Then, you might want to implement the following wrapper:
+# to use a finite subset of actions, e.g., to use an algorithm that only supports discrete actions like DQN. Then, you might
+# want to implement the following wrapper, which we use to apply a torque of -2, 0 or 2 in *Pendulum*:
 
 
 class DiscreteActions(ActionWrapper, RecordConstructorArgs):
@@ -83,14 +84,14 @@ class DiscreteActions(ActionWrapper, RecordConstructorArgs):
         return self.disc_to_cont[act]
 
 
-env = gym.make("LunarLanderContinuous-v3")
-print(env.action_space)  # Box(-1.0, 1.0, (2,), float32)
+env = gym.make("Pendulum-v1")
+print(env.action_space)  # Box(-2.0, 2.0, (1,), float32)
 wrapped_env = DiscreteActions(
     env,
     # use the dtype of the original action space, so that the actions are contained in it
-    list(np.array([[1, 0], [-1, 0], [0, 1], [0, -1]], dtype=np.float32)),
+    [np.array([torque], dtype=np.float32) for torque in (-2, 0, 2)],
 )
-print(wrapped_env.action_space)  # Discrete(4)
+print(wrapped_env.action_space)  # Discrete(3)
 
 
 # %%
@@ -100,9 +101,10 @@ print(wrapped_env.action_space)  # Discrete(4)
 # As for the previous wrappers, you need to specify that transformation by implementing the
 # :meth:`gymnasium.RewardWrapper.reward` method.
 #
-# Let us look at an example: Sometimes (especially when we do not have control over the reward
-# because it is intrinsic), we want to clip the reward to a range to gain some numerical stability.
-# To do that, we could, for instance, implement the following wrapper:
+# Let us look at an example: Sometimes (especially when the scale of the reward varies a lot), we want to clip
+# the reward to a range to gain some numerical stability. To do that, we could, for instance, implement the following
+# wrapper (Gymnasium already includes this one, as :class:`gymnasium.wrappers.ClipReward`). The rewards of *Pendulum*
+# are between about -16.3 and 0, which we clip to between -1 and 0:
 
 from typing import SupportsFloat
 
@@ -118,6 +120,12 @@ class ClipReward(RewardWrapper, RecordConstructorArgs):
 
     def reward(self, r: SupportsFloat) -> SupportsFloat:
         return np.clip(r, self.min_reward, self.max_reward)
+
+
+env = ClipReward(gym.make("Pendulum-v1"), min_reward=-1, max_reward=0)
+env.reset(seed=42)
+_, reward, _, _, _ = env.step(env.action_space.sample())
+print(reward)
 
 
 # %%

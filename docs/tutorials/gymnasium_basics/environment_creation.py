@@ -156,7 +156,7 @@ class GridWorldEnv(gym.Env):
         self.window_size = 512  # The size of the PyGame window
 
         # Observations are dictionaries with the agent's and the target's location.
-        # Each location is encoded as an element of {0, ..., `size`}^2, i.e. MultiDiscrete([size, size]).
+        # Each location is a [row, col] array of integers between 0 and `size - 1`.
         self.observation_space = spaces.Dict(
             {
                 "agent": spaces.Box(0, size - 1, shape=(2,), dtype=int),
@@ -590,9 +590,9 @@ class GridWorldEnv(gym.Env):
 # changing the environment implementation or adding any boilerplate code.
 # Check out the :doc:`wrapper documentation </api/wrappers>` for details on
 # how to use wrappers and instructions for implementing your own. In our
-# example, observations cannot be used directly in learning code because
-# they are dictionaries. However, we don’t actually need to touch our
-# environment implementation to fix this! We can simply add a wrapper on
+# example, observations are dictionaries, which many learning libraries
+# and neural networks can’t use directly. However, we don’t actually need to
+# touch our environment implementation to fix this! We can simply add a wrapper on
 # top of environment instances to flatten observations into a single
 # array:
 #

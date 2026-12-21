@@ -58,29 +58,63 @@ as the agent in this case has no idea about this time-limit.
 # In code written for OpenAI Gym < v0.26, the ``done`` signal is frequently used to determine whether to bootstrap or
 # not. However, this is incorrect since it does not differentiate between termination and truncation.
 #
-# A simple example of value functions is shown below. This is an illustrative example and not part of any specific algorithm.
-#
-# .. code:: python
-#
-#   # INCORRECT
-#   vf_target = rew + gamma * (1 - done) * vf_next_state
-#
-# This is incorrect in the case of episode ending due to a truncation, where bootstrapping needs to happen but it doesn't.
+# A simple example with value functions is shown below. This is an illustrative example and not part of any specific
+# algorithm. In *CartPole*, the reward is 1 for every step that the pole is balanced, so with ``gamma = 0.9`` the value of
+# a state from which the pole could be balanced forever is ``1 / (1 - 0.9) = 10``. We use this as a stand-in for a learned
+# value function, and compare an episode that ends because the pole falls with one that is cut short by a time limit of
+# 5 steps:
+
+import numpy as np
+
+import gymnasium as gym
+from gymnasium.vector import AutoresetMode
+
+gamma = 0.9
+
+
+def value_function(obs):
+    """A stand-in for a learned value function, which estimates 10 for every observation."""
+    return np.full(obs.shape[:-1], 10.0)
+
+
+def last_step(env):
+    """Always pushes the cart to the right, returning the last step of the episode."""
+    env.reset(seed=42)
+    while True:
+        obs, reward, terminated, truncated, info = env.step(1)
+        if terminated or truncated:
+            return obs, reward, terminated, truncated
+
+
+fallen = last_step(gym.make("CartPole-v1"))
+time_limit = last_step(gym.make("CartPole-v1", max_episode_steps=5))
+
+for obs, reward, terminated, truncated in (fallen, time_limit):
+    done = terminated or truncated
+    # INCORRECT
+    vf_target = reward + gamma * (1 - done) * value_function(obs)
+    print(f"{terminated=}, {truncated=}, {vf_target=:.1f}")
+
+# %%
+# The target is 1 in both cases. This is correct when the pole has fallen, as there are no more rewards to collect, but
+# incorrect for the episode ending due to a truncation, where bootstrapping needs to happen but it doesn't.
 
 # %%
 # Solution
 # ----------
 #
 # Gymnasium's ``env.step`` API (and OpenAI Gym's from v0.26) returns both termination and truncation information explicitly.
-# In previous versions of OpenAI Gym, truncation information was supplied through the info key ``TimeLimit.truncated``.
-# The correct way to handle terminations and truncations now is,
-#
-# .. code:: python
-#
-#   # terminated = done and not info.get("TimeLimit.truncated", False)
-#   # This was needed in previous versions.
-#
-#   vf_target = rew + gamma * (1 - terminated) * vf_next_state
+# In previous versions of OpenAI Gym, truncation information was supplied through the info key ``TimeLimit.truncated``
+# (for these versions, use ``terminated = done and not info.get("TimeLimit.truncated", False)``).
+# The correct way to handle terminations and truncations now is to use only ``terminated``:
+
+for obs, reward, terminated, truncated in (fallen, time_limit):
+    vf_target = reward + gamma * (1 - terminated) * value_function(obs)
+    print(f"{terminated=}, {truncated=}, {vf_target=:.1f}")
+
+# %%
+# The target is still 1 when the pole has fallen, but it is now 10 when the episode was truncated, matching the value of
+# balancing the pole forever.
 
 # %%
 # Vector environments
@@ -91,22 +125,38 @@ as the agent in this case has no idea about this time-limit.
 # (``gymnasium.vector.AutoresetMode``, readable from ``envs.metadata["autoreset_mode"]``, see :doc:`/api/vector/autoreset`):
 #
 # - ``NEXT_STEP`` (the default): the step on which the episode ends returns the final observation as usual, so
-#   ``vf_next_state`` can be computed from ``next_obs``. The *following* call to ``step`` resets that
+#   the next state's value can be computed from ``next_obs``. The *following* call to ``step`` resets that
 #   sub-environment and ignores its action; this autoreset step is not a real transition and should be masked out
 #   of the update (see :doc:`/tutorials/training_agents/vector_a2c`).
 # - ``SAME_STEP``: the sub-environment is reset within the same step, so ``next_obs`` is already the first
 #   observation of the next episode. The final observation is in ``info["final_obs"]``, for the sub-environments
 #   where ``info["_final_obs"]`` is ``True``.
 # - ``DISABLED``: no sub-environment is reset automatically. The step on which the episode ends returns the final
-#   observation, so ``vf_next_state`` can be computed from ``next_obs``, then you must reset the finished sub-environments
+#   observation, so the next state's value can be computed from ``next_obs``, then you must reset the finished sub-environments
 #   with ``envs.reset(options={"reset_mask": np.logical_or(terminated, truncated)})`` before the next ``step``.
 #
-# .. code:: python
-#
-#   # SAME_STEP autoreset mode
-#   next_obs, rew, terminated, truncated, info = envs.step(actions)
-#   bootstrap_obs = next_obs.copy()
-#   if "final_obs" in info:
-#       for i in np.where(info["_final_obs"])[0]:
-#           bootstrap_obs[i] = info["final_obs"][i]
-#   vf_target = rew + gamma * (1 - terminated) * vf(bootstrap_obs)
+# For example, to compute the targets with the ``SAME_STEP`` autoreset mode:
+
+envs = gym.make_vec(
+    "CartPole-v1",
+    num_envs=2,
+    vectorization_mode="sync",
+    vector_kwargs={"autoreset_mode": AutoresetMode.SAME_STEP},
+    max_episode_steps=5,
+)
+obs, info = envs.reset(seed=42)
+for _ in range(5):
+    actions = np.array([0, 1])  # replace with your policy
+    next_obs, reward, terminated, truncated, info = envs.step(actions)
+
+    # `next_obs` is the first observation of the next episode for sub-environments that ended, use the final observation
+    bootstrap_obs = next_obs.copy()
+    if "final_obs" in info:
+        for i in np.where(info["_final_obs"])[0]:
+            bootstrap_obs[i] = info["final_obs"][i]
+
+    vf_target = reward + gamma * (1 - terminated) * value_function(bootstrap_obs)
+    obs = next_obs
+
+print(f"{terminated=}, {truncated=}, {vf_target=}")
+envs.close()

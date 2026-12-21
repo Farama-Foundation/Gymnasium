@@ -18,6 +18,7 @@ Steps:
    2. Tweak the environment termination parameters.
    3. Tweak the environment reward parameters.
    4. Tweak the environment observation parameters.
+   5. Set the starting pose.
 
 3. Train an agent to move your robot.
 
@@ -34,8 +35,6 @@ Familiarity with the **MJCF** file model format and the ``MuJoCo`` simulator is 
 # .. code:: console
 #
 #    pip install "gymnasium[mujoco]>=1.0.0"
-
-import numpy as np
 
 import gymnasium as gym
 
@@ -63,37 +62,20 @@ import gymnasium as gym
 # Step 1 - Load the model
 # -----------------------
 # To load the model, all we have to do is use the ``xml_file`` argument with the ``Ant-v5`` framework:
-#
-# .. code:: python
-#
-#    env = gym.make("Ant-v5", xml_file="./mujoco_menagerie/unitree_go1/scene.xml")
-#
-# Although this is enough to load the model, we will need to tweak some environment parameters
-# to get the desired behavior for our environment, so we will also explicitly set the simulation,
-# termination, reward and observation arguments, which we will tweak in the next step.
 
-env = gym.make(
-    "Ant-v5",
-    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
-    forward_reward_weight=0,
-    ctrl_cost_weight=0,
-    contact_cost_weight=0,
-    healthy_reward=0,
-    main_body=1,
-    healthy_z_range=(0, np.inf),
-    include_cfrc_ext_in_observation=True,
-    exclude_current_positions_from_observation=True,
-    reset_noise_scale=0,
-    frame_skip=1,
-    max_episode_steps=1000,
-)
+env = gym.make("Ant-v5", xml_file="./mujoco_menagerie/unitree_go1/scene.xml")
+
+# %%
+# Although this is enough to load the model, the other parameters still have the values chosen for ``Ant``,
+# so we need to tweak them to get the desired behavior for our robot.
 
 # %%
 # Step 2 - Tweaking the Environment Parameters
 # --------------------------------------------
 # Tweaking the environment parameters is essential to get the desired behavior for learning.
 # In the following subsections, the reader is encouraged to consult the documentation of
-# the arguments for more detailed information.
+# the arguments for more detailed information. We collect the arguments in a dictionary, ``settings``,
+# and make the environment with all of them at the end.
 
 # %%
 # Step 2.1 - Tweaking the Environment Simulation Parameters
@@ -110,27 +92,19 @@ env = gym.make(
 # To avoid overfitting the policy, ``reset_noise_scale`` should be set to a value appropriate
 # to the size of the robot. We want the value to be as large as possible without the initial
 # distribution of states being invalid (``Terminal`` regardless of control actions);
-# for ``Go1`` we choose a value of ``0.1``.
+# for ``Go1`` we choose a value of ``0.05``, as with the default of ``0.1`` some episodes would start with the
+# robot below the minimum height that we set in the next step.
 #
 # And ``max_episode_steps`` determines the number of steps per episode before ``truncation``.
 # Here we set it to 1000 to be consistent with the base ``Gymnasium/MuJoCo`` environments,
 # but if you need something higher you can set it so.
 
-env = gym.make(
-    "Ant-v5",
-    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
-    forward_reward_weight=0,
-    ctrl_cost_weight=0,
-    contact_cost_weight=0,
-    healthy_reward=0,
-    main_body=1,
-    healthy_z_range=(0, np.inf),
-    include_cfrc_ext_in_observation=True,
-    exclude_current_positions_from_observation=True,
-    reset_noise_scale=0.1,  # set to avoid policy overfitting
-    frame_skip=25,  # set dt=0.05
-    max_episode_steps=1000,  # kept at 1000
-)
+settings = {
+    "xml_file": "./mujoco_menagerie/unitree_go1/scene.xml",
+    "frame_skip": 25,  # set dt=0.05
+    "reset_noise_scale": 0.05,  # set to avoid policy overfitting
+    "max_episode_steps": 1000,  # kept the same as the 'Ant' environment
+}
 
 # %%
 # Step 2.2 - Tweaking the Environment Termination Parameters
@@ -149,24 +123,8 @@ env = gym.make(
 # We could also set ``terminate_when_unhealthy=False`` to disable termination altogether,
 # which is not desirable in the case of ``Go1``.
 
-env = gym.make(
-    "Ant-v5",
-    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
-    forward_reward_weight=0,
-    ctrl_cost_weight=0,
-    contact_cost_weight=0,
-    healthy_reward=0,
-    main_body=1,
-    healthy_z_range=(
-        0.195,
-        0.75,
-    ),  # set to avoid sampling steps where the robot has fallen or jumped too high
-    include_cfrc_ext_in_observation=True,
-    exclude_current_positions_from_observation=True,
-    reset_noise_scale=0.1,
-    frame_skip=25,
-    max_episode_steps=1000,
-)
+# set to avoid sampling steps where the robot has fallen or jumped too high
+settings["healthy_z_range"] = (0.195, 0.75)
 
 # %%
 # If you need a different termination condition, you can write your own wrapper that overrides
@@ -181,31 +139,24 @@ env = gym.make(
 # For the arguments ``forward_reward_weight``, ``ctrl_cost_weight``, ``contact_cost_weight`` and ``healthy_reward``
 # we have to pick values that make sense for our robot. You can use the default ``MuJoCo/Ant``
 # parameters for reference and tweak them if a change is needed for your environment.
-# In the case of ``Go1`` we only change the ``ctrl_cost_weight``. The control cost is the weighted sum of the squared
-# actions, and the actions of ``Go1`` are target joint angles (in radians) for its position actuators, rather than
-# torques as in ``Ant``. The cost therefore penalises the pose that the robot is asked to hold: with a weight of ``0.05``
-# holding the "home" pose of the model costs about ``0.81`` per step, while with the default weight of ``0.5`` it would
-# cost about ``8.1``, far outweighing the ``healthy_reward`` of ``1``.
+# In the case of ``Go1`` we only change the ``ctrl_cost_weight``, setting it to ``0``. The control cost is the
+# weighted sum of the squared actions, and the actions of ``Go1`` are target joint angles (in radians) for its
+# position actuators, rather than torques as in ``Ant``. The cost would therefore penalise the robot for standing:
+# with the default weight of ``0.5``, holding the "home" pose of the model costs about ``8.1`` per step, far
+# outweighing the ``healthy_reward`` of ``1``. To encourage smooth or efficient movement, you could instead write a
+# wrapper that penalises the distance of the action from the "home" pose, or from the previous action.
 #
 # For the argument ``main_body`` we have to choose which body part is the main body
 # (usually called something like "torso" or "trunk" in the model file) for the calculation
 # of the ``forward_reward``; in the case of ``Go1`` it is the ``"trunk"``
 # (in most cases including this one, it can be left at the default value).
 
-env = gym.make(
-    "Ant-v5",
-    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
+settings.update(
     forward_reward_weight=1,  # kept the same as the 'Ant' environment
-    ctrl_cost_weight=0.05,  # lowered because the actions of `Go1` are target joint angles
+    ctrl_cost_weight=0,  # disabled because the actions of `Go1` are target joint angles
     contact_cost_weight=5e-4,  # kept the same as the 'Ant' environment
     healthy_reward=1,  # kept the same as the 'Ant' environment
     main_body=1,  # represents the "trunk" of the `Go1` robot
-    healthy_z_range=(0.195, 0.75),
-    include_cfrc_ext_in_observation=True,
-    exclude_current_positions_from_observation=True,
-    reset_noise_scale=0.1,
-    frame_skip=25,
-    max_episode_steps=1000,
 )
 
 # %%
@@ -220,25 +171,29 @@ env = gym.make(
 #
 # Here for ``Go1`` we have no particular reason to change them.
 
-env = gym.make(
-    "Ant-v5",
-    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
-    forward_reward_weight=1,
-    ctrl_cost_weight=0.05,
-    contact_cost_weight=5e-4,
-    healthy_reward=1,
-    main_body=1,
-    healthy_z_range=(0.195, 0.75),
+settings.update(
     include_cfrc_ext_in_observation=True,  # kept the same as the 'Ant' environment
     exclude_current_positions_from_observation=True,  # kept the same as the 'Ant' environment
-    reset_noise_scale=0.1,
-    frame_skip=25,
-    max_episode_steps=1000,
 )
 
 # %%
 # If you need additional observation elements (such as additional sensors),
 # you can write your own :class:`gymnasium.ObservationWrapper` (see :doc:`implementing_custom_wrappers`).
+
+# %%
+# Step 2.5 - Setting the Starting Pose
+# ------------------------------------
+# By default, each episode starts from the reference pose of the model (plus the reset noise). For ``Go1`` this is
+# with straight legs, which its actuators can't hold. The model file also defines a "home" keyframe, in which the robot
+# stands with its legs bent. There is no argument to select a keyframe, so after making the environment
+# we replace the initial joint positions, ``init_qpos``, that ``reset`` uses:
+
+env = gym.make("Ant-v5", **settings)
+env.unwrapped.init_qpos[:] = env.unwrapped.model.key("home").qpos
+
+# %%
+# If your model doesn't have a keyframe, you can set ``init_qpos`` to the joint positions of a stable pose yourself.
+# To set it for every environment that you make, e.g., for a vector environment, make the environment in a function.
 
 # %%
 # Step 3 - Train your Agent
@@ -252,7 +207,8 @@ env = gym.make(
 #    :width: 400
 #    :alt: The Go1 robot in the environment
 #
-# Before training, we check that the environment runs by taking random actions for a few steps.
+# Before training, we check that the environment runs by taking random actions for a few steps
+# (with random actions, the robot falls and the episode terminates after only a few steps).
 # Replace ``env.action_space.sample()`` with the actions of your agent.
 
 obs, info = env.reset(seed=42)
