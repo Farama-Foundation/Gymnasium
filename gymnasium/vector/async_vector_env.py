@@ -449,6 +449,8 @@ class AsyncVectorEnv(
             *[pipe.recv() for pipe in self.parent_pipes], strict=True
         )
         self._raise_if_errors(successes)
+        # All results are received, so the call is complete even if batching the infos raises an error
+        self._state = AsyncState.DEFAULT
 
         infos = {}
         results, info_data = zip(*results, strict=True)
@@ -460,7 +462,6 @@ class AsyncVectorEnv(
                 self.single_observation_space, results, self.observations
             )
 
-        self._state = AsyncState.DEFAULT
         return (deepcopy(self.observations) if self.copy else self.observations), infos
 
     def step(
@@ -543,20 +544,19 @@ class AsyncVectorEnv(
                 f"The call to `step_wait` has timed out after {timeout} second(s)."
             )
 
-        observations, rewards, terminations, truncations, infos = [], [], [], [], {}
-        successes = []
-        for env_idx, pipe in enumerate(self.parent_pipes):
-            env_step_return, success = pipe.recv()
-
-            successes.append(success)
-            if success:
-                observations.append(env_step_return[0])
-                rewards.append(env_step_return[1])
-                terminations.append(env_step_return[2])
-                truncations.append(env_step_return[3])
-                infos = self._add_info(infos, env_step_return[4], env_idx)
-
+        results, successes = zip(
+            *[pipe.recv() for pipe in self.parent_pipes], strict=True
+        )
         self._raise_if_errors(successes)
+        # All results are received, so the call is complete even if batching the infos raises an error
+        self._state = AsyncState.DEFAULT
+
+        infos = {}
+        observations, rewards, terminations, truncations, info_data = zip(
+            *results, strict=True
+        )
+        for i, info in enumerate(info_data):
+            infos = self._add_info(infos, info, i)
 
         if not self.shared_memory:
             self.observations = concatenate(  # ty:ignore[invalid-assignment]
@@ -565,7 +565,6 @@ class AsyncVectorEnv(
                 self.observations,
             )
 
-        self._state = AsyncState.DEFAULT
         return (
             deepcopy(self.observations) if self.copy else self.observations,
             np.array(rewards, dtype=np.float64),
