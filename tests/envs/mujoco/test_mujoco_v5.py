@@ -751,6 +751,59 @@ def test_reacher_fingertip_matches_joint_fk(version: str):
     env.close()
 
 
+def test_post_step_derived_quantities_match_qpos_qvel():
+    """Post-step derived kinematics and velocities must match returned (qpos, qvel).
+
+    `mj_step` computes derived quantities before its final integration substep,
+    leaving fields such as `site_xpos`, `xpos`, `xipos`, `cinert`, `cvel`,
+    `ten_length`, and `ten_velocity` stale after `step()` (#1940).
+    """
+    # InvertedDoublePendulum-v5: stale site_xpos flips terminated and reward by ~10.0.
+    env = gym.make("InvertedDoublePendulum-v5")
+    env.reset(seed=0)
+    act = np.array([0.9045395255088806], dtype=np.float32)
+    terminated = False
+    for _ in range(3):
+        _, _, terminated, _, _ = env.step(act)
+    u = env.unwrapped
+    site_z_after_step = float(u.data.site_xpos[0][2])
+    mujoco.mj_kinematics(u.model, u.data)
+    site_z_fresh = float(u.data.site_xpos[0][2])
+    assert site_z_after_step == site_z_fresh
+    assert terminated == bool(site_z_fresh <= 1)
+    env.close()
+
+    # Check all affected MuJoCo-v5 derived fields match fresh kinematics/velocities.
+    checks = {
+        "Ant-v5": ("xpos",),
+        "Humanoid-v5": ("xipos", "cinert", "cvel", "ten_length", "ten_velocity"),
+        "HumanoidStandup-v5": ("cinert", "cvel", "ten_length", "ten_velocity"),
+        "InvertedDoublePendulum-v5": ("site_xpos",),
+        "Pusher-v5": ("xpos",),
+        "Reacher-v5": ("xpos",),
+    }
+    for env_id, fields in checks.items():
+        env = gym.make(env_id)
+        env.reset(seed=0)
+        env.action_space.seed(0)
+        env.step(env.action_space.sample())
+        u = env.unwrapped
+        after_step = {f: getattr(u.data, f).copy() for f in fields}
+        qacc_warmstart = u.data.qacc_warmstart.copy()
+        mujoco.mj_fwdPosition(u.model, u.data)
+        mujoco.mj_fwdVelocity(u.model, u.data)
+        u.data.qacc_warmstart[:] = qacc_warmstart
+        for f in fields:
+            np.testing.assert_allclose(
+                after_step[f],
+                getattr(u.data, f),
+                rtol=0,
+                atol=1e-12,
+                err_msg=f"{env_id}: stale {f} after step()",
+            )
+        env.close()
+
+
 @pytest.mark.parametrize("version", ["v5", "v4"])
 def test_half_cheetah_mass(version: str, capfd):
     """Check that HalfCheetah's mass matches the deprecated `settotalmass="14"` without MuJoCo's deprecation warning."""
