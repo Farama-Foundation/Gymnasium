@@ -23,8 +23,8 @@ Before following this tutorial, make sure to check out the docs of the :mod:`gym
 # Observation wrappers are useful if you want to apply some function to the observations that are returned
 # by an environment. If you implement an observation wrapper, you only need to define this transformation
 # by implementing the :meth:`gymnasium.ObservationWrapper.observation` method. Moreover, you should remember to
-# update the observation space, if the transformation changes the shape of observations (e.g. by transforming
-# dictionaries into numpy arrays, as in the following example).
+# update the observation space, if the transformation changes the shape, bounds or dtype of observations (e.g. by
+# transforming dictionaries into numpy arrays, as in the following example).
 #
 # Imagine you have a 2D navigation task where the environment returns dictionaries as observations with
 # keys ``"agent"`` and ``"target"`` (like the ``GridWorldEnv`` from :doc:`environment_creation`). A common thing to do
@@ -48,13 +48,16 @@ class RelativePosition(ObservationWrapper, RecordConstructorArgs):
     def __init__(self, env):
         RecordConstructorArgs.__init__(self)
         super().__init__(env)
+        agent, target = env.observation_space["agent"], env.observation_space["target"]
+        # the smallest and largest possible differences between the two positions
         self.observation_space = Box(
-            shape=(2,), low=-np.inf, high=np.inf, dtype=np.float32
+            low=target.low - agent.high,
+            high=target.high - agent.low,
+            dtype=target.dtype,
         )
 
     def observation(self, obs):
-        # cast to the dtype of the new observation space (the positions are integers)
-        return (obs["target"] - obs["agent"]).astype(np.float32)
+        return obs["target"] - obs["agent"]
 
 
 # %%
