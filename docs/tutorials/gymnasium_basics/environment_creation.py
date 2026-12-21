@@ -432,9 +432,12 @@ class GridWorldEnv(gym.Env):
 # The environment ID consists of three components, two of which are
 # optional: an optional namespace (here: ``gymnasium_env``), a mandatory
 # name (here: ``GridWorld``) and an optional but recommended version
-# (here: v0). It might have also been registered as ``GridWorld-v0`` (the
-# recommended approach), ``GridWorld`` or ``gymnasium_env/GridWorld``, and
-# the appropriate ID should then be used during environment creation.
+# (here: v0). It might have also been registered as ``GridWorld-v0``,
+# ``GridWorld`` or ``gymnasium_env/GridWorld``, and the appropriate ID
+# should then be used during environment creation. We recommend the full
+# format, as the namespace avoids clashes with other packages'
+# environments and the version lets you change the environment later
+# without breaking reproducibility.
 #
 # The keyword argument ``max_episode_steps=300`` will ensure that
 # GridWorld environments that are instantiated via ``gymnasium.make`` will
@@ -513,7 +516,6 @@ class GridWorldEnv(gym.Env):
 #    dependencies = [
 #      "gymnasium",
 #      "pygame-ce>=2.1.3",
-#      "pre-commit",
 #    ]
 #
 # Creating Environment Instances
@@ -547,6 +549,37 @@ class GridWorldEnv(gym.Env):
 # the environment’s constructor yourself. Some may find this approach more
 # pythonic and environments that are instantiated like this are also
 # perfectly fine (but remember to add wrappers as well!).
+#
+# Testing Your Environment
+# ------------------------
+#
+# Before training an agent, use
+# :func:`gymnasium.utils.env_checker.check_env` to check that your
+# environment follows the Gymnasium API, for example that observations are
+# in the observation space and that ``reset`` is deterministic for a given
+# seed. The checker should be given the environment without any wrappers,
+# so we pass ``env.unwrapped``:
+#
+# .. code:: python
+#
+#    # tests/test_grid_world.py
+#
+#    import gymnasium
+#    import gymnasium_env
+#    from gymnasium.utils.env_checker import check_env
+#
+#
+#    def test_check_env():
+#        env = gymnasium.make('gymnasium_env/GridWorld-v0')
+#        # The render check creates the environment in every render mode, including "human",
+#        # remove `skip_render_check=True` to run it on a machine with a display
+#        check_env(env.unwrapped, skip_render_check=True)
+#
+# ``check_env`` raises an error if the environment breaks the API, and
+# warns about things that are likely to be mistakes. It doesn't test the
+# logic of your environment, so add your own tests for it, e.g., that
+# reaching the target gives a reward of 1 and terminates the episode. Then
+# run the tests with ``pytest``, ideally in your continuous integration.
 #
 # Using Wrappers
 # --------------

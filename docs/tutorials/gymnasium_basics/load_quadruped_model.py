@@ -82,7 +82,7 @@ env = gym.make(
     main_body=1,
     healthy_z_range=(0, np.inf),
     include_cfrc_ext_in_observation=True,
-    exclude_current_positions_from_observation=False,
+    exclude_current_positions_from_observation=True,
     reset_noise_scale=0,
     frame_skip=1,
     max_episode_steps=1000,
@@ -126,7 +126,7 @@ env = gym.make(
     main_body=1,
     healthy_z_range=(0, np.inf),
     include_cfrc_ext_in_observation=True,
-    exclude_current_positions_from_observation=False,
+    exclude_current_positions_from_observation=True,
     reset_noise_scale=0.1,  # set to avoid policy overfitting
     frame_skip=25,  # set dt=0.05
     max_episode_steps=1000,  # kept at 1000
@@ -143,7 +143,7 @@ env = gym.make(
 # for ``Go1`` we choose ``(0.195, 0.75)``.
 #
 # .. note::
-#    ``healthy_z_range`` checks the absolute value of the height of the robot,
+#    ``healthy_z_range`` checks the z-coordinate of the robot in the world frame, not its height above the terrain,
 #    so if your scene contains different levels of elevation it should be set to ``(-np.inf, np.inf)``.
 #
 # We could also set ``terminate_when_unhealthy=False`` to disable termination altogether,
@@ -162,7 +162,7 @@ env = gym.make(
         0.75,
     ),  # set to avoid sampling steps where the robot has fallen or jumped too high
     include_cfrc_ext_in_observation=True,
-    exclude_current_positions_from_observation=False,
+    exclude_current_positions_from_observation=True,
     reset_noise_scale=0.1,
     frame_skip=25,
     max_episode_steps=1000,
@@ -181,7 +181,11 @@ env = gym.make(
 # For the arguments ``forward_reward_weight``, ``ctrl_cost_weight``, ``contact_cost_weight`` and ``healthy_reward``
 # we have to pick values that make sense for our robot. You can use the default ``MuJoCo/Ant``
 # parameters for reference and tweak them if a change is needed for your environment.
-# In the case of ``Go1`` we only change the ``ctrl_cost_weight`` since it has a higher actuator force range.
+# In the case of ``Go1`` we only change the ``ctrl_cost_weight``. The control cost is the weighted sum of the squared
+# actions, and the actions of ``Go1`` are target joint angles (in radians) for its position actuators, rather than
+# torques as in ``Ant``. The cost therefore penalises the pose that the robot is asked to hold: with a weight of ``0.05``
+# holding the "home" pose of the model costs about ``0.81`` per step, while with the default weight of ``0.5`` it would
+# cost about ``8.1``, far outweighing the ``healthy_reward`` of ``1``.
 #
 # For the argument ``main_body`` we have to choose which body part is the main body
 # (usually called something like "torso" or "trunk" in the model file) for the calculation
@@ -192,13 +196,13 @@ env = gym.make(
     "Ant-v5",
     xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
     forward_reward_weight=1,  # kept the same as the 'Ant' environment
-    ctrl_cost_weight=0.05,  # changed because of the stronger motors of `Go1`
+    ctrl_cost_weight=0.05,  # lowered because the actions of `Go1` are target joint angles
     contact_cost_weight=5e-4,  # kept the same as the 'Ant' environment
     healthy_reward=1,  # kept the same as the 'Ant' environment
     main_body=1,  # represents the "trunk" of the `Go1` robot
     healthy_z_range=(0.195, 0.75),
     include_cfrc_ext_in_observation=True,
-    exclude_current_positions_from_observation=False,
+    exclude_current_positions_from_observation=True,
     reset_noise_scale=0.1,
     frame_skip=25,
     max_episode_steps=1000,
@@ -226,7 +230,7 @@ env = gym.make(
     main_body=1,
     healthy_z_range=(0.195, 0.75),
     include_cfrc_ext_in_observation=True,  # kept the same as the 'Ant' environment
-    exclude_current_positions_from_observation=False,  # kept the same as the 'Ant' environment
+    exclude_current_positions_from_observation=True,  # kept the same as the 'Ant' environment
     reset_noise_scale=0.1,
     frame_skip=25,
     max_episode_steps=1000,
