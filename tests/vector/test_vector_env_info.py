@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Any, SupportsFloat
 
 import numpy as np
@@ -12,6 +13,7 @@ from gymnasium.core import ActType, ObsType
 from gymnasium.spaces import Box, Discrete
 from gymnasium.utils.env_checker import data_equivalence
 from gymnasium.vector import AsyncVectorEnv, SyncVectorEnv, VectorEnv
+from gymnasium.vector.async_vector_env import AsyncState
 
 
 def test_vector_add_info():
@@ -118,6 +120,63 @@ def test_vector_add_info():
     assert data_equivalence(vector_infos, expected_vector_infos)
 
 
+@pytest.mark.parametrize(
+    "values",
+    [
+        # dtype mismatches that would otherwise be silently cast
+        (0, 0.5),
+        (False, 0.5),
+        (np.int32(0), np.float32(0.5)),
+        (np.float32(0.5), 0.5),
+        (np.array([0, 1]), np.array([0.5, 1.5])),
+        (np.array([False, True]), np.array([0.5, 1.5])),
+        # shape mismatches that would otherwise be silently broadcast or raise an unclear error
+        (np.zeros(3), 1.0),
+        (np.zeros(3), np.ones(1)),
+        (np.zeros(3), np.zeros(2)),
+        (np.zeros((2, 3)), np.zeros((3, 2))),
+        # numeric value then an unknown object
+        (0.5, None),
+    ],
+)
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("nested", [False, True])
+def test_vector_add_info_mismatched_dtype_or_shape(values, reverse, nested):
+    """Sub-environment infos with a different dtype or shape for the same key raise an error in either order."""
+    if reverse:
+        values = values[::-1]
+    if values[0] is None:
+        pytest.skip("Unknown objects are batched into an object array without checks")
+
+    env = VectorEnv()
+    env.num_envs = len(values)
+
+    vector_infos = env._add_info(
+        {}, {"episode": {"metric": values[0]}} if nested else {"metric": values[0]}, 0
+    )
+    with pytest.raises(ValueError, match="'metric'"):
+        env._add_info(
+            vector_infos,
+            {"episode": {"metric": values[1]}} if nested else {"metric": values[1]},
+            1,
+        )
+
+
+def test_vector_add_info_object_array_accepts_any_value():
+    """An info key whose first value is an unknown object is batched into an object array of any values."""
+    env = VectorEnv()
+    env.num_envs = 3
+
+    vector_infos = {}
+    for i, value in enumerate([None, 0.5, np.zeros(2)]):
+        vector_infos = env._add_info(vector_infos, {"metric": value}, i)
+
+    assert vector_infos["metric"].dtype == object
+    assert vector_infos["metric"][0] is None
+    assert vector_infos["metric"][1] == 0.5
+    assert np.array_equal(vector_infos["metric"][2], np.zeros(2))
+
+
 class ReturnInfoEnv(gym.Env):
     def __init__(self, infos):
         self.observation_space = Box(0, 1)
@@ -163,3 +222,53 @@ def test_vector_return_info(vectorizer):
     assert data_equivalence(reset_info, reset_expected_infos)
     _, _, _, _, step_info = vec_env.step(vec_env.action_space.sample())
     assert data_equivalence(step_info, step_expected_infos)
+
+
+class MetricInfoEnv(gym.Env):
+    """Environment that returns ``metric`` in the info of ``info_method`` and ``0`` otherwise."""
+
+    observation_space = Box(0, 1)
+    action_space = Discrete(2)
+
+    def __init__(self, metric: float, info_method: str):
+        self.metric = metric
+        self.info_method = info_method
+
+    def reset(self, *, seed=None, options=None):
+        """Resets the environment."""
+        super().reset(seed=seed)
+        metric = self.metric if self.info_method == "reset" else 0
+        return np.zeros(1, dtype=np.float32), {"metric": metric}
+
+    def step(self, action):
+        """Steps through the environment."""
+        metric = self.metric if self.info_method == "step" else 0
+        return np.zeros(1, dtype=np.float32), 0.0, False, False, {"metric": metric}
+
+
+@pytest.mark.parametrize("info_method", ["reset", "step"])
+@pytest.mark.parametrize("shared_memory", [False, True])
+def test_async_vector_env_usable_after_mismatched_info(info_method, shared_memory):
+    """A mismatched info error leaves no pending call or unread worker results."""
+    # The mismatch is in the middle sub-environment so that results still follow it
+    metrics = (0, 0.5, 0)
+    envs = AsyncVectorEnv(
+        [partial(MetricInfoEnv, metric, info_method) for metric in metrics],
+        shared_memory=shared_memory,
+    )
+    try:
+        if info_method == "step":
+            envs.reset()
+
+        with pytest.raises(ValueError, match="'metric'"):
+            if info_method == "reset":
+                envs.reset()
+            else:
+                envs.step(np.zeros(3, dtype=np.int64))
+
+        assert envs._state == AsyncState.DEFAULT
+        envs.call_async("metric")
+        assert envs.call_wait(timeout=5) == metrics
+    finally:
+        # Terminate as a normal close would wait on any call left pending
+        envs.close(terminate=True)
