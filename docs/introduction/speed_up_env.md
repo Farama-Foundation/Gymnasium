@@ -40,7 +40,9 @@ envs.close()
 
 The observations, rewards and the ``terminated`` / ``truncated`` flags carry one entry per sub-environment, and every value in ``info`` is an array with one entry per sub-environment.
 
-The vector environment also resets sub-environments by itself. Whenever a sub-environment returns ``terminated`` or ``truncated``, the vector environment resets it before the next ``step`` call, so the reset logic of a single-environment training loop is usually removed when the loop is moved onto a vector environment. Because of this, a batch can mix continuing sub-environments with one or more that were just reset, and the ``terminated`` and ``truncated`` arrays are what the training algorithm should use to mask the data of each sub-environment. See the `vector environments API <https://farama.org/Vector-Autoreset-Mode>`_ for the details of the autoreset modes.
+With the default :ref:`next-step autoreset mode <autoreset-next-step>` used above, a sub-environment that terminates or truncates returns its final observation and reward. On the next ``step`` call, it ignores its action and resets, returning a reward of zero with both flags set to ``False``.
+
+When adding transitions to a replay buffer, keep the final transition. Use the previous step's ``terminated`` and ``truncated`` flags to skip only the sub-environments that are resetting on the current step.
 ```
 
 ### Synchronous or asynchronous

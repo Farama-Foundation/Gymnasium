@@ -1,0 +1,139 @@
+name: Report CI failures on main
+
+on:
+  workflow_run:
+    # Keep this list in sync with the names of CI workflows triggered by pushes.
+    workflows:
+      - "Test Gymnasium Tutorials"
+      - "Build artifact for PyPI"
+      - "Run PyTest"
+      - "Run pre-commit"
+      - "Build main branch documentation website"
+    branches: [main]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    concurrency: main-ci-issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reconcile the main CI issue
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTACTS: pseudo-rnd-thoughts Kallinteris-Andreas mwydmuch Trenza1ore
+          WATCHED: '["Test Gymnasium Tutorials","Build artifact for PyPI","Run PyTest","Run pre-commit","Build main branch documentation website"]'
+        run: |
+          import json
+          import os
+          import re
+          import urllib.request
+
+          # Read only GitHub metadata. Never check out or execute the triggering commit.
+          repo = os.environ["GITHUB_REPOSITORY"]
+          root = f"https://github.com/{repo}"
+          watched = set(json.loads(os.environ["WATCHED"]))
+          title = "CI failed on main"
+          marker = "<!-- main-ci-failure -->"
+          legacy = re.compile(r"<!-- main-ci-failure:[a-f0-9]{40} -->")
+          block = re.compile(r"<!-- main-ci-status:([0-9,]*) -->.*?<!-- /main-ci-status -->", re.S)
+
+          def api(path, method="GET", body=None):
+              headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                         "Content-Type": "application/json"}
+              data = json.dumps(body).encode() if body is not None else None
+              request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}",
+                                               method=method, headers=headers, data=data)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+
+          def pages(path, key=None):
+              page = 1
+              while True:
+                  result = api(f"{path}&per_page=100&page={page}")
+                  rows = result[key] if key else result
+                  yield from rows
+                  if len(rows) < 100:
+                      return
+                  page += 1
+
+          def head():
+              return api("git/ref/heads/main")["object"]["sha"]
+
+          # Reconcile the actual tip even if an older run finished late or queued events coalesced.
+          sha = head()
+          runs = {}
+          for run in pages(f"actions/runs?branch=main&event=push&head_sha={sha}", "workflow_runs"):
+              if run["name"] not in watched or run["head_sha"] != sha:
+                  continue
+              key = str(run["workflow_id"])
+              if key not in runs or run["id"] > runs[key]["id"]:
+                  runs[key] = run
+          if not runs:
+              raise SystemExit(0)
+
+          reports = []
+          for issue in pages("issues?state=open&creator=github-actions%5Bbot%5D"):
+              body = issue["body"] or ""
+              if ("pull_request" not in issue and issue["user"]["login"] == "github-actions[bot]"
+                      and (marker in body or legacy.search(body))):
+                  reports.append(issue)
+          reports.sort(key=lambda item: item["number"], reverse=True)
+          failed = {key for key, run in runs.items() if run["conclusion"] in ("failure", "timed_out")}
+          passed = {key for key, run in runs.items() if run["conclusion"] == "success"}
+          if not reports and not failed:
+              raise SystemExit(0)
+
+          # A filtered-out, skipped, cancelled or pending check cannot clear its previous failure.
+          outstanding = set(failed)
+          for issue in reports:
+              match = block.search(issue["body"])
+              if match:
+                  outstanding.update(filter(None, match[1].split(",")))
+          outstanding -= passed
+          green = not outstanding and passed and all(
+              run["status"] == "completed" and run["conclusion"] in ("success", "skipped")
+              for run in runs.values()
+          )
+          if head() != sha:
+              raise SystemExit(0)
+
+          if green:
+              for issue in reports:
+                  api(f"issues/{issue['number']}", "PATCH",
+                      {"state": "closed", "state_reason": "completed", "title": title})
+          else:
+              contacts = " ".join("@" + name for name in os.environ["CONTACTS"].split())
+              text = reports[0]["body"] if reports else contacts
+              text = block.sub("", text).strip()
+              if marker not in text:
+                  text += "\n\n" + marker
+              lines = [f"<!-- main-ci-status:{','.join(sorted(outstanding))} -->",
+                       f"[Checks on main at {sha[:12]}]({root}/commit/{sha}/checks)",
+                       "This issue closes automatically when CI passes.", ""]
+              for key in sorted(outstanding):
+                  if key in failed:
+                      run = runs[key]
+                      lines.append(f"- [{run['name']}]({root}/actions/runs/{run['id']}/attempts/{run['run_attempt']}) failed.")
+                  else:
+                      lines.append(f"- Waiting for a successful [workflow run]({root}/actions?query=branch%3Amain+event%3Apush).")
+              lines.append("<!-- /main-ci-status -->")
+              payload = {"title": title, "body": text + "\n\n" + "\n".join(lines)}
+              if not reports:
+                  api("issues", "POST", payload)
+              else:
+                  if any(reports[0][k] != v for k, v in payload.items()):
+                      api(f"issues/{reports[0]['number']}", "PATCH", payload)
+                  for duplicate in reports[1:]:
+                      api(f"issues/{duplicate['number']}", "PATCH",
+                          {"state": "closed", "state_reason": "not_planned"})

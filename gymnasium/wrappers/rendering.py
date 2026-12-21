@@ -21,6 +21,7 @@ import gymnasium as gym
 from gymnasium import error, logger
 from gymnasium.core import ActType, ObsType, RenderFrame
 from gymnasium.error import DependencyNotInstalled, InvalidProbability
+from gymnasium.utils import seeding
 
 __all__ = [
     "RenderCollection",
@@ -600,6 +601,8 @@ class AddWhiteNoise(
     If used with ``render_mode="rgb_array"`` and ``AddRenderObservation``, it will
     make observations noisy.
     The environment may also become partially-observable, turning the MDP into a POMDP.
+    The noise comes from the wrapper's own generator, which is reseeded when ``reset``
+    is given a seed, so rendering does not change the environment's random draws.
 
     Example - Every pixel will be replaced by white noise with probability 0.5:
         >>> env = gym.make("LunarLander-v3", render_mode="rgb_array")
@@ -636,6 +639,15 @@ class AddWhiteNoise(
 
         self.probability_of_noise_per_pixel = probability_of_noise_per_pixel
         self.is_noise_grayscale = is_noise_grayscale
+        self._noise_rng, _ = seeding.np_random()
+
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[ObsType, dict[str, Any]]:
+        """Reset the base environment and, if a seed is given, reseed the noise generator."""
+        if seed is not None:
+            self._noise_rng, _ = seeding.np_random(seed)
+        return super().reset(seed=seed, options=options)
 
     def render(self) -> np.ndarray:
         """Compute the render frames as specified by render_mode attribute during initialization of the environment, then add white noise."""
@@ -643,7 +655,7 @@ class AddWhiteNoise(
 
         if self.is_noise_grayscale:
             noise = (
-                self.np_random.integers(
+                self._noise_rng.integers(
                     (0, 0, 0),
                     255 * np.array([0.2989, 0.5870, 0.1140]),
                     size=render_out.shape,
@@ -653,7 +665,7 @@ class AddWhiteNoise(
                 .repeat(3, -1)
             )
         else:
-            noise = self.np_random.integers(
+            noise = self._noise_rng.integers(
                 0,
                 255,
                 size=render_out.shape,
@@ -661,7 +673,7 @@ class AddWhiteNoise(
             )
 
         mask = (
-            self.np_random.random(render_out.shape[0:2])
+            self._noise_rng.random(render_out.shape[0:2])
             < self.probability_of_noise_per_pixel
         )
 
@@ -678,6 +690,8 @@ class ObstructView(
     The number of patches depends on how many pixels we want to obstruct.
     Depending on the size of the patches, the environment may become
     partially-observable, turning the MDP into a POMDP.
+    The noise comes from the wrapper's own generator, which is reseeded when ``reset``
+    is given a seed, so rendering does not change the environment's random draws.
 
     Example - Obstruct 50% of the pixels with patches of size 50x50 pixels:
         >>> env = gym.make("LunarLander-v3", render_mode="rgb_array")
@@ -723,6 +737,15 @@ class ObstructView(
         self.obstruction_centers_ratio = obstructed_pixels_ratio / obstruction_width**2
         self.obstruction_width = obstruction_width
         self.is_noise_grayscale = is_noise_grayscale
+        self._noise_rng, _ = seeding.np_random()
+
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[ObsType, dict[str, Any]]:
+        """Reset the base environment and, if a seed is given, reseed the noise generator."""
+        if seed is not None:
+            self._noise_rng, _ = seeding.np_random(seed)
+        return super().reset(seed=seed, options=options)
 
     def render(self) -> RenderFrame:
         """Compute the render frames as specified by render_mode attribute during initialization of the environment, then add white noise patches."""
@@ -731,7 +754,7 @@ class ObstructView(
         render_shape = render_out.shape
         n_pixels = render_shape[0] * render_shape[1]
         n_obstructions = int(n_pixels * self.obstruction_centers_ratio)
-        centers = self.np_random.integers(0, n_pixels, n_obstructions)
+        centers = self._noise_rng.integers(0, n_pixels, n_obstructions)
         centers = np.unravel_index(centers, (render_shape[0], render_shape[1]))
         mask = np.zeros((render_shape[0], render_shape[1]), dtype=bool)
         low = self.obstruction_width // 2
@@ -744,7 +767,7 @@ class ObstructView(
 
         if self.is_noise_grayscale:
             noise = (
-                self.np_random.integers(
+                self._noise_rng.integers(
                     (0, 0, 0),
                     255 * np.array([0.2989, 0.5870, 0.1140]),
                     size=render_out.shape,
@@ -754,7 +777,7 @@ class ObstructView(
                 .repeat(3, -1)
             )
         else:
-            noise = self.np_random.integers(
+            noise = self._noise_rng.integers(
                 0,
                 255,
                 size=render_out.shape,

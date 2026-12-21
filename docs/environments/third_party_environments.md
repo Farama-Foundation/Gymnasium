@@ -8,7 +8,7 @@
 The Farama Foundation maintains a number of other [projects](https://farama.org/projects), which use the Gymnasium API, environments include:
 gridworlds ([Minigrid](https://minigrid.farama.org/)),
 robotics ([Gymnasium-Robotics](https://robotics.farama.org/)),
-3D navigation ([Miniworld](https://miniworld.farama.org/)),
+3D navigation ([Miniworld](https://github.com/Farama-Foundation/Miniworld)),
 web interaction ([MiniWoB++](https://miniwob.farama.org/)),
 arcade games ([Arcade Learning Environment](https://github.com/Farama-Foundation/Arcade-Learning-Environment)),
 Doom ([ViZDoom](https://vizdoom.farama.org/)),
@@ -113,7 +113,7 @@ goal-RL ([Gymnasium-Robotics](https://robotics.farama.org/)).
 
   ![Gymnasium version dependency](https://img.shields.io/badge/Gymnasium-%3E%3D0.29-blue)
 
-  tradefloor generates simulated stock markets in which each company has a limit order book and an economy runs underneath. Its `TradingEnv` takes a target portfolio weight per stock as the action, and the policy's orders fill against the book and move prices, so the reward, the step's change in net worth, includes the cost of its own trading. Each seed is a new market, and any episode can be replayed exactly from its seed. Install with `pip install "tradefloor[rl]"`.
+  tradefloor generates simulated stock markets in which each company has a limit order book and an economy runs underneath. `import tradefloor.gym` registers `Tradefloor/Trading-v0` (long and short target weights), `Tradefloor/Portfolio-v0` (long-only allocation with cash) and `Tradefloor/SingleName-v0` (a discrete action), which work with `gym.make` and `gym.make_vec`. Orders fill against the book and move prices, so the log-return reward includes the cost of the agent's own trading. Each seed is a new market that replays exactly, and a reserved range of held-out seeds scores a trained policy on markets it never trained on. Install with `pip install "tradefloor[rl]"`.
 
 ### Electrical / Energy environments
 *Manage the flow of Electrons.*
@@ -375,6 +375,13 @@ goal-RL ([Gymnasium-Robotics](https://robotics.farama.org/)).
   ![GitHub stars](https://img.shields.io/github/stars/kuds/mesozoic-labs)
 
   Mesozoic Labs is a reinforcement learning research project that trains robotic dinosaurs (Velociraptor, T-Rex, Brachiosaurus) to walk, run, and hunt using MuJoCo physics simulation, curriculum learning, and algorithms like PPO and SAC.
+
+- [Modo: MuJoCo pushing tasks and a world-model fidelity benchmark](https://github.com/CLICKPCLICK/modo-sim)
+
+  ![Gymnasium version dependency](https://img.shields.io/badge/Gymnasium-v1.4.0-blue)
+  ![GitHub stars](https://img.shields.io/github/stars/CLICKPCLICK/modo-sim)
+
+  Three planar pushing tasks in MuJoCo (Push-T, Push-L and Push-T with fixed posts) with state and image observations, scripted experts and datasets, installed with `pip install modo-sim`. Its Fidelity Benchmark runs the same policies in MuJoCo and inside a learned world model and checks whether the world model ranks them the way physics does.
 
 - [panda-gym: Robotics environments using the PyBullet physics engine](https://github.com/qgallouedec/panda-gym/)
 

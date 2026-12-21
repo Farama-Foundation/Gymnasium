@@ -1,7 +1,7 @@
 # Package ######################################################################
 
 [build-system]
-requires = ["setuptools >= 61.0.0"]
+requires = ["setuptools >= 77.0.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,11 +10,11 @@ description = "A standard API for reinforcement learning and a diverse set of re
 readme = "README.md"
 requires-python = ">= 3.11"
 authors = [{ name = "Farama Foundation", email = "contact@farama.org" }]
-license = { text = "MIT License" }
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["Reinforcement Learning", "game", "RL", "AI", "gymnasium"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
-    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
@@ -25,7 +25,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
-    "numpy >=1.22.0",
+    "numpy >=1.23.2",
     "cloudpickle >=1.2.0",
     "typing-extensions >=4.12.0",  # For PEP696
     "farama-notifications >=0.0.1",
@@ -48,10 +48,9 @@ jax = [
     "jax >=0.4.16",
     "jaxlib >=0.4.16",
     "flax >=0.5.0",
-    "array-api-compat >=1.11.0",
-    "packaging >=23.0",
+    "gymnasium[array-api]",
 ]
-torch = ["torch >=1.13.0", "array-api-compat >=1.11.0", "packaging >=23.0"]
+torch = ["torch >=1.13.0", "gymnasium[array-api]"]
 array-api = ["array-api-compat >=1.11.0", "packaging >=23.0"]
 other = [
     "moviepy >=1.0.0",
@@ -63,7 +62,8 @@ all = [
     "gymnasium[atari, box2d, classic-control, mujoco, toy-text, jax, torch, array-api, other]"
 ]
 
-testing = [
+[dependency-groups]
+test = [
     "pytest >=7.1.3",
     "scipy >=1.7.3",
     "dill >=0.3.7",
@@ -78,6 +78,9 @@ Documentation = "https://gymnasium.farama.org"
 
 [tool.setuptools]
 include-package-data = true
+
+[tool.setuptools.dynamic]
+version = { attr = "gymnasium.__version__" }
 
 [tool.setuptools.packages.find]
 include = ["gymnasium", "gymnasium.*"]
@@ -134,7 +137,6 @@ convention = "google"
 
 [tool.ty.src]
 include = ["gymnasium", "tests/test_typing.py"]
-exclude = ["**/node_modules", "**/__pycache__"]
 
 [tool.ty.analysis]
 replace-imports-with-any = ["Box2D.**", "mujoco.**", "glfw.**"]
@@ -146,7 +148,6 @@ error-on-warning = false
 [tool.ty.environment]
 python-version = "3.11"
 python-platform = "all"
-extra-paths = []
 
 [tool.ty.rules]
 invalid-argument-type = "warn"            # TODO remove
@@ -168,4 +169,7 @@ invalid-return-type = "error"
 type-assertion-failure = "error"
 
 [tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+xfail_strict = true
 filterwarnings = ["ignore::DeprecationWarning:gymnasium.*:"]

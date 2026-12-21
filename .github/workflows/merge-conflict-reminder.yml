@@ -1,0 +1,83 @@
+name: Merge conflict reminders
+
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+
+permissions:
+  pull-requests: write
+
+concurrency: merge-conflict-reminders
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Remind authors of merge conflicts after an hour without PR activity
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import datetime as dt
+          import json
+          import os
+          import urllib.request
+
+          # Only use repository metadata. Never check out or run PR code.
+          root = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}"
+          headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                     "Content-Type": "application/json"}
+          marker = "<!-- farama-merge-conflict-reminder -->"
+          cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=1)
+
+          def api(path, body=None):
+              data = json.dumps(body).encode() if body else None
+              request = urllib.request.Request(root + path, data=data, headers=headers)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+
+          def pages(path):
+              separator = "&" if "?" in path else "?"
+              page = 1
+              while True:
+                  items = api(f"{path}{separator}per_page=100&page={page}")
+                  yield from items
+                  if len(items) < 100:
+                      return
+                  page += 1
+
+          def due(timestamp):
+              return timestamp and dt.datetime.fromisoformat(timestamp.replace("Z", "+00:00")) <= cutoff
+
+          def eligible(pr):
+              return (pr["state"] == "open" and not pr["draft"]
+                      and pr["user"]["type"] == "User" and due(pr["updated_at"]))
+
+          def conflicting(pr):
+              # GitHub returns null while computing mergeability. Try again next run.
+              return eligible(pr) and pr.get("mergeable") is False
+
+          for pr in pages("/pulls?state=open"):
+              if not eligible(pr):
+                  continue
+              number = pr["number"]
+              path = f"/pulls/{number}"
+              candidate = api(path)
+              if not conflicting(candidate):
+                  continue
+              comments = f"/issues/{number}/comments"
+              # One reminder per PR, independent of CI reminders.
+              if any(c["user"]["login"] == "github-actions[bot]" and marker in c["body"]
+                     for c in pages(comments)):
+                  continue
+              current = api(path)
+              if (conflicting(current)
+                      and current["head"]["sha"] == candidate["head"]["sha"]
+                      and current["base"]["sha"] == candidate["base"]["sha"]):
+                  author = current["user"]["login"]
+                  body = (f"@{author} This PR has merge conflicts with the base branch. "
+                          "Please resolve them and push the updated branch. Thanks!"
+                          f"\n\n{marker}")
+                  api(comments, {"body": body})
+                  print(f"Reminded author of PR #{number}")

@@ -64,6 +64,9 @@ def check_environments_match(
             f"resetting info is not equivalent, info_a = {info_a}, info_b = {info_b}"
         )
     elif info_comparison == "superset":
+        assert info_b.keys() >= info_a.keys(), (
+            f"resetting info is not a superset, keys not present in info_b are: {info_a.keys() - info_b.keys()}"
+        )
         for key in info_a:
             assert data_equivalence(info_a[key], info_b[key]), (
                 f"resetting info is not a superset, key {key} present in info_a with value = {info_a[key]}, in info_b with value = {info_b[key]}"
@@ -74,7 +77,7 @@ def check_environments_match(
         )
     elif info_comparison == "keys-superset":
         assert info_b.keys() >= info_a.keys(), (
-            f"resetting info keys are not a superset, keys not present in info_b are: {info_b.keys() - info_a.keys()}"
+            f"resetting info keys are not a superset, keys not present in info_b are: {info_a.keys() - info_b.keys()}"
         )
 
     if not skip_render:
@@ -103,6 +106,9 @@ def check_environments_match(
                 f"stepping info is not equivalent in step = {step}, info_a = {info_a}, info_b = {info_b}"
             )
         elif info_comparison == "superset":
+            assert info_b.keys() >= info_a.keys(), (
+                f"stepping info is not a superset in step = {step}, keys not present in info_b are: {info_a.keys() - info_b.keys()}"
+            )
             for key in info_a:
                 assert data_equivalence(info_a[key], info_b[key]), (
                     f"stepping info is not a superset in step = {step}, key {key} present in info_a with value = {info_a[key]}, in info_b with value = {info_b[key]}"
@@ -113,7 +119,7 @@ def check_environments_match(
             )
         elif info_comparison == "keys-superset":
             assert info_b.keys() >= info_a.keys(), (
-                f"stepping info keys are not a superset in step = {step}, keys not present in info_b are: {info_b.keys() - info_a.keys()}"
+                f"stepping info keys are not a superset in step = {step}, keys not present in info_b are: {info_a.keys() - info_b.keys()}"
             )
         if not skip_render:
             assert data_equivalence(env_a.render(), env_b.render(), exact=True), (
@@ -131,6 +137,9 @@ def check_environments_match(
                     f"resetting info is not equivalent in step = {step}, info_a = {info_a}, info_b = {info_b}"
                 )
             elif info_comparison == "superset":
+                assert info_b.keys() >= info_a.keys(), (
+                    f"resetting info is not a superset in step = {step}, keys not present in info_b are: {info_a.keys() - info_b.keys()}"
+                )
                 for key in info_a:
                     assert data_equivalence(info_a[key], info_b[key]), (
                         f"resetting info is not a superset in step = {step}, key {key} present in info_a with value = {info_a[key]}, in info_b with value = {info_b[key]}"
@@ -141,7 +150,7 @@ def check_environments_match(
                 )
             elif info_comparison == "keys-superset":
                 assert info_b.keys() >= info_a.keys(), (
-                    f"resetting info keys are not a superset in step = {step}, keys not present in info_b are: {info_b.keys() - info_a.keys()}"
+                    f"resetting info keys are not a superset in step = {step}, keys not present in info_b are: {info_a.keys() - info_b.keys()}"
                 )
             if not skip_render:
                 assert data_equivalence(env_a.render(), env_b.render(), exact=True), (

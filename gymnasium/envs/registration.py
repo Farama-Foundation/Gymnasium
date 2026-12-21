@@ -843,7 +843,7 @@ def make(
 
 def make_vec(
     id: str | EnvSpec,
-    num_envs: int = 1,
+    num_envs: int | None = None,
     vectorization_mode: VectorizeMode | str | None = None,
     vector_kwargs: dict[str, Any] | None = None,
     wrappers: Sequence[Callable[[Env], Wrapper]] | None = None,
@@ -856,7 +856,8 @@ def make_vec(
 
     Args:
         id: Name of the environment. Optionally, a module to import can be included, e.g. 'module:Env-v0'
-        num_envs: Number of environments to create
+        num_envs: Number of environments to create, defaults to ``None`` such that the ``num_envs`` stored in the env spec's kwargs
+            is used if present, otherwise ``1``
         vectorization_mode: The vectorization method used, defaults to ``None`` such that if env id' spec has a ``vector_entry_point`` (not ``None``),
             this is first used otherwise defaults to ``sync`` to use the :class:`gymnasium.vector.SyncVectorEnv`.
             Valid modes are ``"async"``, ``"sync"`` or ``"vector_entry_point"``. Recommended to use the :class:`VectorizeMode` enum rather than strings.
@@ -870,11 +871,6 @@ def make_vec(
     Raises:
         Error: If the ``id`` doesn't exist then an error is raised
     """
-    if vector_kwargs is None:
-        vector_kwargs = {}
-    if wrappers is None:
-        wrappers = []
-
     if isinstance(id, EnvSpec):
         env_spec = id
     elif isinstance(id, str):
@@ -887,10 +883,26 @@ def make_vec(
     # for sync or async, these parameters should be passed in `make(..., **kwargs)` rather than in the env spec kwargs, therefore, we `reset` the kwargs
     env_spec.kwargs = dict()
 
-    num_envs = env_spec_kwargs.pop("num_envs", num_envs)
-    vectorization_mode = env_spec_kwargs.pop("vectorization_mode", vectorization_mode)
-    vector_kwargs = env_spec_kwargs.pop("vector_kwargs", vector_kwargs)
-    wrappers = env_spec_kwargs.pop("wrappers", wrappers)
+    # an argument passed to `make_vec` takes precedence over the value stored in the env spec's kwargs,
+    # the `None` defaults are what tell an argument that was not passed apart from an explicit value
+    spec_num_envs = env_spec_kwargs.pop("num_envs", None)
+    spec_vectorization_mode = env_spec_kwargs.pop("vectorization_mode", None)
+    spec_vector_kwargs = env_spec_kwargs.pop("vector_kwargs", None)
+    spec_wrappers = env_spec_kwargs.pop("wrappers", None)
+
+    num_envs = spec_num_envs if num_envs is None else num_envs
+    vectorization_mode = (
+        spec_vectorization_mode if vectorization_mode is None else vectorization_mode
+    )
+    vector_kwargs = spec_vector_kwargs if vector_kwargs is None else vector_kwargs
+    wrappers = spec_wrappers if wrappers is None else wrappers
+
+    if num_envs is None:
+        num_envs = 1
+    if vector_kwargs is None:
+        vector_kwargs = {}
+    if wrappers is None:
+        wrappers = []
 
     env_spec_kwargs.update(kwargs)
 
@@ -965,11 +977,12 @@ def make_vec(
         else:  # Assume it's a string
             env_creator = load_env_creator(entry_point)
 
-        if (
-            env_spec.max_episode_steps is not None
-            and "max_episode_steps" not in env_spec_kwargs
-        ):
-            env_spec_kwargs["max_episode_steps"] = env_spec.max_episode_steps
+        # As with `make`, `max_episode_steps=None` uses the spec's `max_episode_steps`
+        if env_spec_kwargs.get("max_episode_steps") is None:
+            if env_spec.max_episode_steps is not None:
+                env_spec_kwargs["max_episode_steps"] = env_spec.max_episode_steps
+            else:
+                env_spec_kwargs.pop("max_episode_steps", None)
 
         env = env_creator(num_envs=num_envs, **env_spec_kwargs)  # ty:ignore[call-top-callable]
     else:
