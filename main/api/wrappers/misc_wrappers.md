@@ -478,6 +478,8 @@ Randomly replaces pixels with white noise.
 If used with `render_mode="rgb_array"` and `AddRenderObservation`, it will
 make observations noisy.
 The environment may also become partially-observable, turning the MDP into a POMDP.
+The noise comes from the wrapper’s own generator, which is reseeded when `reset`
+is given a seed, so rendering does not change the environment’s random draws.
 
 Example - Every pixel will be replaced by white noise with probability 0.5:
 : ```pycon
@@ -502,6 +504,8 @@ make observations noisy.
 The number of patches depends on how many pixels we want to obstruct.
 Depending on the size of the patches, the environment may become
 partially-observable, turning the MDP into a POMDP.
+The noise comes from the wrapper’s own generator, which is reseeded when `reset`
+is given a seed, so rendering does not change the environment’s random draws.
 
 Example - Obstruct 50% of the pixels with patches of size 50x50 pixels:
 : ```pycon

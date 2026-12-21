@@ -980,7 +980,9 @@ will always return an empty list:</p>
 <dd><p>Randomly replaces pixels with white noise.</p>
 <p>If used with <code class="docutils literal notranslate"><span class="pre">render_mode=&quot;rgb_array&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">AddRenderObservation</span></code>, it will
 make observations noisy.
-The environment may also become partially-observable, turning the MDP into a POMDP.</p>
+The environment may also become partially-observable, turning the MDP into a POMDP.
+The noise comes from the wrapper’s own generator, which is reseeded when <code class="docutils literal notranslate"><span class="pre">reset</span></code>
+is given a seed, so rendering does not change the environment’s random draws.</p>
 <dl>
 <dt>Example - Every pixel will be replaced by white noise with probability 0.5:</dt><dd><div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">env</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"LunarLander-v3"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">env</span> <span class="o">=</span> <span class="n">AddWhiteNoise</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">probability_of_noise_per_pixel</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
@@ -1010,7 +1012,9 @@ The environment may also become partially-observable, turning the MDP into a POM
 make observations noisy.
 The number of patches depends on how many pixels we want to obstruct.
 Depending on the size of the patches, the environment may become
-partially-observable, turning the MDP into a POMDP.</p>
+partially-observable, turning the MDP into a POMDP.
+The noise comes from the wrapper’s own generator, which is reseeded when <code class="docutils literal notranslate"><span class="pre">reset</span></code>
+is given a seed, so rendering does not change the environment’s random draws.</p>
 <dl>
 <dt>Example - Obstruct 50% of the pixels with patches of size 50x50 pixels:</dt><dd><div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">env</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"LunarLander-v3"</span><span class="p">,</span> <span class="n">render_mode</span><span class="o">=</span><span class="s2">"rgb_array"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">env</span> <span class="o">=</span> <span class="n">ObstructView</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">obstructed_pixels_ratio</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">obstruction_width</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
