@@ -20,7 +20,8 @@ class StickyAction(
 
     This wrapper follows the implementation proposed by `Machado et al., 2018 <https://arxiv.org/pdf/1709.06009.pdf>`_
     in Section 5.2 on page 12, and adds the possibility to repeat the action for
-    more than one step.
+    more than one step. With ``repeat_action_probability=0``, the wrapper
+    leaves the environment's random number stream unchanged.
 
     No vector version of the wrapper exists.
 
@@ -120,6 +121,7 @@ class StickyAction(
         # either the agent was already "stuck" into repeats, or a new series of repeats is triggered
         if self.is_sticky_actions or (
             self.last_action is not None
+            and self.repeat_action_probability > 0
             and self.np_random.uniform() < self.repeat_action_probability
         ):
             # if a new series starts, randomly sample its duration

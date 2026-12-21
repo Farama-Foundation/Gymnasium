@@ -2,6 +2,7 @@
 
 import pytest
 
+import gymnasium as gym
 from gymnasium.error import InvalidBound, InvalidProbability
 from gymnasium.spaces import Discrete
 from gymnasium.wrappers import StickyAction
@@ -34,6 +35,22 @@ def test_sticky_action(
     for action, action_taken in zip(actions, expected_action, strict=True):
         executed_action, _, _, _, _ = env.step(action)
         assert executed_action == action_taken
+
+
+def test_zero_probability_preserves_seeded_trajectory():
+    """A disabled StickyAction must not advance the environment's random stream."""
+    with (
+        gym.make("FrozenLake-v1", is_slippery=True) as env,
+        StickyAction(
+            gym.make("FrozenLake-v1", is_slippery=True), repeat_action_probability=0.0
+        ) as wrapped,
+    ):
+        assert env.reset(seed=42) == wrapped.reset(seed=42)
+        for action in [0, 1, 2, 1, 2, 1, 0, 2]:
+            step = env.step(action)
+            assert step == wrapped.step(action)
+            if step[2] or step[3]:
+                break
 
 
 @pytest.mark.parametrize("repeat_action_probability", [-1, 1, 1.5])
