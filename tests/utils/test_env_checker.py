@@ -520,3 +520,12 @@ def test_check_env(env: gym.Env, error_type, message: str):
     """Tests the check_env function works as expected."""
     with pytest.raises(error_type, match=f"^{re.escape(message)}$"):
         check_env(env)
+
+
+@pytest.mark.parametrize("metadata", [{}, {"render_modes": None}])
+def test_check_env_missing_render_modes(metadata):
+    """Tests that `check_env` warns, rather than raising a `KeyError`, when the render modes are not declared."""
+    with pytest.warns(
+        UserWarning, match=re.escape("Not able to test alternative render modes")
+    ):
+        check_env(GenericTestEnv(metadata=metadata))

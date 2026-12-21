@@ -1,0 +1,121 @@
+name: Report blocked Dependabot updates
+
+on:
+  schedule:
+    - cron: '11 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  vulnerability-alerts: read
+  pull-requests: read
+  issues: write
+
+concurrency: report-blocked-dependabot
+
+jobs:
+  report:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check open alerts for missing security updates
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import datetime as dt
+          import json
+          import os
+          import urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          owner, name = repo.split("/")
+          cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)
+          headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                     "Content-Type": "application/json"}
+
+          def api(path, body=None):
+              data = json.dumps(body).encode() if body else None
+              request = urllib.request.Request("https://api.github.com/" + path, data=data, headers=headers)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  return json.load(response)
+
+          # Never fetch advisory text, dependency names or update error messages.
+          fields = """
+            fragment Alert on RepositoryVulnerabilityAlert {
+              number state createdAt vulnerableManifestPath
+              dependabotUpdate { error { __typename } pullRequest { state } }
+            }
+          """
+
+          def query(operation, **variables):
+              result = api("graphql", {"query": operation + fields,
+                                       "variables": dict(variables, owner=owner, name=name)})
+              if result.get("errors") or not result.get("data", {}).get("repository"):
+                  raise RuntimeError("Cannot read alerts or linked PRs. Check repository permissions.")
+              return result["data"]["repository"]
+
+          def alerts():
+              cursor = None
+              while True:
+                  page = query("""
+                    query($owner: String!, $name: String!, $cursor: String) {
+                      repository(owner: $owner, name: $name) {
+                        vulnerabilityAlerts(first: 100, states: [OPEN], after: $cursor) {
+                          nodes { ...Alert }
+                          pageInfo { hasNextPage endCursor }
+                        }
+                      }
+                    }
+                  """, cursor=cursor)["vulnerabilityAlerts"]
+                  yield from page["nodes"]
+                  if not page["pageInfo"]["hasNextPage"]:
+                      return
+                  cursor = page["pageInfo"]["endCursor"]
+
+          def blocked(alert):
+              if not alert or alert["state"] != "OPEN":
+                  return False
+              if alert["vulnerableManifestPath"].split("/")[-1] == "uv.lock":
+                  return False
+              update = alert["dependabotUpdate"] or {}
+              if update.get("pullRequest"):
+                  return False
+              created = dt.datetime.fromisoformat(alert["createdAt"].replace("Z", "+00:00"))
+              return bool(update.get("error")) or created <= cutoff
+
+          issues = f"repos/{repo}/issues"
+
+          def prior_reports():
+              page = 1
+              while True:
+                  items = api(f"{issues}?state=all&creator=github-actions%5Bbot%5D&per_page=100&page={page}")
+                  for issue in items:
+                      if "pull_request" not in issue and issue["user"]["login"] == "github-actions[bot]":
+                          yield issue["body"] or ""
+                  if len(items) < 100:
+                      return
+                  page += 1
+
+          candidates = [a["number"] for a in alerts() if blocked(a)]
+          reports = list(prior_reports()) if candidates else []
+          for number in candidates:
+              marker = f"<!-- dependabot-review:{number} -->"
+              if any(marker in body for body in reports):
+                  continue
+              current = query("""
+                query($owner: String!, $name: String!, $number: Int!) {
+                  repository(owner: $owner, name: $name) {
+                    vulnerabilityAlert(number: $number) { ...Alert }
+                  }
+                }
+              """, number=number)["vulnerabilityAlert"]
+              if not blocked(current):
+                  continue
+              link = f"https://github.com/{repo}/security/dependabot/{number}"
+              body = (f"Please review this [dependency update]({link}) "
+                      "(requires security access). There is no linked automated pull request. "
+                      "Keep the details private and close this issue once reviewed."
+                      f"\n\n{marker}")
+              api(issues, {"title": f"Review dependency update {number}", "body": body})
+              reports.append(body)

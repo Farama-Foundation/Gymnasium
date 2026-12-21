@@ -177,7 +177,7 @@ class Autoreset(
 ):
     """The wrapped environment is automatically reset when a terminated or truncated state is reached.
 
-    This follows the vector autoreset api (see https://gymnasium.farama.org/api/vector/autoreset/) with two modes:
+    This follows the vector autoreset api (see https://gymnasium.farama.org/main/api/vector/autoreset/) with two modes:
      * ``AutoresetMode.NEXT_STEP`` - On the step after an episode terminates or truncates, the environment is reset.
      * ``AutoresetMode.SAME_STEP`` - On the step that an episode terminates or truncates, the environment is reset,
        returning the reset observation and info with the episode's final observation and info in
@@ -202,7 +202,10 @@ class Autoreset(
             env (gym.Env): The environment to apply the wrapper
             autoreset_mode: The autoreset mode, either ``AutoresetMode.NEXT_STEP`` or ``AutoresetMode.SAME_STEP``
         """
-        gym.utils.RecordConstructorArgs.__init__(self, autoreset_mode=autoreset_mode)
+        # Records the mode's string value, as `AutoresetMode` is not json serialisable for `EnvSpec.to_json`
+        gym.utils.RecordConstructorArgs.__init__(
+            self, autoreset_mode=AutoresetMode(autoreset_mode).value
+        )
         gym.Wrapper.__init__(self, env)
 
         self.autoreset_mode = (
