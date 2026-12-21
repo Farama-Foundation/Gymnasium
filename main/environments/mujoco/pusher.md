@@ -151,6 +151,7 @@ env = gym.make('Pusher-v5', xml_file=...)
   - Added `reward_near_weight`, `reward_dist_weight`, `reward_control_weight` arguments to configure the reward function (defaults are effectively the same as in `v4`).
   - Fixed `info["reward_ctrl"]` not being multiplied by the reward weight.
   - Added `info["reward_near"]` which is equal to the reward term `reward_near`.
+  - Fixed bug: the fingertip and object positions in the observation, `reward_near` and `reward_dist` were computed from body positions that lagged `qpos` by one physics sub-step (`xpos` is not updated by `mj_step`), they now match the post-step `qpos` (related [GitHub issue](https://github.com/Farama-Foundation/Gymnasium/issues/1690)).
 * v4: All MuJoCo environments now use the MuJoCo bindings in mujoco >= 2.1.3.
   - Warning: This version of the environment is not compatible with `mujoco>=3.0.0` (related [GitHub issue](https://github.com/Farama-Foundation/Gymnasium/issues/950)).
 * v3: This environment does not have a v3 release. Moved to the [gymnasium-robotics repo](https://github.com/Farama-Foundation/gymnasium-robotics).
