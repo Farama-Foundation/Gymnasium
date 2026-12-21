@@ -26,7 +26,7 @@ To find all available environments use `gymnasium.envs.registry.keys()` for all 
 Changelogs:
 : v1.0.0 - autoreset and apply_api_compatibility was removed
 
-### gymnasium.make_vec(id: str | [EnvSpec](#gymnasium.envs.registration.EnvSpec), num_envs: int = 1, vectorization_mode: [VectorizeMode](#gymnasium.VectorizeMode) | str | None = None, vector_kwargs: dict[str, Any] | None = None, wrappers: Sequence[Callable[[[Env](env.md#gymnasium.Env)], [Wrapper](wrappers.md#gymnasium.Wrapper)]] | None = None, \*\*kwargs: Any) → [VectorEnv](vector.md#gymnasium.vector.VectorEnv)
+### gymnasium.make_vec(id: str | [EnvSpec](#gymnasium.envs.registration.EnvSpec), num_envs: int | None = None, vectorization_mode: [VectorizeMode](#gymnasium.VectorizeMode) | str | None = None, vector_kwargs: dict[str, Any] | None = None, wrappers: Sequence[Callable[[[Env](env.md#gymnasium.Env)], [Wrapper](wrappers.md#gymnasium.Wrapper)]] | None = None, \*\*kwargs: Any) → [VectorEnv](vector.md#gymnasium.vector.VectorEnv)
 
 Create a vector environment according to the given ID.
 
@@ -35,7 +35,8 @@ We refer to the Vector environment as the vectorizor while the environment being
 
 * **Parameters:**
   * **id** – Name of the environment. Optionally, a module to import can be included, e.g. ‘module:Env-v0’
-  * **num_envs** – Number of environments to create
+  * **num_envs** – Number of environments to create, defaults to `None` such that the `num_envs` stored in the env spec’s kwargs
+    is used if present, otherwise `1`
   * **vectorization_mode** – The vectorization method used, defaults to `None` such that if env id’ spec has a `vector_entry_point` (not `None`),
     this is first used otherwise defaults to `sync` to use the [`gymnasium.vector.SyncVectorEnv`](vector/sync_vector_env.md#gymnasium.vector.SyncVectorEnv).
     Valid modes are `"async"`, `"sync"` or `"vector_entry_point"`. Recommended to use the [`VectorizeMode`](#gymnasium.VectorizeMode) enum rather than strings.

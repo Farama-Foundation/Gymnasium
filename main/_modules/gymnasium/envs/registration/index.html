@@ -1334,7 +1334,7 @@
 <a class="viewcode-back" href="../../../../api/registry/#gymnasium.make_vec">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">make_vec</span><span class="p">(</span>
     <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">EnvSpec</span><span class="p">,</span>
-    <span class="n">num_envs</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
+    <span class="n">num_envs</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">vectorization_mode</span><span class="p">:</span> <span class="n">VectorizeMode</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">vector_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">wrappers</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Callable</span><span class="p">[[</span><span class="n">Env</span><span class="p">],</span> <span class="n">Wrapper</span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -1347,7 +1347,8 @@
 
 <span class="sd">    Args:</span>
 <span class="sd">        id: Name of the environment. Optionally, a module to import can be included, e.g. 'module:Env-v0'</span>
-<span class="sd">        num_envs: Number of environments to create</span>
+<span class="sd">        num_envs: Number of environments to create, defaults to ``None`` such that the ``num_envs`` stored in the env spec's kwargs</span>
+<span class="sd">            is used if present, otherwise ``1``</span>
 <span class="sd">        vectorization_mode: The vectorization method used, defaults to ``None`` such that if env id' spec has a ``vector_entry_point`` (not ``None``),</span>
 <span class="sd">            this is first used otherwise defaults to ``sync`` to use the :class:`gymnasium.vector.SyncVectorEnv`.</span>
 <span class="sd">            Valid modes are ``"async"``, ``"sync"`` or ``"vector_entry_point"``. Recommended to use the :class:`VectorizeMode` enum rather than strings.</span>
@@ -1361,11 +1362,6 @@
 <span class="sd">    Raises:</span>
 <span class="sd">        Error: If the ``id`` doesn't exist then an error is raised</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="n">vector_kwargs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">vector_kwargs</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">if</span> <span class="n">wrappers</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">wrappers</span> <span class="o">=</span> <span class="p">[]</span>
-
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="nb">id</span><span class="p">,</span> <span class="n">EnvSpec</span><span class="p">):</span>
         <span class="n">env_spec</span> <span class="o">=</span> <span class="nb">id</span>
     <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="nb">id</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
@@ -1378,10 +1374,26 @@
     <span class="c1"># for sync or async, these parameters should be passed in `make(..., **kwargs)` rather than in the env spec kwargs, therefore, we `reset` the kwargs</span>
     <span class="n">env_spec</span><span class="o">.</span><span class="n">kwargs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
 
-    <span class="n">num_envs</span> <span class="o">=</span> <span class="n">env_spec_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"num_envs"</span><span class="p">,</span> <span class="n">num_envs</span><span class="p">)</span>
-    <span class="n">vectorization_mode</span> <span class="o">=</span> <span class="n">env_spec_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"vectorization_mode"</span><span class="p">,</span> <span class="n">vectorization_mode</span><span class="p">)</span>
-    <span class="n">vector_kwargs</span> <span class="o">=</span> <span class="n">env_spec_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"vector_kwargs"</span><span class="p">,</span> <span class="n">vector_kwargs</span><span class="p">)</span>
-    <span class="n">wrappers</span> <span class="o">=</span> <span class="n">env_spec_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"wrappers"</span><span class="p">,</span> <span class="n">wrappers</span><span class="p">)</span>
+    <span class="c1"># an argument passed to `make_vec` takes precedence over the value stored in the env spec's kwargs,</span>
+    <span class="c1"># the `None` defaults are what tell an argument that was not passed apart from an explicit value</span>
+    <span class="n">spec_num_envs</span> <span class="o">=</span> <span class="n">env_spec_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"num_envs"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">spec_vectorization_mode</span> <span class="o">=</span> <span class="n">env_spec_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"vectorization_mode"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">spec_vector_kwargs</span> <span class="o">=</span> <span class="n">env_spec_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"vector_kwargs"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="n">spec_wrappers</span> <span class="o">=</span> <span class="n">env_spec_kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"wrappers"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+
+    <span class="n">num_envs</span> <span class="o">=</span> <span class="n">spec_num_envs</span> <span class="k">if</span> <span class="n">num_envs</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">num_envs</span>
+    <span class="n">vectorization_mode</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">spec_vectorization_mode</span> <span class="k">if</span> <span class="n">vectorization_mode</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">vectorization_mode</span>
+    <span class="p">)</span>
+    <span class="n">vector_kwargs</span> <span class="o">=</span> <span class="n">spec_vector_kwargs</span> <span class="k">if</span> <span class="n">vector_kwargs</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">vector_kwargs</span>
+    <span class="n">wrappers</span> <span class="o">=</span> <span class="n">spec_wrappers</span> <span class="k">if</span> <span class="n">wrappers</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">wrappers</span>
+
+    <span class="k">if</span> <span class="n">num_envs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">num_envs</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="n">vector_kwargs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">vector_kwargs</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">if</span> <span class="n">wrappers</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">wrappers</span> <span class="o">=</span> <span class="p">[]</span>
 
     <span class="n">env_spec_kwargs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">kwargs</span><span class="p">)</span>
 
