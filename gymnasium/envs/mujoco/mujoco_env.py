@@ -155,6 +155,14 @@ class MujocoEnv(gym.Env):
         # See https://github.com/openai/gym/issues/1541
         mujoco.mj_rnePostConstraint(self.model, self.data)
 
+        # Refresh position- and velocity-derived quantities so post-step reads
+        # match the returned (qpos, qvel) rather than lagging by one substep
+        # (see google-deepmind/mujoco#889 and Farama-Foundation/Gymnasium#1940).
+        mujoco.mj_kinematics(self.model, self.data)
+        mujoco.mj_comPos(self.model, self.data)
+        mujoco.mj_tendon(self.model, self.data)
+        mujoco.mj_fwdVelocity(self.model, self.data)
+
     def render(self):
         """
         Render a frame from the MuJoCo simulation as specified by the render_mode.
