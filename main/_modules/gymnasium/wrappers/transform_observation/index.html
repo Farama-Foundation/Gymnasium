@@ -506,9 +506,13 @@
 <span class="sd">        &gt;&gt;&gt; env.reset(seed=42)</span>
 <span class="sd">        (array([ 0.0273956 , -0.00611216,  0.03585979,  0.0197368 ], dtype=float32), {})</span>
 <span class="sd">        &gt;&gt;&gt; env = gym.make("CartPole-v1")</span>
-<span class="sd">        &gt;&gt;&gt; env = TransformObservation(env, lambda obs: obs + 0.1 * np.random.random(obs.shape), env.observation_space)</span>
-<span class="sd">        &gt;&gt;&gt; env.reset(seed=42)</span>
-<span class="sd">        (array([0.08227695, 0.06540678, 0.09613613, 0.07422512]), {})</span>
+<span class="sd">        &gt;&gt;&gt; space = env.observation_space</span>
+<span class="sd">        &gt;&gt;&gt; noisy_space = gym.spaces.Box(space.low, space.high.astype(np.float64) + 0.1, dtype=np.float64)</span>
+<span class="sd">        &gt;&gt;&gt; env = TransformObservation(env, lambda obs: obs + 0.1 * np.random.random(obs.shape), noisy_space)</span>
+<span class="sd">        &gt;&gt;&gt; obs, info = env.reset(seed=42)</span>
+<span class="sd">        &gt;&gt;&gt; obs</span>
+<span class="sd">        array([0.08227695, 0.06540678, 0.09613613, 0.07422512])</span>
+<span class="sd">        &gt;&gt;&gt; assert env.observation_space.contains(obs)</span>
 
 <span class="sd">    Change logs:</span>
 <span class="sd">     * v0.15.4 - Initially added</span>

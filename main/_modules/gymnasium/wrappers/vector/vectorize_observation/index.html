@@ -486,18 +486,21 @@
 <span class="sd">    Example - With observation transformation:</span>
 <span class="sd">        &gt;&gt;&gt; import gymnasium as gym</span>
 <span class="sd">        &gt;&gt;&gt; from gymnasium.spaces import Box</span>
+<span class="sd">        &gt;&gt;&gt; from gymnasium.wrappers.vector import TransformObservation</span>
 <span class="sd">        &gt;&gt;&gt; def scale_and_shift(obs):</span>
 <span class="sd">        ...     return (obs - 1.0) * 2.0</span>
 <span class="sd">        ...</span>
-<span class="sd">        &gt;&gt;&gt; import gymnasium as gym</span>
 <span class="sd">        &gt;&gt;&gt; envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="sync")</span>
-<span class="sd">        &gt;&gt;&gt; new_obs_space = Box(low=envs.observation_space.low, high=envs.observation_space.high)</span>
-<span class="sd">        &gt;&gt;&gt; envs = TransformObservation(envs, func=scale_and_shift, observation_space=new_obs_space)</span>
+<span class="sd">        &gt;&gt;&gt; space = envs.single_observation_space</span>
+<span class="sd">        &gt;&gt;&gt; new_space = Box(low=scale_and_shift(space.low), high=scale_and_shift(space.high))</span>
+<span class="sd">        &gt;&gt;&gt; envs = TransformObservation(envs, func=scale_and_shift, single_observation_space=new_space)</span>
 <span class="sd">        &gt;&gt;&gt; obs, info = envs.reset(seed=123)</span>
 <span class="sd">        &gt;&gt;&gt; obs</span>
 <span class="sd">        array([[-1.9635296, -2.0892358, -2.055928 , -2.0631256],</span>
 <span class="sd">               [-1.9429494, -1.9428282, -1.9061728, -1.9503881],</span>
 <span class="sd">               [-1.9296501, -2.00127  , -2.0219676, -2.0640786]], dtype=float32)</span>
+<span class="sd">        &gt;&gt;&gt; assert envs.observation_space.contains(obs)</span>
+<span class="sd">        &gt;&gt;&gt; assert all(envs.single_observation_space.contains(o) for o in obs)</span>
 <span class="sd">        &gt;&gt;&gt; envs.close()</span>
 <span class="sd">    """</span>
 

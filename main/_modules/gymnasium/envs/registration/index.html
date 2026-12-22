@@ -1047,8 +1047,10 @@
     <span class="k">global</span> <span class="n">current_namespace</span>
     <span class="n">old_namespace</span> <span class="o">=</span> <span class="n">current_namespace</span>
     <span class="n">current_namespace</span> <span class="o">=</span> <span class="n">ns</span>
-    <span class="k">yield</span>
-    <span class="n">current_namespace</span> <span class="o">=</span> <span class="n">old_namespace</span></div>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">yield</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">current_namespace</span> <span class="o">=</span> <span class="n">old_namespace</span></div>
 
 
 

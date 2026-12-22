@@ -432,18 +432,21 @@ Example - With observation transformation:
 : ```pycon
   >>> import gymnasium as gym
   >>> from gymnasium.spaces import Box
+  >>> from gymnasium.wrappers.vector import TransformObservation
   >>> def scale_and_shift(obs):
   ...     return (obs - 1.0) * 2.0
   ...
-  >>> import gymnasium as gym
   >>> envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="sync")
-  >>> new_obs_space = Box(low=envs.observation_space.low, high=envs.observation_space.high)
-  >>> envs = TransformObservation(envs, func=scale_and_shift, observation_space=new_obs_space)
+  >>> space = envs.single_observation_space
+  >>> new_space = Box(low=scale_and_shift(space.low), high=scale_and_shift(space.high))
+  >>> envs = TransformObservation(envs, func=scale_and_shift, single_observation_space=new_space)
   >>> obs, info = envs.reset(seed=123)
   >>> obs
   array([[-1.9635296, -2.0892358, -2.055928 , -2.0631256],
          [-1.9429494, -1.9428282, -1.9061728, -1.9503881],
          [-1.9296501, -2.00127  , -2.0219676, -2.0640786]], dtype=float32)
+  >>> assert envs.observation_space.contains(obs)
+  >>> assert all(envs.single_observation_space.contains(o) for o in obs)
   >>> envs.close()
   ```
 

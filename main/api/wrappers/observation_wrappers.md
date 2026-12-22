@@ -44,9 +44,13 @@ A vector version of the wrapper exists [`gymnasium.wrappers.vector.TransformObse
 >>> env.reset(seed=42)
 (array([ 0.0273956 , -0.00611216,  0.03585979,  0.0197368 ], dtype=float32), {})
 >>> env = gym.make("CartPole-v1")
->>> env = TransformObservation(env, lambda obs: obs + 0.1 * np.random.random(obs.shape), env.observation_space)
->>> env.reset(seed=42)
-(array([0.08227695, 0.06540678, 0.09613613, 0.07422512]), {})
+>>> space = env.observation_space
+>>> noisy_space = gym.spaces.Box(space.low, space.high.astype(np.float64) + 0.1, dtype=np.float64)
+>>> env = TransformObservation(env, lambda obs: obs + 0.1 * np.random.random(obs.shape), noisy_space)
+>>> obs, info = env.reset(seed=42)
+>>> obs
+array([0.08227695, 0.06540678, 0.09613613, 0.07422512])
+>>> assert env.observation_space.contains(obs)
 ```
 
 Change logs:
