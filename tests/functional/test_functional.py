@@ -79,3 +79,36 @@ def test_functional_api():
         assert terminal == (i == 5)  # terminal state is in the final action
 
         state = next_state
+
+
+def test_transform():
+    """Tests that `transform` replaces the env functions it covers, `transition_info` included."""
+    env = GenericTestFuncEnv()
+    calls = []
+
+    def record_calls(func):
+        def wrapper(*args, **kwargs):
+            calls.append(func.__name__)
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    env.transform(record_calls)
+
+    state = env.initial(None)
+    next_state = env.transition(state, 1, None)
+    env.observation(next_state, None)
+    env.reward(state, 1, next_state, None)
+    env.terminal(next_state, None)
+    env.state_info(next_state)
+    env.transition_info(state, 1, next_state)
+
+    assert calls == [
+        "initial",
+        "transition",
+        "observation",
+        "reward",
+        "terminal",
+        "state_info",
+        "transition_info",
+    ]
