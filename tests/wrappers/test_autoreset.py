@@ -132,3 +132,43 @@ def test_autoreset_wrapper_disabled():
     env = GenericTestEnv(reset_func=autoreset_reset_func, step_func=autoreset_step_func)
     with pytest.raises(ValueError, match="DISABLED"):
         Autoreset(env, autoreset_mode=AutoresetMode.DISABLED)
+
+
+@pytest.mark.parametrize("mode", [AutoresetMode.NEXT_STEP, AutoresetMode.SAME_STEP])
+@pytest.mark.parametrize("max_steps", [4, 50])
+@pytest.mark.parametrize(
+    "wrapper, kwargs",
+    [
+        (gym.wrappers.DelayObservation, {"delay": 2}),
+        (gym.wrappers.TimeAwareObservation, {}),
+        (gym.wrappers.TimeAwareObservation, {"flatten": False, "normalize_time": True}),
+        (gym.wrappers.FrameStackObservation, {"stack_size": 3}),
+        (gym.wrappers.FrameStackObservation, {"stack_size": 3, "padding_type": "zero"}),
+        (
+            gym.wrappers.FrameStackObservation,
+            {"stack_size": 3, "padding_type": np.full(4, 0.1, dtype=np.float32)},
+        ),
+    ],
+)
+def test_autoreset_observations(mode, max_steps, wrapper, kwargs):
+    """Observation state should restart on the same step in either wrapper order."""
+    env = wrapper(
+        Autoreset(gym.make("CartPole-v1", max_episode_steps=max_steps), mode), **kwargs
+    )
+    reference = Autoreset(
+        wrapper(gym.make("CartPole-v1", max_episode_steps=max_steps), **kwargs), mode
+    )
+    env.reset(seed=0)
+    reference.reset(seed=0)
+    reset_after_done = True
+    for _ in range(35):
+        obs, _, terminated, truncated, _ = env.step(0)
+        expected, _, _, _, _ = reference.step(0)
+        assert env.observation_space.contains(obs)
+        np.testing.assert_equal(obs, expected)
+        if reset_after_done and (terminated or truncated):
+            env.reset()
+            reference.reset()
+            reset_after_done = False
+    env.close()
+    reference.close()
