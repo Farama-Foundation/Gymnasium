@@ -242,9 +242,11 @@ def play(
                 ...    # ...
                 ... }
 
+            An empty key combination, ``()`` or ``""``, sets the action taken while no key is pressed.
             If ``None``, default ``key_to_action`` mapping for that environment is used, if provided.
         seed: Random seed used when resetting the environment. If None, no seed is used.
-        noop: The action used when no key input has been entered, or the entered key combination is unknown.
+        noop: The action used when the entered key combination is unknown, or when no key is pressed and
+            ``keys_to_action`` has no empty key combination. An empty key combination takes priority over ``noop``.
         wait_on_player: Play should wait for a user action
 
     Example:
