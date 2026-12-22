@@ -377,18 +377,19 @@ class RecordVideo(
 
     def _get_concat_frame_shape(self, n_frames, h, w):
         """Finds the right shape to concatenate frames from all environments into one frame."""
-        target_video_aspect_ratio = (
-            self.video_aspect_ratio[0] / self.video_aspect_ratio[1]
-        )
+        target_w, target_h = self.video_aspect_ratio
         best_rows, best_cols = 1, n_frames
         min_diff = np.inf
-        for rows in range(1, int(n_frames**0.5) + 1):
+        for rows in range(1, n_frames + 1):
             if n_frames % rows == 0:
                 cols = n_frames // rows
-                total_height = rows * h
                 total_width = cols * w
-                aspect = total_width / total_height
-                diff = abs(aspect - target_video_aspect_ratio)
+                total_height = rows * h
+                # Compare aspect ratios multiplicatively so wider and taller
+                # deviations are weighted symmetrically, without double rounding.
+                a = total_width * target_h
+                b = total_height * target_w
+                diff = max(a / b, b / a)
                 if diff < min_diff:
                     min_diff = diff
                     best_rows, best_cols = rows, cols

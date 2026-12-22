@@ -273,3 +273,41 @@ def test_incompatible_render_mode():
 
     # `__del__` on a wrapper whose `__init__` never reached `recorded_frames`.
     RecordVideo.__new__(RecordVideo).__del__()
+
+
+@pytest.mark.parametrize(
+    ("num_envs", "video_aspect_ratio", "expected_rows", "expected_cols"),
+    [
+        (6, (1, 1), 3, 2),
+        (2, (1, 1), 2, 1),
+        (2, (16, 9), 1, 2),
+        (6, (1, 4), 6, 1),
+    ],
+)
+def test_grid_aspect_ratio_selection(
+    tmp_path, num_envs, video_aspect_ratio, expected_rows, expected_cols
+):
+    """Test that grid layout searches all divisors and compares ratios symmetrically."""
+    envs = gym.make_vec(
+        "CartPole-v1",
+        num_envs=num_envs,
+        render_mode="rgb_array",
+        vectorization_mode=gym.VectorizeMode.SYNC,
+    )
+    envs = RecordVideo(
+        envs,
+        str(tmp_path),
+        video_aspect_ratio=video_aspect_ratio,
+        episode_trigger=lambda ep: ep == 0,
+    )
+    try:
+        envs.reset(seed=0)
+        assert envs.frame_rows == expected_rows
+        assert envs.frame_cols == expected_cols
+        assert envs.recorded_frames[0].shape == (
+            expected_rows * 400,
+            expected_cols * 600,
+            3,
+        )
+    finally:
+        envs.close()
