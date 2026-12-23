@@ -443,7 +443,7 @@ class BipedalWalker(gym.Env, EzPickle):
         self._destroy()
 
         # Recreate the Box2D world on reset so residual solver/broadphase state
-        # does not leak across episodes (same fix as LunarLander PR #979 / issue #728).
+        # does not leak across episodes.
         self.world = Box2D.b2World()
         self.world.contactListener_bug_workaround = ContactDetector(self)
         self.world.contactListener = self.world.contactListener_bug_workaround
