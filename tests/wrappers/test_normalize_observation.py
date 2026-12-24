@@ -109,7 +109,7 @@ def test_rms_dtype(kwargs, dtype):
     assert env.obs_rms.mean.dtype == env.obs_rms.var.dtype == dtype
 
     env.reset()
-    env.obs_rms.update(np.full((1_000_000, 1), 100.0, dtype=np.float32))
+    env.obs_rms.count = 1e9
     prev_mean = env.obs_rms.mean.copy()
     obs, *_ = env.step(env.action_space.sample())
 
