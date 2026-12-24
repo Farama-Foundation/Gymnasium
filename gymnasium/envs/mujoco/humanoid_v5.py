@@ -1,5 +1,7 @@
 __credits__ = ["Kallinteris-Andreas"]
 
+from typing import Any
+
 import numpy as np
 
 from gymnasium import utils
@@ -282,12 +284,13 @@ class HumanoidEnv(MujocoEnv, utils.EzPickle):
         - Excluded the `cinert` & `cvel` & `cfrc_ext` of `worldbody` and `root`/`freejoint` `qfrc_actuator` from the observation space, as it was always 0 and thus provided no useful information to the agent, resulting in slightly faster training (related [GitHub issue](https://github.com/Farama-Foundation/Gymnasium/issues/204)).
         - Restored the `xml_file` argument (was removed in `v4`).
         - Added `include_cinert_in_observation`, `include_cvel_in_observation`, `include_qfrc_actuator_in_observation`, `include_cfrc_ext_in_observation` arguments to allow for the exclusion of observation elements from the observation space.
-        - Fixed `info["x_position"]` & `info["y_position"]` & `info["distance_from_origin"]` returning `xpos` instead of `qpos` based observations (`xpos` observations are behind 1 `mj_step()` more [here](https://github.com/deepmind/mujoco/issues/889#issuecomment-1568896388)) (related [GitHub issue #1](https://github.com/Farama-Foundation/Gymnasium/issues/521) & [GitHub issue #2](https://github.com/Farama-Foundation/Gymnasium/issues/539)).
+        - Fixed `info["x_position"]` & `info["y_position"]` & `info["distance_from_origin"]` returning `xpos` instead of `qpos` based observations (`xpos` observations are behind 1 `mj_step()` more [here](https://github.com/google-deepmind/mujoco/issues/889#issuecomment-1568896388)) (related [GitHub issue #1](https://github.com/Farama-Foundation/Gymnasium/issues/521) & [GitHub issue #2](https://github.com/Farama-Foundation/Gymnasium/issues/539)).
         - Added `info["tendon_length"]` and `info["tendon_velocity"]` containing observations of the Humanoid's 2 tendons connecting the hips to the knees.
         - Renamed `info["reward_alive"]` to `info["reward_survive"]` to be consistent with the other environments.
         - Renamed `info["reward_linvel"]` to `info["reward_forward"]` to be consistent with the other environments.
         - Renamed `info["reward_quadctrl"]` to `info["reward_ctrl"]` to be consistent with the other environments.
         - Removed `info["forward_reward"]` as it is equivalent to `info["reward_forward"]`.
+        - Fixed bug: `info["x_velocity"]`, `info["y_velocity"]` and `reward_forward` were computed from body positions that lagged `qpos` by one physics sub-step (`xpos` is not updated by `mj_step`), they now match the post-step `qpos` (related [GitHub issue](https://github.com/Farama-Foundation/Gymnasium/issues/1690)).
     * v4: All MuJoCo environments now use the MuJoCo bindings in mujoco >= 2.1.3
     * v3: Support for `gymnasium.make` kwargs such as `xml_file`, `ctrl_cost_weight`, `reset_noise_scale`, etc. rgb rendering comes from tracking camera (so agent does not run away from screen). Moved to the [gymnasium-robotics repo](https://github.com/Farama-Foundation/gymnasium-robotics).
         - Note: the environment robot model was slightly changed at `gym==0.21.0` and training results are not comparable with `gym<0.21` and `gym>=0.21` (related [GitHub PR](https://github.com/openai/gym/pull/932/files))
@@ -297,7 +300,9 @@ class HumanoidEnv(MujocoEnv, utils.EzPickle):
     * v0: Initial versions release
     """
 
-    metadata = {
+    _sync_kinematics_after_step = True
+
+    metadata: dict[str, Any] = {
         "render_modes": [
             "human",
             "rgb_array",
