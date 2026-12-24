@@ -1,7 +1,9 @@
 """Test suite for RecordVideo wrapper."""
 
+import gc
 import os
 import shutil
+import weakref
 
 import numpy as np
 import pytest
@@ -273,3 +275,23 @@ def test_incompatible_render_mode():
 
     # `__del__` on a wrapper whose `__init__` never reached `recorded_frames`.
     RecordVideo.__new__(RecordVideo).__del__()
+
+
+def test_frames_freed_after_recording(tmp_path):
+    """Tests that saving a video frees its frames without relying on the garbage collector."""
+    envs = gym.make_vec("CartPole-v1", num_envs=2, render_mode="rgb_array")
+    envs = RecordVideo(envs, str(tmp_path), episode_trigger=lambda _: True)
+
+    gc.collect()
+    gc.disable()
+    try:
+        envs.reset(seed=123)
+        envs.step(envs.action_space.sample())
+        frames = [weakref.ref(frame) for frame in envs.recorded_frames]
+        assert len(frames) == 2
+
+        envs.stop_recording()
+        assert all(frame() is None for frame in frames)
+    finally:
+        gc.enable()
+        envs.close()
