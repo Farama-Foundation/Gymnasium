@@ -108,7 +108,7 @@ goal-RL ([Gymnasium-Robotics](https://robotics.farama.org/)).
 
   ![Gymnasium version dependency](https://img.shields.io/badge/Gymnasium-%3E%3D0.29-blue)
 
-  tradefloor generates simulated stock markets in which each company has a limit order book and an economy runs underneath. `import tradefloor.gym` registers `Tradefloor/Trading-v0` (long and short target weights), `Tradefloor/Portfolio-v0` (long-only allocation with cash) and `Tradefloor/SingleName-v0` (a discrete action), which work with `gym.make` and `gym.make_vec`. Orders fill against the book and move prices, so the log-return reward includes the cost of the agent’s own trading. Each seed is a new market that replays exactly, and a reserved range of held-out seeds scores a trained policy on markets it never trained on. Install with `pip install "tradefloor[rl]"`.
+  tradefloor generates simulated stock markets in which each company has a limit order book and an economy runs underneath. `import tradefloor.gym` registers `Tradefloor/Trading-v0` (long and short target weights), `Tradefloor/Portfolio-v0` (long-only allocation with cash) and `Tradefloor/SingleName-v0` (a discrete action), which work with `gym.make` and `gym.make_vec`. Orders fill against the book and move prices, so the log-return reward includes the cost of the agent’s own trading. Each seed is a new market that replays exactly, and a reserved range of held-out seeds scores a trained policy on markets it never trained on. Install with `pip install "tradefloor[rl]"`. Documentation and guides are at [tradefloor.dev](https://tradefloor.dev/).
 
 ### Electrical / Energy environments
 
