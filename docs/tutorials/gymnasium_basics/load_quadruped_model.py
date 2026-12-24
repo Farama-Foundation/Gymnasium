@@ -36,6 +36,8 @@ Familiarity with the **MJCF** file model format and the ``MuJoCo`` simulator is 
 #
 #    pip install "gymnasium[mujoco]>=1.0.0"
 
+import numpy as np
+
 import gymnasium as gym
 
 # %%
@@ -62,20 +64,37 @@ import gymnasium as gym
 # Step 1 - Load the model
 # -----------------------
 # To load the model, all we have to do is use the ``xml_file`` argument with the ``Ant-v5`` framework:
+#
+# .. code:: python
+#
+#    env = gym.make("Ant-v5", xml_file="./mujoco_menagerie/unitree_go1/scene.xml")
+#
+# Although this is enough to load the model, we will need to tweak some environment parameters
+# to get the desired behavior for our environment, so we will also explicitly set the simulation,
+# termination, reward and observation arguments, which we will tweak in the next step.
 
-env = gym.make("Ant-v5", xml_file="./mujoco_menagerie/unitree_go1/scene.xml")
-
-# %%
-# Although this is enough to load the model, the other parameters still have the values chosen for ``Ant``,
-# so we need to tweak them to get the desired behavior for our robot.
+env = gym.make(
+    "Ant-v5",
+    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
+    forward_reward_weight=0,
+    ctrl_cost_weight=0,
+    contact_cost_weight=0,
+    healthy_reward=0,
+    main_body=1,
+    healthy_z_range=(0, np.inf),
+    include_cfrc_ext_in_observation=True,
+    exclude_current_positions_from_observation=True,
+    reset_noise_scale=0,
+    frame_skip=1,
+    max_episode_steps=1000,
+)
 
 # %%
 # Step 2 - Tweaking the Environment Parameters
 # --------------------------------------------
 # Tweaking the environment parameters is essential to get the desired behavior for learning.
 # In the following subsections, the reader is encouraged to consult the documentation of
-# the arguments for more detailed information. We collect the arguments in a dictionary, ``settings``,
-# and make the environment with all of them at the end.
+# the arguments for more detailed information.
 
 # %%
 # Step 2.1 - Tweaking the Environment Simulation Parameters
@@ -99,12 +118,21 @@ env = gym.make("Ant-v5", xml_file="./mujoco_menagerie/unitree_go1/scene.xml")
 # Here we set it to 1000 to be consistent with the base ``Gymnasium/MuJoCo`` environments,
 # but if you need something higher you can set it so.
 
-settings = {
-    "xml_file": "./mujoco_menagerie/unitree_go1/scene.xml",
-    "frame_skip": 25,  # set dt=0.05
-    "reset_noise_scale": 0.05,  # set to avoid policy overfitting
-    "max_episode_steps": 1000,  # kept the same as the 'Ant' environment
-}
+env = gym.make(
+    "Ant-v5",
+    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
+    forward_reward_weight=0,
+    ctrl_cost_weight=0,
+    contact_cost_weight=0,
+    healthy_reward=0,
+    main_body=1,
+    healthy_z_range=(0, np.inf),
+    include_cfrc_ext_in_observation=True,
+    exclude_current_positions_from_observation=True,
+    reset_noise_scale=0.05,  # set to avoid policy overfitting
+    frame_skip=25,  # set dt=0.05
+    max_episode_steps=1000,  # kept at 1000
+)
 
 # %%
 # Step 2.2 - Tweaking the Environment Termination Parameters
@@ -123,8 +151,24 @@ settings = {
 # We could also set ``terminate_when_unhealthy=False`` to disable termination altogether,
 # which is not desirable in the case of ``Go1``.
 
-# set to avoid sampling steps where the robot has fallen or jumped too high
-settings["healthy_z_range"] = (0.195, 0.75)
+env = gym.make(
+    "Ant-v5",
+    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
+    forward_reward_weight=0,
+    ctrl_cost_weight=0,
+    contact_cost_weight=0,
+    healthy_reward=0,
+    main_body=1,
+    healthy_z_range=(
+        0.195,
+        0.75,
+    ),  # set to avoid sampling steps where the robot has fallen or jumped too high
+    include_cfrc_ext_in_observation=True,
+    exclude_current_positions_from_observation=True,
+    reset_noise_scale=0.05,
+    frame_skip=25,
+    max_episode_steps=1000,
+)
 
 # %%
 # If you need a different termination condition, you can write your own wrapper that overrides
@@ -151,12 +195,20 @@ settings["healthy_z_range"] = (0.195, 0.75)
 # of the ``forward_reward``; in the case of ``Go1`` it is the ``"trunk"``
 # (in most cases including this one, it can be left at the default value).
 
-settings.update(
+env = gym.make(
+    "Ant-v5",
+    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
     forward_reward_weight=1,  # kept the same as the 'Ant' environment
     ctrl_cost_weight=0,  # disabled because the actions of `Go1` are target joint angles
     contact_cost_weight=5e-4,  # kept the same as the 'Ant' environment
     healthy_reward=1,  # kept the same as the 'Ant' environment
     main_body=1,  # represents the "trunk" of the `Go1` robot
+    healthy_z_range=(0.195, 0.75),
+    include_cfrc_ext_in_observation=True,
+    exclude_current_positions_from_observation=True,
+    reset_noise_scale=0.05,
+    frame_skip=25,
+    max_episode_steps=1000,
 )
 
 # %%
@@ -171,9 +223,20 @@ settings.update(
 #
 # Here for ``Go1`` we have no particular reason to change them.
 
-settings.update(
+env = gym.make(
+    "Ant-v5",
+    xml_file="./mujoco_menagerie/unitree_go1/scene.xml",
+    forward_reward_weight=1,
+    ctrl_cost_weight=0,
+    contact_cost_weight=5e-4,
+    healthy_reward=1,
+    main_body=1,
+    healthy_z_range=(0.195, 0.75),
     include_cfrc_ext_in_observation=True,  # kept the same as the 'Ant' environment
     exclude_current_positions_from_observation=True,  # kept the same as the 'Ant' environment
+    reset_noise_scale=0.05,
+    frame_skip=25,
+    max_episode_steps=1000,
 )
 
 # %%
@@ -188,7 +251,6 @@ settings.update(
 # stands with its legs bent. There is no argument to select a keyframe, so after making the environment
 # we replace the initial joint positions, ``init_qpos``, that ``reset`` uses:
 
-env = gym.make("Ant-v5", **settings)
 env.unwrapped.init_qpos[:] = env.unwrapped.model.key("home").qpos
 
 # %%
