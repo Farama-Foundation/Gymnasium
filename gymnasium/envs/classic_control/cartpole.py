@@ -113,7 +113,7 @@ class CartPoleEnv(gym.Env[np.ndarray, int | np.ndarray]):
     * v0: Initial versions release.
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["human", "rgb_array"],
         "render_fps": 50,
     }
@@ -357,7 +357,7 @@ class CartPoleEnv(gym.Env[np.ndarray, int | np.ndarray]):
 class CartPoleVectorEnv(
     VectorEnv[npt.NDArray[np.float32], npt.NDArray[np.integer[Any]], np.ndarray]
 ):
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["rgb_array"],
         "render_fps": 50,
         "autoreset_mode": AutoresetMode.NEXT_STEP,

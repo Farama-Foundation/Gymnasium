@@ -1,0 +1,144 @@
+name: Merge passing Dependabot PRs
+
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  statuses: read
+
+concurrency: dependabot-merge
+
+jobs:
+  merge:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Squash merge verified Dependabot updates with green CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+        shell: python
+        run: |
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.request
+
+          # Use only GitHub metadata. Never check out a PR or execute its contents.
+          repo = os.environ["GITHUB_REPOSITORY"]
+          bot = "dependabot[bot]"
+          headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                     "Content-Type": "application/json"}
+
+          def read(request, retry=None):
+              if retry is None:
+                  retry = isinstance(request, str) or request.get_method() == "GET"
+              for attempt in range(4):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          return json.load(response)
+                  except (urllib.error.URLError, TimeoutError) as error:
+                      if not retry or attempt == 3:
+                          raise
+                      delay = 2 ** (attempt + 1)
+                      if isinstance(error, urllib.error.HTTPError):
+                          if error.code not in (429, 500, 502, 503, 504):
+                              raise
+                          retry_after = error.headers.get("Retry-After", "")
+                          if retry_after.isdigit():
+                              delay = max(delay, int(retry_after))
+                      print(f"::warning::Temporary API error; retrying in {delay}s")
+                      time.sleep(delay)
+
+          def api(path, payload=None):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/{path}", headers=headers,
+                  data=json.dumps(payload).encode() if payload else None,
+                  method=("POST" if path.endswith("/reviews") else "PUT") if payload else "GET")
+              return read(req)
+
+          def pages(path, key=None):
+              separator = "&" if "?" in path else "?"
+              page = 1
+              while True:
+                  result = api(f"{path}{separator}per_page=100&page={page}")
+                  rows = result[key] if key else result
+                  yield from rows
+                  if len(rows) < 100:
+                      return
+                  page += 1
+
+          def candidate(pr):
+              return (pr["state"] == "open" and not pr["draft"]
+                      and pr["user"]["login"] == bot
+                      and pr["base"]["ref"] == os.environ["BASE"]
+                      and (pr["head"]["repo"] or {}).get("full_name") == repo
+                      and pr["head"]["ref"].startswith("dependabot/"))
+
+          def green(sha):
+              runs = list(pages(f"commits/{sha}/check-runs?filter=latest", "check_runs"))
+              status = api(f"commits/{sha}/status")
+              if status["total_count"] and status["state"] != "success":
+                  return False
+              if any(r["status"] != "completed" or
+                     r["conclusion"] not in ("success", "skipped", "neutral") for r in runs):
+                  return False
+              return status["total_count"] > 0 or any(r["conclusion"] == "success" for r in runs)
+
+          def process(number):
+              path = f"pulls/{number}"
+              pr = api(path)
+              sha = pr["head"]["sha"]
+              if not candidate(pr):
+                  return "no longer eligible"
+              commits = list(pages(path + "/commits"))
+              if (not commits or len(commits) != pr["commits"] or commits[-1]["sha"] != sha
+                      or any((c["author"] or {}).get("login") != bot or
+                             not c["commit"]["verification"]["verified"] for c in commits)):
+                  return "requires manual review of commits"
+              if not green(sha):
+                  return "waiting for passing CI"
+              for delay in (0, 2, 4):
+                  time.sleep(delay)
+                  current = api(path)
+                  if not candidate(current) or current["head"]["sha"] != sha:
+                      return "PR changed"
+                  if current["mergeable_state"] != "unknown":
+                      break
+              if current["mergeable_state"] == "blocked":
+                  # Give at most one approval for this verified head. Never override a review.
+                  for review in pages(path + "/reviews"):
+                      if review["user"]["login"] == "github-actions[bot]" and review["commit_id"] == sha:
+                          return "already reviewed, waiting for remaining requirements"
+                  api(path + "/reviews", {"event": "APPROVE", "commit_id": sha})
+                  print(f"Approved verified Dependabot head for #{number}")
+                  time.sleep(3)
+                  current = api(path)
+                  if not candidate(current) or current["head"]["sha"] != sha or not green(sha):
+                      return "PR or CI changed after approval"
+              if current["mergeable_state"] != "clean" or not current["mergeable"]:
+                  return "waiting for merge requirements: " + current["mergeable_state"]
+              # GitHub enforces branch protections and rejects a changed head.
+              result = api(path + "/merge", {"merge_method": "squash", "sha": sha})
+              return result["message"]
+
+          numbers = [p["number"] for p in pages("pulls?state=open") if candidate(p)]
+          print(f"Found {len(numbers)} Dependabot PR(s)")
+          errors = []
+          for number in numbers:
+              try:
+                  print(f"#{number}: {process(number)}")
+              except urllib.error.HTTPError as error:
+                  if error.code in (405, 409):
+                      print(f"#{number}: merge blocked or PR changed, will retry")
+                  else:
+                      errors.append(f"#{number}: {error}")
+          if errors:
+              raise RuntimeError(", ".join(errors))

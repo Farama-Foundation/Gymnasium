@@ -73,7 +73,7 @@ Subclassing gymnasium.Env
 -------------------------
 
 Before learning how to create your own environment you should check out
-`the documentation of Gymnasium’s API </api/env>`__.
+:doc:`the documentation of Gymnasium’s API </api/env>`.
 
 To illustrate the process of subclassing ``gymnasium.Env``, we will
 implement a very simplistic game, called ``GridWorldEnv``. We will write
@@ -438,8 +438,8 @@ class GridWorldEnv(gym.Env):
 #
 # The keyword argument ``max_episode_steps=300`` will ensure that
 # GridWorld environments that are instantiated via ``gymnasium.make`` will
-# be wrapped in a ``TimeLimit`` wrapper (see `the wrapper
-# documentation </api/wrappers>`__ for more information). The episode
+# be wrapped in a ``TimeLimit`` wrapper (see :doc:`the wrapper
+# documentation </api/wrappers>` for more information). The episode
 # then ends if the agent has reached the target (``terminated=True``)
 # *or* 300 steps have been executed in the current episode
 # (``truncated=True``).
@@ -555,7 +555,7 @@ class GridWorldEnv(gym.Env):
 # or we want to modify the behavior of an environment that is provided by
 # Gymnasium or some other party. Wrappers allow us to do this without
 # changing the environment implementation or adding any boilerplate code.
-# Check out the `wrapper documentation </api/wrappers/>`__ for details on
+# Check out the :doc:`wrapper documentation </api/wrappers>` for details on
 # how to use wrappers and instructions for implementing your own. In our
 # example, observations cannot be used directly in learning code because
 # they are dictionaries. However, we don’t actually need to touch our

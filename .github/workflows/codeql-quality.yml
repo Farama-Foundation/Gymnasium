@@ -1,0 +1,81 @@
+name: CodeQL quality on new PRs
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          config: |
+            disable-default-queries: true
+            packs:
+              - codeql/${{ matrix.language }}-queries:codeql-suites/${{ matrix.language }}-code-quality.qls
+      - uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+          upload-database: false
+          output: ${{ runner.temp }}/quality
+      - name: Annotate quality findings on changed lines
+        shell: bash
+        run: |
+          python3 -I - <<'PY'
+          import json, os, re, subprocess
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          def escape(text):
+              return (text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                      .replace(',', '%2C').replace(':', '%3A'))
+
+          # The first parent of the PR merge commit is the base revision.
+          diff = subprocess.check_output([
+              'git', '-c', 'core.quotePath=false', 'diff', '--no-color',
+              '--unified=0', 'HEAD^1', 'HEAD', '--'
+          ]).decode(errors='replace')
+          ranges = {}
+          spans = []
+          for line in diff.split('\n'):
+              if line.startswith('+++ b/'):
+                  spans = ranges.setdefault(line[6:].rstrip('\t'), [])
+              elif match := re.match(r'@@ -[0-9,]+ \+(\d+)(?:,(\d+))? @@', line):
+                  start = int(match[1])
+                  spans.append(range(start, start + int(match[2] or 1)))
+
+          reports = list((Path(os.environ['RUNNER_TEMP']) / 'quality').rglob('*.sarif'))
+          if not reports:
+              raise SystemExit('CodeQL produced no quality report')
+          count = 0
+          for report in reports:
+              for run in json.loads(report.read_text())['runs']:
+                  for result in run.get('results', []):
+                      for location in result.get('locations', []):
+                          loc = location.get('physicalLocation', {})
+                          uri = loc.get('artifactLocation', {}).get('uri', '')
+                          path = os.path.relpath(unquote(urlsplit(uri).path) or '.')
+                          row = loc.get('region', {}).get('startLine', 0)
+                          if any(row in span for span in ranges.get(path, [])):
+                              title = escape(result.get('ruleId', 'CodeQL quality'))
+                              message = escape(result['message']['text'])
+                              print(f'::warning file={escape(path)},line={row},title={title}::{message}')
+                              count += 1
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              print(f'CodeQL found {count} quality findings on changed lines.', file=summary)
+          PY
