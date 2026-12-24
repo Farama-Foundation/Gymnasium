@@ -25,44 +25,53 @@ We will show how to create a wrapper by
 
 Before following this tutorial, make sure to check out the docs of the [`gymnasium.wrappers`](../../api/wrappers.md#module-gymnasium.wrappers) module.
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 21-34 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 21-38 -->
 
 ## Inheriting from [`gymnasium.ObservationWrapper`](../../api/wrappers/observation_wrappers.md#gymnasium.ObservationWrapper)
 
 Observation wrappers are useful if you want to apply some function to the observations that are returned
 by an environment. If you implement an observation wrapper, you only need to define this transformation
 by implementing the [`gymnasium.ObservationWrapper.observation()`](../../api/wrappers/observation_wrappers.md#gymnasium.ObservationWrapper.observation) method. Moreover, you should remember to
-update the observation space, if the transformation changes the shape of observations (e.g. by transforming
-dictionaries into numpy arrays, as in the following example).
+update the observation space, if the transformation changes the shape, bounds or dtype of observations (e.g. by
+transforming dictionaries into numpy arrays, as in the following example).
 
 Imagine you have a 2D navigation task where the environment returns dictionaries as observations with
 keys `"agent"` and `"target"` (like the `GridWorldEnv` from [Make your own custom environment](environment_creation.md)). A common thing to do
 might be to throw away some degrees of freedom and only consider the position of the target relative to the agent,
 i.e. `observation["target"] - observation["agent"]`. For this, you could implement an observation wrapper like
-this:
+this.
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 34-54 -->
+The wrappers in this tutorial also inherit from [`gymnasium.utils.RecordConstructorArgs`](../../api/utils.md#gymnasium.utils.RecordConstructorArgs) and pass it their
+constructor arguments (except `env`). This records the arguments in `env.spec`, so that the wrapped environment can
+be recreated with `gym.make(env.spec)`. Without it, `gym.make` raises an error for the spec of a wrapped environment:
+
+<!-- GENERATED FROM PYTHON SOURCE LINES 38-63 -->
 ```default
 import numpy as np
 
 import gymnasium as gym
 from gymnasium import ActionWrapper, ObservationWrapper, RewardWrapper, Wrapper
 from gymnasium.spaces import Box, Discrete
+from gymnasium.utils import RecordConstructorArgs
 
 
-class RelativePosition(ObservationWrapper):
+class RelativePosition(ObservationWrapper, RecordConstructorArgs):
     def __init__(self, env):
+        RecordConstructorArgs.__init__(self)
         super().__init__(env)
+        agent, target = env.observation_space["agent"], env.observation_space["target"]
+        # the smallest and largest possible differences between the two positions
         self.observation_space = Box(
-            shape=(2,), low=-np.inf, high=np.inf, dtype=np.float32
+            low=target.low - agent.high,
+            high=target.high - agent.low,
+            dtype=target.dtype,
         )
 
     def observation(self, obs):
-        # cast to the dtype of the new observation space (the positions are integers)
-        return (obs["target"] - obs["agent"]).astype(np.float32)
+        return obs["target"] - obs["agent"]
 ```
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 55-64 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 64-74 -->
 
 ## Inheriting from [`gymnasium.ActionWrapper`](../../api/wrappers/action_wrappers.md#gymnasium.ActionWrapper)
 
@@ -72,12 +81,14 @@ If you implement an action wrapper, you need to define that transformation by im
 by updating the action space of the wrapper.
 
 Let’s say you have an environment with action space of type [`gymnasium.spaces.Box`](../../api/spaces/fundamental.md#gymnasium.spaces.Box), but you would only like
-to use a finite subset of actions. Then, you might want to implement the following wrapper:
+to use a finite subset of actions, e.g., to use an algorithm that only supports discrete actions like DQN. Then, you might
+want to implement the following wrapper, which we use to apply a torque of -2, 0 or 2 in *Pendulum*:
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 64-84 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 74-97 -->
 ```default
-class DiscreteActions(ActionWrapper):
+class DiscreteActions(ActionWrapper, RecordConstructorArgs):
     def __init__(self, env, disc_to_cont):
+        RecordConstructorArgs.__init__(self, disc_to_cont=disc_to_cont)
         super().__init__(env)
         self.disc_to_cont = disc_to_cont
         self.action_space = Discrete(len(disc_to_cont))
@@ -86,15 +97,17 @@ class DiscreteActions(ActionWrapper):
         return self.disc_to_cont[act]
 
 
-env = gym.make("LunarLanderContinuous-v3")
-print(env.action_space)  # Box(-1.0, 1.0, (2,), float32)
+env = gym.make("Pendulum-v1")
+print(env.action_space)  # Box(-2.0, 2.0, (1,), float32)
 wrapped_env = DiscreteActions(
-    env, [np.array([1, 0]), np.array([-1, 0]), np.array([0, 1]), np.array([0, -1])]
+    env,
+    # use the dtype of the original action space, so that the actions are contained in it
+    [np.array([torque], dtype=np.float32) for torque in (-2, 0, 2)],
 )
-print(wrapped_env.action_space)  # Discrete(4)
+print(wrapped_env.action_space)  # Discrete(3)
 ```
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 85-94 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 98-108 -->
 
 ## Inheriting from [`gymnasium.RewardWrapper`](../../api/wrappers/reward_wrappers.md#gymnasium.RewardWrapper)
 
@@ -102,26 +115,36 @@ Reward wrappers are used to transform the reward that is returned by an environm
 As for the previous wrappers, you need to specify that transformation by implementing the
 [`gymnasium.RewardWrapper.reward()`](../../api/wrappers/reward_wrappers.md#gymnasium.RewardWrapper.reward) method.
 
-Let us look at an example: Sometimes (especially when we do not have control over the reward
-because it is intrinsic), we want to clip the reward to a range to gain some numerical stability.
-To do that, we could, for instance, implement the following wrapper:
+Let us look at an example: Sometimes (especially when the scale of the reward varies a lot), we want to clip
+the reward to a range to gain some numerical stability. To do that, we could, for instance, implement the following
+wrapper (Gymnasium already includes this one, as [`gymnasium.wrappers.ClipReward`](../../api/wrappers/reward_wrappers.md#gymnasium.wrappers.ClipReward)). The rewards of *Pendulum*
+are between about -16.3 and 0, which we clip to between -1 and 0:
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 94-108 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 108-131 -->
 ```default
 from typing import SupportsFloat
 
 
-class ClipReward(RewardWrapper):
+class ClipReward(RewardWrapper, RecordConstructorArgs):
     def __init__(self, env, min_reward, max_reward):
+        RecordConstructorArgs.__init__(
+            self, min_reward=min_reward, max_reward=max_reward
+        )
         super().__init__(env)
         self.min_reward = min_reward
         self.max_reward = max_reward
 
     def reward(self, r: SupportsFloat) -> SupportsFloat:
         return np.clip(r, self.min_reward, self.max_reward)
+
+
+env = ClipReward(gym.make("Pendulum-v1"), min_reward=-1, max_reward=0)
+env.reset(seed=42)
+_, reward, _, _, _ = env.step(env.action_space.sample())
+print(reward)
 ```
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 109-129 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 132-152 -->
 
 ## Inheriting from [`gymnasium.Wrapper`](../../api/wrappers.md#gymnasium.Wrapper)
 
@@ -144,10 +167,11 @@ terminating at that point. This changes the reward, the termination signal and t
 [`gymnasium.Wrapper.step()`](../../api/wrappers.md#gymnasium.Wrapper.step). The last two entries of Reacher’s observation are the fingertip position relative to
 the target:
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 129-151 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 152-175 -->
 ```default
-class ReacherSparseReward(Wrapper):
+class ReacherSparseReward(Wrapper, RecordConstructorArgs):
     def __init__(self, env, distance_threshold=0.02):
+        RecordConstructorArgs.__init__(self, distance_threshold=distance_threshold)
         super().__init__(env)
         self.distance_threshold = distance_threshold
 
@@ -167,22 +191,29 @@ obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
 print(reward, terminated, info["is_success"])
 ```
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 152-157 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 176-183 -->
 
 ## Wrappers without a subclass, and vector wrappers
 
 For a simple transformation, you don’t need to write a class: [`gymnasium.wrappers.TransformObservation`](../../api/wrappers/observation_wrappers.md#gymnasium.wrappers.TransformObservation),
 [`gymnasium.wrappers.TransformAction`](../../api/wrappers/action_wrappers.md#gymnasium.wrappers.TransformAction) and [`gymnasium.wrappers.TransformReward`](../../api/wrappers/reward_wrappers.md#gymnasium.wrappers.TransformReward) take a function
-(for example, a `lambda`) and apply it to the observations, actions or rewards:
+(for example, a `lambda`) and apply it to the observations, actions or rewards.
+`TransformObservation` and `TransformAction` also require the new observation or action space, or `None` if the
+function doesn’t change the space:
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 157-162 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 183-193 -->
 ```default
-from gymnasium.wrappers import TransformReward
+from gymnasium.wrappers import TransformObservation, TransformReward
 
 env = TransformReward(gym.make("CartPole-v1"), lambda r: 0.01 * r)
+env = TransformObservation(
+    env,
+    lambda obs: obs[:2],
+    Box(env.observation_space.low[:2], env.observation_space.high[:2]),
+)
 ```
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 163-167 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 194-198 -->
 
 Vector environments have their own wrapper base classes, [`gymnasium.vector.VectorWrapper`](../../api/vector/wrappers.md#gymnasium.vector.VectorWrapper),
 [`gymnasium.vector.VectorObservationWrapper`](../../api/vector/wrappers.md#gymnasium.vector.VectorObservationWrapper), [`gymnasium.vector.VectorActionWrapper`](../../api/vector/wrappers.md#gymnasium.vector.VectorActionWrapper) and

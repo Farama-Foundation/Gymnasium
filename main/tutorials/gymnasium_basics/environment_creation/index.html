@@ -589,7 +589,7 @@ declaration of <code class="docutils literal notranslate"><span class="pre">Grid
         <span class="bp">self</span><span class="o">.</span><span class="n">window_size</span> <span class="o">=</span> <span class="mi">512</span>  <span class="c1"># The size of the PyGame window</span>
 
         <span class="c1"># Observations are dictionaries with the agent's and the target's location.</span>
-        <span class="c1"># Each location is encoded as an element of {0, ..., `size`}^2, i.e. MultiDiscrete([size, size]).</span>
+        <span class="c1"># Each location is a [row, col] array of integers between 0 and `size - 1`.</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">observation_space</span> <span class="o">=</span> <span class="n">spaces</span><span class="o">.</span><span class="n">Dict</span><span class="p">(</span>
             <span class="p">{</span>
                 <span class="s2">"agent"</span><span class="p">:</span> <span class="n">spaces</span><span class="o">.</span><span class="n">Box</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">size</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">2</span><span class="p">,),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">),</span>
@@ -851,9 +851,12 @@ must be registered as follows. We will choose to put this code in
 <p>The environment ID consists of three components, two of which are
 optional: an optional namespace (here: <code class="docutils literal notranslate"><span class="pre">gymnasium_env</span></code>), a mandatory
 name (here: <code class="docutils literal notranslate"><span class="pre">GridWorld</span></code>) and an optional but recommended version
-(here: v0). It might have also been registered as <code class="docutils literal notranslate"><span class="pre">GridWorld-v0</span></code> (the
-recommended approach), <code class="docutils literal notranslate"><span class="pre">GridWorld</span></code> or <code class="docutils literal notranslate"><span class="pre">gymnasium_env/GridWorld</span></code>, and
-the appropriate ID should then be used during environment creation.</p>
+(here: v0). It might have also been registered as <code class="docutils literal notranslate"><span class="pre">GridWorld-v0</span></code>,
+<code class="docutils literal notranslate"><span class="pre">GridWorld</span></code> or <code class="docutils literal notranslate"><span class="pre">gymnasium_env/GridWorld</span></code>, and the appropriate ID
+should then be used during environment creation. We recommend the full
+format, as the namespace avoids clashes with other packages’
+environments and the version lets you change the environment later
+without breaking reproducibility.</p>
 <p>The keyword argument <code class="docutils literal notranslate"><span class="pre">max_episode_steps=300</span></code> will ensure that
 GridWorld environments that are instantiated via <code class="docutils literal notranslate"><span class="pre">gymnasium.make</span></code> will
 be wrapped in a <code class="docutils literal notranslate"><span class="pre">TimeLimit</span></code> wrapper (see <a class="reference internal" href="../../../api/wrappers/"><span class="doc">the wrapper
@@ -954,7 +957,6 @@ to do so is as follows:</p>
 <span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
 <span class="w">  </span><span class="s2">"gymnasium"</span><span class="p">,</span>
 <span class="w">  </span><span class="s2">"pygame-ce&gt;=2.1.3"</span><span class="p">,</span>
-<span class="w">  </span><span class="s2">"pre-commit"</span><span class="p">,</span>
 <span class="p">]</span>
 </pre></div>
 </div>
@@ -984,6 +986,34 @@ the environment’s constructor yourself. Some may find this approach more
 pythonic and environments that are instantiated like this are also
 perfectly fine (but remember to add wrappers as well!).</p>
 </section>
+<section id="testing-your-environment">
+<h2>Testing Your Environment<a class="headerlink" href="#testing-your-environment" title="Link to this heading">¶</a></h2>
+<p>Before training an agent, use
+<a class="reference internal" href="../../../api/utils/#gymnasium.utils.env_checker.check_env" title="gymnasium.utils.env_checker.check_env"><code class="xref py py-func docutils literal notranslate"><span class="pre">gymnasium.utils.env_checker.check_env()</span></code></a> to check that your
+environment follows the Gymnasium API, for example that observations are
+in the observation space and that <code class="docutils literal notranslate"><span class="pre">reset</span></code> is deterministic for a given
+seed. The checker should be given the environment without any wrappers,
+so we pass <code class="docutils literal notranslate"><span class="pre">env.unwrapped</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># tests/test_grid_world.py</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium_env</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gymnasium.utils.env_checker</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_env</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_check_env</span><span class="p">():</span>
+    <span class="n">env</span> <span class="o">=</span> <span class="n">gymnasium</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s1">'gymnasium_env/GridWorld-v0'</span><span class="p">)</span>
+    <span class="c1"># The render check creates the environment in every render mode, including "human",</span>
+    <span class="c1"># remove `skip_render_check=True` to run it on a machine with a display</span>
+    <span class="n">check_env</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="p">,</span> <span class="n">skip_render_check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">check_env</span></code> raises an error if the environment breaks the API, and
+warns about things that are likely to be mistakes. It doesn’t test the
+logic of your environment, so add your own tests for it, e.g., that
+reaching the target gives a reward of 1 and terminates the episode. Then
+run the tests with <code class="docutils literal notranslate"><span class="pre">pytest</span></code>, ideally in your continuous integration.</p>
+</section>
 <section id="using-wrappers">
 <h2>Using Wrappers<a class="headerlink" href="#using-wrappers" title="Link to this heading">¶</a></h2>
 <p>Oftentimes, we want to use different variants of a custom environment,
@@ -992,9 +1022,9 @@ Gymnasium or some other party. Wrappers allow us to do this without
 changing the environment implementation or adding any boilerplate code.
 Check out the <a class="reference internal" href="../../../api/wrappers/"><span class="doc">wrapper documentation</span></a> for details on
 how to use wrappers and instructions for implementing your own. In our
-example, observations cannot be used directly in learning code because
-they are dictionaries. However, we don’t actually need to touch our
-environment implementation to fix this! We can simply add a wrapper on
+example, observations are dictionaries, which many learning libraries
+and neural networks can’t use directly. However, we don’t actually need to
+touch our environment implementation to fix this! We can simply add a wrapper on
 top of environment instances to flatten observations into a single
 array:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span>
@@ -1122,6 +1152,7 @@ in <code class="docutils literal notranslate"><span class="pre">gymnasium_env/wr
 <li><a class="reference internal" href="#registering-envs">Registering Envs</a></li>
 <li><a class="reference internal" href="#creating-a-package">Creating a Package</a></li>
 <li><a class="reference internal" href="#creating-environment-instances">Creating Environment Instances</a></li>
+<li><a class="reference internal" href="#testing-your-environment">Testing Your Environment</a></li>
 <li><a class="reference internal" href="#using-wrappers">Using Wrappers</a></li>
 </ul>
 </li>

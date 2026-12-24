@@ -65,8 +65,8 @@ $$
 This is where the distinction between termination and truncation becomes important. When an episode ends due to
 termination we don’t bootstrap, when it ends due to truncation, we bootstrap.
 
-While using gymnasium environments, the `done` signal (default for < v0.26) is frequently used to determine whether to
-bootstrap or not. However, this is incorrect since it does not differentiate between termination and truncation.
+In code written for OpenAI Gym < v0.26, the `done` signal is frequently used to determine whether to bootstrap or
+not. However, this is incorrect since it does not differentiate between termination and truncation.
 
 A simple example of value functions is shown below. This is an illustrative example and not part of any specific algorithm.
 
@@ -82,23 +82,23 @@ This is incorrect in the case of episode ending due to a truncation, where boots
 ## Solution
 
 From v0.26 onwards, Gymnasium’s `env.step` API returns both termination and truncation information explicitly.
-In the previous version truncation information was supplied through the info key `TimeLimit.truncated`.
+In previous versions of OpenAI Gym, truncation information was supplied through the info key `TimeLimit.truncated`.
 The correct way to handle terminations and truncations now is,
 
 ```python
-# terminated = done and 'TimeLimit.truncated' not in info
+# terminated = done and not info.get("TimeLimit.truncated", False)
 # This was needed in previous versions.
 
 vf_target = rew + gamma * (1 - terminated) * vf_next_state
 ```
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 86-110 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 86-112 -->
 
 ## Vector environments
 
-With a vector environment, each sub-environment resets automatically when its episode ends, so the observation
+With a vector environment, by default each sub-environment resets automatically when its episode ends, so the observation
 needed to bootstrap a truncated episode depends on the autoreset mode
-(`gymnasium.vector.AutoresetMode`, readable from `envs.metadata["autoreset_mode"]`, see [Vectorize](../../api/vector.md)):
+(`gymnasium.vector.AutoresetMode`, readable from `envs.metadata["autoreset_mode"]`, see [Autoreset Mode](../../api/vector/autoreset.md)):
 
 - `NEXT_STEP` (the default): the step on which the episode ends returns the final observation as usual, so
   `vf_next_state` can be computed from `next_obs`. The *following* call to `step` resets that
@@ -107,6 +107,8 @@ needed to bootstrap a truncated episode depends on the autoreset mode
 - `SAME_STEP`: the sub-environment is reset within the same step, so `next_obs` is already the first
   observation of the next episode. The final observation is in `info["final_obs"]`, for the sub-environments
   where `info["_final_obs"]` is `True`.
+- `DISABLED`: sub-environments are only reset when you call `envs.reset`, so `vf_next_state` can be computed from
+  `next_obs`.
 
 ```python
 # SAME_STEP autoreset mode

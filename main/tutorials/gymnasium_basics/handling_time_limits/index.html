@@ -501,8 +501,8 @@ Q-Learning, the error between <code class="docutils literal notranslate"><span c
 </div>
 <p>This is where the distinction between termination and truncation becomes important. When an episode ends due to
 termination we don’t bootstrap, when it ends due to truncation, we bootstrap.</p>
-<p>While using gymnasium environments, the <code class="docutils literal notranslate"><span class="pre">done</span></code> signal (default for &lt; v0.26) is frequently used to determine whether to
-bootstrap or not. However, this is incorrect since it does not differentiate between termination and truncation.</p>
+<p>In code written for OpenAI Gym &lt; v0.26, the <code class="docutils literal notranslate"><span class="pre">done</span></code> signal is frequently used to determine whether to bootstrap or
+not. However, this is incorrect since it does not differentiate between termination and truncation.</p>
 <p>A simple example of value functions is shown below. This is an illustrative example and not part of any specific algorithm.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># INCORRECT</span>
 <span class="n">vf_target</span> <span class="o">=</span> <span class="n">rew</span> <span class="o">+</span> <span class="n">gamma</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">done</span><span class="p">)</span> <span class="o">*</span> <span class="n">vf_next_state</span>
@@ -513,9 +513,9 @@ bootstrap or not. However, this is incorrect since it does not differentiate bet
 <section id="solution">
 <h2>Solution<a class="headerlink" href="#solution" title="Link to this heading">¶</a></h2>
 <p>From v0.26 onwards, Gymnasium’s <code class="docutils literal notranslate"><span class="pre">env.step</span></code> API returns both termination and truncation information explicitly.
-In the previous version truncation information was supplied through the info key <code class="docutils literal notranslate"><span class="pre">TimeLimit.truncated</span></code>.
+In previous versions of OpenAI Gym, truncation information was supplied through the info key <code class="docutils literal notranslate"><span class="pre">TimeLimit.truncated</span></code>.
 The correct way to handle terminations and truncations now is,</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># terminated = done and 'TimeLimit.truncated' not in info</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># terminated = done and not info.get("TimeLimit.truncated", False)</span>
 <span class="c1"># This was needed in previous versions.</span>
 
 <span class="n">vf_target</span> <span class="o">=</span> <span class="n">rew</span> <span class="o">+</span> <span class="n">gamma</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">terminated</span><span class="p">)</span> <span class="o">*</span> <span class="n">vf_next_state</span>
@@ -524,9 +524,9 @@ The correct way to handle terminations and truncations now is,</p>
 </section>
 <section id="vector-environments">
 <h2>Vector environments<a class="headerlink" href="#vector-environments" title="Link to this heading">¶</a></h2>
-<p>With a vector environment, each sub-environment resets automatically when its episode ends, so the observation
+<p>With a vector environment, by default each sub-environment resets automatically when its episode ends, so the observation
 needed to bootstrap a truncated episode depends on the autoreset mode
-(<code class="docutils literal notranslate"><span class="pre">gymnasium.vector.AutoresetMode</span></code>, readable from <code class="docutils literal notranslate"><span class="pre">envs.metadata[&quot;autoreset_mode&quot;]</span></code>, see <a class="reference internal" href="../../../api/vector/"><span class="doc">Vectorize</span></a>):</p>
+(<code class="docutils literal notranslate"><span class="pre">gymnasium.vector.AutoresetMode</span></code>, readable from <code class="docutils literal notranslate"><span class="pre">envs.metadata[&quot;autoreset_mode&quot;]</span></code>, see <a class="reference internal" href="../../../api/vector/autoreset/"><span class="doc">Autoreset Mode</span></a>):</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">NEXT_STEP</span></code> (the default): the step on which the episode ends returns the final observation as usual, so
 <code class="docutils literal notranslate"><span class="pre">vf_next_state</span></code> can be computed from <code class="docutils literal notranslate"><span class="pre">next_obs</span></code>. The <em>following</em> call to <code class="docutils literal notranslate"><span class="pre">step</span></code> resets that
@@ -535,6 +535,8 @@ of the update (see <a class="reference internal" href="../../training_agents/vec
 <li><p><code class="docutils literal notranslate"><span class="pre">SAME_STEP</span></code>: the sub-environment is reset within the same step, so <code class="docutils literal notranslate"><span class="pre">next_obs</span></code> is already the first
 observation of the next episode. The final observation is in <code class="docutils literal notranslate"><span class="pre">info[&quot;final_obs&quot;]</span></code>, for the sub-environments
 where <code class="docutils literal notranslate"><span class="pre">info[&quot;_final_obs&quot;]</span></code> is <code class="docutils literal notranslate"><span class="pre">True</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">DISABLED</span></code>: sub-environments are only reset when you call <code class="docutils literal notranslate"><span class="pre">envs.reset</span></code>, so <code class="docutils literal notranslate"><span class="pre">vf_next_state</span></code> can be computed from
+<code class="docutils literal notranslate"><span class="pre">next_obs</span></code>.</p></li>
 </ul>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># SAME_STEP autoreset mode</span>
 <span class="n">next_obs</span><span class="p">,</span> <span class="n">rew</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">envs</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">actions</span><span class="p">)</span>

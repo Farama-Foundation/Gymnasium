@@ -471,7 +471,7 @@ environment, and where to find the function-based and vector wrappers.</p></li>
 bootstrapping should stop only on <code class="docutils literal notranslate"><span class="pre">terminated</span></code>, and how this works with vector environments.</p></li>
 <li><p><strong>Load custom quadruped robot environments</strong> - pass an MJCF or URDF model to a MuJoCo environment
 with the <code class="docutils literal notranslate"><span class="pre">xml_file</span></code> argument, then tune its simulation, termination, reward and observation
-parameters.</p></li>
+parameters, and its starting pose.</p></li>
 </ul>
 </section>
 <section id="requirements">
@@ -484,8 +484,8 @@ parameters.</p></li>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">copier</span> <span class="pre">&quot;gymnasium[classic-control]&quot;</span></code> for <em>Make your own custom environment</em>, which
 walks through the Copier template and renders the example environment with <code class="docutils literal notranslate"><span class="pre">pygame</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;gymnasium[box2d,mujoco]&quot;</span></code> for <em>Implementing custom wrappers</em>, which wraps
-<code class="docutils literal notranslate"><span class="pre">LunarLanderContinuous-v3</span></code> and <code class="docutils literal notranslate"><span class="pre">Reacher-v5</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;gymnasium[mujoco]&quot;</span></code> for <em>Implementing custom wrappers</em>, which wraps
+<code class="docutils literal notranslate"><span class="pre">Reacher-v5</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;gymnasium[mujoco]&quot;</span></code> for <em>Load custom quadruped robot environments</em>, which wraps
 <code class="docutils literal notranslate"><span class="pre">Ant-v5</span></code>.</p></li>
 </ul>

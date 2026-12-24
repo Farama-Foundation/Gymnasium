@@ -475,6 +475,7 @@
 <li><p>Tweak the environment termination parameters.</p></li>
 <li><p>Tweak the environment reward parameters.</p></li>
 <li><p>Tweak the environment observation parameters.</p></li>
+<li><p>Set the starting pose.</p></li>
 </ol>
 </li>
 <li><p>Train an agent to move your robot.</p></li>
@@ -527,7 +528,7 @@ termination, reward and observation arguments, which we will tweak in the next s
     <span class="n">main_body</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
     <span class="n">healthy_z_range</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">),</span>
     <span class="n">include_cfrc_ext_in_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">reset_noise_scale</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
     <span class="n">frame_skip</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
     <span class="n">max_episode_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
@@ -553,7 +554,8 @@ The <code class="docutils literal notranslate"><span class="pre">Go1</span></cod
 <p>To avoid overfitting the policy, <code class="docutils literal notranslate"><span class="pre">reset_noise_scale</span></code> should be set to a value appropriate
 to the size of the robot. We want the value to be as large as possible without the initial
 distribution of states being invalid (<code class="docutils literal notranslate"><span class="pre">Terminal</span></code> regardless of control actions);
-for <code class="docutils literal notranslate"><span class="pre">Go1</span></code> we choose a value of <code class="docutils literal notranslate"><span class="pre">0.1</span></code>.</p>
+for <code class="docutils literal notranslate"><span class="pre">Go1</span></code> we choose a value of <code class="docutils literal notranslate"><span class="pre">0.05</span></code>, as with the default of <code class="docutils literal notranslate"><span class="pre">0.1</span></code> some episodes would start with the
+robot below the minimum height that we set in the next step.</p>
 <p>And <code class="docutils literal notranslate"><span class="pre">max_episode_steps</span></code> determines the number of steps per episode before <code class="docutils literal notranslate"><span class="pre">truncation</span></code>.
 Here we set it to 1000 to be consistent with the base <code class="docutils literal notranslate"><span class="pre">Gymnasium/MuJoCo</span></code> environments,
 but if you need something higher you can set it so.</p>
@@ -567,8 +569,8 @@ but if you need something higher you can set it so.</p>
     <span class="n">main_body</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
     <span class="n">healthy_z_range</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">),</span>
     <span class="n">include_cfrc_ext_in_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-    <span class="n">reset_noise_scale</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>  <span class="c1"># set to avoid policy overfitting</span>
+    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">reset_noise_scale</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>  <span class="c1"># set to avoid policy overfitting</span>
     <span class="n">frame_skip</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>  <span class="c1"># set dt=0.05</span>
     <span class="n">max_episode_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>  <span class="c1"># kept at 1000</span>
 <span class="p">)</span>
@@ -584,7 +586,7 @@ or jumps really high. Here we have to choose a value that is logical for the hei
 for <code class="docutils literal notranslate"><span class="pre">Go1</span></code> we choose <code class="docutils literal notranslate"><span class="pre">(0.195,</span> <span class="pre">0.75)</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code class="docutils literal notranslate"><span class="pre">healthy_z_range</span></code> checks the absolute value of the height of the robot,
+<p><code class="docutils literal notranslate"><span class="pre">healthy_z_range</span></code> checks the z-coordinate of the robot in the world frame, not its height above the terrain,
 so if your scene contains different levels of elevation it should be set to <code class="docutils literal notranslate"><span class="pre">(-np.inf,</span> <span class="pre">np.inf)</span></code>.</p>
 </div>
 <p>We could also set <code class="docutils literal notranslate"><span class="pre">terminate_when_unhealthy=False</span></code> to disable termination altogether,
@@ -602,8 +604,8 @@ which is not desirable in the case of <code class="docutils literal notranslate"
         <span class="mf">0.75</span><span class="p">,</span>
     <span class="p">),</span>  <span class="c1"># set to avoid sampling steps where the robot has fallen or jumped too high</span>
     <span class="n">include_cfrc_ext_in_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-    <span class="n">reset_noise_scale</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">reset_noise_scale</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
     <span class="n">frame_skip</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>
     <span class="n">max_episode_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
 <span class="p">)</span>
@@ -619,7 +621,12 @@ which is not desirable in the case of <code class="docutils literal notranslate"
 <p>For the arguments <code class="docutils literal notranslate"><span class="pre">forward_reward_weight</span></code>, <code class="docutils literal notranslate"><span class="pre">ctrl_cost_weight</span></code>, <code class="docutils literal notranslate"><span class="pre">contact_cost_weight</span></code> and <code class="docutils literal notranslate"><span class="pre">healthy_reward</span></code>
 we have to pick values that make sense for our robot. You can use the default <code class="docutils literal notranslate"><span class="pre">MuJoCo/Ant</span></code>
 parameters for reference and tweak them if a change is needed for your environment.
-In the case of <code class="docutils literal notranslate"><span class="pre">Go1</span></code> we only change the <code class="docutils literal notranslate"><span class="pre">ctrl_cost_weight</span></code> since it has a higher actuator force range.</p>
+In the case of <code class="docutils literal notranslate"><span class="pre">Go1</span></code> we only change the <code class="docutils literal notranslate"><span class="pre">ctrl_cost_weight</span></code>, setting it to <code class="docutils literal notranslate"><span class="pre">0</span></code>. The control cost is the
+weighted sum of the squared actions, and the actions of <code class="docutils literal notranslate"><span class="pre">Go1</span></code> are target joint angles (in radians) for its
+position actuators, rather than torques as in <code class="docutils literal notranslate"><span class="pre">Ant</span></code>. The cost would therefore penalise the robot for standing:
+with the default weight of <code class="docutils literal notranslate"><span class="pre">0.5</span></code>, holding the “home” pose of the model costs about <code class="docutils literal notranslate"><span class="pre">8.1</span></code> per step, far
+outweighing the <code class="docutils literal notranslate"><span class="pre">healthy_reward</span></code> of <code class="docutils literal notranslate"><span class="pre">1</span></code>. To encourage smooth or efficient movement, you could instead write a
+wrapper that penalises the distance of the action from the “home” pose, or from the previous action.</p>
 <p>For the argument <code class="docutils literal notranslate"><span class="pre">main_body</span></code> we have to choose which body part is the main body
 (usually called something like “torso” or “trunk” in the model file) for the calculation
 of the <code class="docutils literal notranslate"><span class="pre">forward_reward</span></code>; in the case of <code class="docutils literal notranslate"><span class="pre">Go1</span></code> it is the <code class="docutils literal notranslate"><span class="pre">&quot;trunk&quot;</span></code>
@@ -628,14 +635,14 @@ of the <code class="docutils literal notranslate"><span class="pre">forward_rewa
     <span class="s2">"Ant-v5"</span><span class="p">,</span>
     <span class="n">xml_file</span><span class="o">=</span><span class="s2">"./mujoco_menagerie/unitree_go1/scene.xml"</span><span class="p">,</span>
     <span class="n">forward_reward_weight</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>  <span class="c1"># kept the same as the 'Ant' environment</span>
-    <span class="n">ctrl_cost_weight</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>  <span class="c1"># changed because of the stronger motors of `Go1`</span>
+    <span class="n">ctrl_cost_weight</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>  <span class="c1"># disabled because the actions of `Go1` are target joint angles</span>
     <span class="n">contact_cost_weight</span><span class="o">=</span><span class="mf">5e-4</span><span class="p">,</span>  <span class="c1"># kept the same as the 'Ant' environment</span>
     <span class="n">healthy_reward</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>  <span class="c1"># kept the same as the 'Ant' environment</span>
     <span class="n">main_body</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>  <span class="c1"># represents the "trunk" of the `Go1` robot</span>
     <span class="n">healthy_z_range</span><span class="o">=</span><span class="p">(</span><span class="mf">0.195</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">),</span>
     <span class="n">include_cfrc_ext_in_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-    <span class="n">reset_noise_scale</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">reset_noise_scale</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
     <span class="n">frame_skip</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>
     <span class="n">max_episode_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
 <span class="p">)</span>
@@ -653,14 +660,14 @@ of the <code class="docutils literal notranslate"><span class="pre">forward_rewa
     <span class="s2">"Ant-v5"</span><span class="p">,</span>
     <span class="n">xml_file</span><span class="o">=</span><span class="s2">"./mujoco_menagerie/unitree_go1/scene.xml"</span><span class="p">,</span>
     <span class="n">forward_reward_weight</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
-    <span class="n">ctrl_cost_weight</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
+    <span class="n">ctrl_cost_weight</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
     <span class="n">contact_cost_weight</span><span class="o">=</span><span class="mf">5e-4</span><span class="p">,</span>
     <span class="n">healthy_reward</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
     <span class="n">main_body</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
     <span class="n">healthy_z_range</span><span class="o">=</span><span class="p">(</span><span class="mf">0.195</span><span class="p">,</span> <span class="mf">0.75</span><span class="p">),</span>
     <span class="n">include_cfrc_ext_in_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># kept the same as the 'Ant' environment</span>
-    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>  <span class="c1"># kept the same as the 'Ant' environment</span>
-    <span class="n">reset_noise_scale</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span>
+    <span class="n">exclude_current_positions_from_observation</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>  <span class="c1"># kept the same as the 'Ant' environment</span>
+    <span class="n">reset_noise_scale</span><span class="o">=</span><span class="mf">0.05</span><span class="p">,</span>
     <span class="n">frame_skip</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span>
     <span class="n">max_episode_steps</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span>
 <span class="p">)</span>
@@ -668,6 +675,18 @@ of the <code class="docutils literal notranslate"><span class="pre">forward_rewa
 </div>
 <p>If you need additional observation elements (such as additional sensors),
 you can write your own <a class="reference internal" href="../../../api/wrappers/observation_wrappers/#gymnasium.ObservationWrapper" title="gymnasium.ObservationWrapper"><code class="xref py py-class docutils literal notranslate"><span class="pre">gymnasium.ObservationWrapper</span></code></a> (see <a class="reference internal" href="../implementing_custom_wrappers/"><span class="doc">Implementing Custom Wrappers</span></a>).</p>
+</section>
+<section id="step-2-5-setting-the-starting-pose">
+<h2>Step 2.5 - Setting the Starting Pose<a class="headerlink" href="#step-2-5-setting-the-starting-pose" title="Link to this heading">¶</a></h2>
+<p>By default, each episode starts from the reference pose of the model (plus the reset noise). For <code class="docutils literal notranslate"><span class="pre">Go1</span></code> this is
+with straight legs, which its actuators can’t hold. The model file also defines a “home” keyframe, in which the robot
+stands with its legs bent. There is no argument to select a keyframe, so after making the environment
+we replace the initial joint positions, <code class="docutils literal notranslate"><span class="pre">init_qpos</span></code>, that <code class="docutils literal notranslate"><span class="pre">reset</span></code> uses:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="o">.</span><span class="n">init_qpos</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="s2">"home"</span><span class="p">)</span><span class="o">.</span><span class="n">qpos</span>
+</pre></div>
+</div>
+<p>If your model doesn’t have a keyframe, you can set <code class="docutils literal notranslate"><span class="pre">init_qpos</span></code> to the joint positions of a stable pose yourself.
+To set it for every environment that you make, e.g., for a vector environment, make the environment in a function.</p>
 </section>
 <section id="step-3-train-your-agent">
 <h2>Step 3 - Train your Agent<a class="headerlink" href="#step-3-train-your-agent" title="Link to this heading">¶</a></h2>
@@ -677,7 +696,8 @@ during training that some environment parameters were not as desired;
 feel free to go back to step 2 and change anything as needed.</p>
 <a class="reference internal image-reference" href="https://github.com/Kallinteris-Andreas/Gymnasium-kalli/assets/30759571/bf1797a3-264d-47de-b14c-e3c16072f695"><img alt="The Go1 robot in the environment" src="https://github.com/Kallinteris-Andreas/Gymnasium-kalli/assets/30759571/bf1797a3-264d-47de-b14c-e3c16072f695" width="400" />
 </a>
-<p>Before training, we check that the environment runs by taking random actions for a few steps.
+<p>Before training, we check that the environment runs by taking random actions for a few steps
+(with random actions, the robot falls and the episode terminates after only a few steps).
 Replace <code class="docutils literal notranslate"><span class="pre">env.action_space.sample()</span></code> with the actions of your agent.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
 
@@ -790,6 +810,7 @@ reaching speeds of up to 4.7 m/s, the maximum speed according to the manufacture
 <li><a class="reference internal" href="#step-2-2-tweaking-the-environment-termination-parameters">Step 2.2 - Tweaking the Environment Termination Parameters</a></li>
 <li><a class="reference internal" href="#step-2-3-tweaking-the-environment-reward-parameters">Step 2.3 - Tweaking the Environment Reward Parameters</a></li>
 <li><a class="reference internal" href="#step-2-4-tweaking-the-environment-observation-parameters">Step 2.4 - Tweaking the Environment Observation Parameters</a></li>
+<li><a class="reference internal" href="#step-2-5-setting-the-starting-pose">Step 2.5 - Setting the Starting Pose</a></li>
 <li><a class="reference internal" href="#step-3-train-your-agent">Step 3 - Train your Agent</a></li>
 <li><a class="reference internal" href="#epilogue">Epilogue</a></li>
 </ul>

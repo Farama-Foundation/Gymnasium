@@ -475,30 +475,38 @@ This will save you a lot of boilerplate code.</p>
 <p>Observation wrappers are useful if you want to apply some function to the observations that are returned
 by an environment. If you implement an observation wrapper, you only need to define this transformation
 by implementing the <a class="reference internal" href="../../../api/wrappers/observation_wrappers/#gymnasium.ObservationWrapper.observation" title="gymnasium.ObservationWrapper.observation"><code class="xref py py-meth docutils literal notranslate"><span class="pre">gymnasium.ObservationWrapper.observation()</span></code></a> method. Moreover, you should remember to
-update the observation space, if the transformation changes the shape of observations (e.g. by transforming
-dictionaries into numpy arrays, as in the following example).</p>
+update the observation space, if the transformation changes the shape, bounds or dtype of observations (e.g. by
+transforming dictionaries into numpy arrays, as in the following example).</p>
 <p>Imagine you have a 2D navigation task where the environment returns dictionaries as observations with
 keys <code class="docutils literal notranslate"><span class="pre">&quot;agent&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;target&quot;</span></code> (like the <code class="docutils literal notranslate"><span class="pre">GridWorldEnv</span></code> from <a class="reference internal" href="../environment_creation/"><span class="doc">Make your own custom environment</span></a>). A common thing to do
 might be to throw away some degrees of freedom and only consider the position of the target relative to the agent,
 i.e. <code class="docutils literal notranslate"><span class="pre">observation[&quot;target&quot;]</span> <span class="pre">-</span> <span class="pre">observation[&quot;agent&quot;]</span></code>. For this, you could implement an observation wrapper like
-this:</p>
+this.</p>
+<p>The wrappers in this tutorial also inherit from <a class="reference internal" href="../../../api/utils/#gymnasium.utils.RecordConstructorArgs" title="gymnasium.utils.RecordConstructorArgs"><code class="xref py py-class docutils literal notranslate"><span class="pre">gymnasium.utils.RecordConstructorArgs</span></code></a> and pass it their
+constructor arguments (except <code class="docutils literal notranslate"><span class="pre">env</span></code>). This records the arguments in <code class="docutils literal notranslate"><span class="pre">env.spec</span></code>, so that the wrapped environment can
+be recreated with <code class="docutils literal notranslate"><span class="pre">gym.make(env.spec)</span></code>. Without it, <code class="docutils literal notranslate"><span class="pre">gym.make</span></code> raises an error for the spec of a wrapped environment:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="kn">import</span> <span class="n">ActionWrapper</span><span class="p">,</span> <span class="n">ObservationWrapper</span><span class="p">,</span> <span class="n">RewardWrapper</span><span class="p">,</span> <span class="n">Wrapper</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">gymnasium.spaces</span><span class="w"> </span><span class="kn">import</span> <span class="n">Box</span><span class="p">,</span> <span class="n">Discrete</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">gymnasium.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordConstructorArgs</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">RelativePosition</span><span class="p">(</span><span class="n">ObservationWrapper</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">RelativePosition</span><span class="p">(</span><span class="n">ObservationWrapper</span><span class="p">,</span> <span class="n">RecordConstructorArgs</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">env</span><span class="p">):</span>
+        <span class="n">RecordConstructorArgs</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
+        <span class="n">agent</span><span class="p">,</span> <span class="n">target</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">[</span><span class="s2">"agent"</span><span class="p">],</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">[</span><span class="s2">"target"</span><span class="p">]</span>
+        <span class="c1"># the smallest and largest possible differences between the two positions</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">observation_space</span> <span class="o">=</span> <span class="n">Box</span><span class="p">(</span>
-            <span class="n">shape</span><span class="o">=</span><span class="p">(</span><span class="mi">2</span><span class="p">,),</span> <span class="n">low</span><span class="o">=-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">high</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span>
+            <span class="n">low</span><span class="o">=</span><span class="n">target</span><span class="o">.</span><span class="n">low</span> <span class="o">-</span> <span class="n">agent</span><span class="o">.</span><span class="n">high</span><span class="p">,</span>
+            <span class="n">high</span><span class="o">=</span><span class="n">target</span><span class="o">.</span><span class="n">high</span> <span class="o">-</span> <span class="n">agent</span><span class="o">.</span><span class="n">low</span><span class="p">,</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">target</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span>
         <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">observation</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">obs</span><span class="p">):</span>
-        <span class="c1"># cast to the dtype of the new observation space (the positions are integers)</span>
-        <span class="k">return</span> <span class="p">(</span><span class="n">obs</span><span class="p">[</span><span class="s2">"target"</span><span class="p">]</span> <span class="o">-</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"agent"</span><span class="p">])</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"target"</span><span class="p">]</span> <span class="o">-</span> <span class="n">obs</span><span class="p">[</span><span class="s2">"agent"</span><span class="p">]</span>
 </pre></div>
 </div>
 </section>
@@ -509,9 +517,11 @@ If you implement an action wrapper, you need to define that transformation by im
 <a class="reference internal" href="../../../api/wrappers/action_wrappers/#gymnasium.ActionWrapper.action" title="gymnasium.ActionWrapper.action"><code class="xref py py-meth docutils literal notranslate"><span class="pre">gymnasium.ActionWrapper.action()</span></code></a>. Moreover, you should specify the domain of that transformation
 by updating the action space of the wrapper.</p>
 <p>Let’s say you have an environment with action space of type <a class="reference internal" href="../../../api/spaces/fundamental/#gymnasium.spaces.Box" title="gymnasium.spaces.Box"><code class="xref py py-class docutils literal notranslate"><span class="pre">gymnasium.spaces.Box</span></code></a>, but you would only like
-to use a finite subset of actions. Then, you might want to implement the following wrapper:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">DiscreteActions</span><span class="p">(</span><span class="n">ActionWrapper</span><span class="p">):</span>
+to use a finite subset of actions, e.g., to use an algorithm that only supports discrete actions like DQN. Then, you might
+want to implement the following wrapper, which we use to apply a torque of -2, 0 or 2 in <em>Pendulum</em>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">DiscreteActions</span><span class="p">(</span><span class="n">ActionWrapper</span><span class="p">,</span> <span class="n">RecordConstructorArgs</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">env</span><span class="p">,</span> <span class="n">disc_to_cont</span><span class="p">):</span>
+        <span class="n">RecordConstructorArgs</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">disc_to_cont</span><span class="o">=</span><span class="n">disc_to_cont</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">disc_to_cont</span> <span class="o">=</span> <span class="n">disc_to_cont</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">action_space</span> <span class="o">=</span> <span class="n">Discrete</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">disc_to_cont</span><span class="p">))</span>
@@ -520,12 +530,14 @@ to use a finite subset of actions. Then, you might want to implement the followi
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">disc_to_cont</span><span class="p">[</span><span class="n">act</span><span class="p">]</span>
 
 
-<span class="n">env</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"LunarLanderContinuous-v3"</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">)</span>  <span class="c1"># Box(-1.0, 1.0, (2,), float32)</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"Pendulum-v1"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="p">)</span>  <span class="c1"># Box(-2.0, 2.0, (1,), float32)</span>
 <span class="n">wrapped_env</span> <span class="o">=</span> <span class="n">DiscreteActions</span><span class="p">(</span>
-    <span class="n">env</span><span class="p">,</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">])]</span>
+    <span class="n">env</span><span class="p">,</span>
+    <span class="c1"># use the dtype of the original action space, so that the actions are contained in it</span>
+    <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">torque</span><span class="p">],</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="k">for</span> <span class="n">torque</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">)],</span>
 <span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">wrapped_env</span><span class="o">.</span><span class="n">action_space</span><span class="p">)</span>  <span class="c1"># Discrete(4)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">wrapped_env</span><span class="o">.</span><span class="n">action_space</span><span class="p">)</span>  <span class="c1"># Discrete(3)</span>
 </pre></div>
 </div>
 </section>
@@ -534,20 +546,30 @@ to use a finite subset of actions. Then, you might want to implement the followi
 <p>Reward wrappers are used to transform the reward that is returned by an environment.
 As for the previous wrappers, you need to specify that transformation by implementing the
 <a class="reference internal" href="../../../api/wrappers/reward_wrappers/#gymnasium.RewardWrapper.reward" title="gymnasium.RewardWrapper.reward"><code class="xref py py-meth docutils literal notranslate"><span class="pre">gymnasium.RewardWrapper.reward()</span></code></a> method.</p>
-<p>Let us look at an example: Sometimes (especially when we do not have control over the reward
-because it is intrinsic), we want to clip the reward to a range to gain some numerical stability.
-To do that, we could, for instance, implement the following wrapper:</p>
+<p>Let us look at an example: Sometimes (especially when the scale of the reward varies a lot), we want to clip
+the reward to a range to gain some numerical stability. To do that, we could, for instance, implement the following
+wrapper (Gymnasium already includes this one, as <a class="reference internal" href="../../../api/wrappers/reward_wrappers/#gymnasium.wrappers.ClipReward" title="gymnasium.wrappers.ClipReward"><code class="xref py py-class docutils literal notranslate"><span class="pre">gymnasium.wrappers.ClipReward</span></code></a>). The rewards of <em>Pendulum</em>
+are between about -16.3 and 0, which we clip to between -1 and 0:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">SupportsFloat</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">ClipReward</span><span class="p">(</span><span class="n">RewardWrapper</span><span class="p">):</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">ClipReward</span><span class="p">(</span><span class="n">RewardWrapper</span><span class="p">,</span> <span class="n">RecordConstructorArgs</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">env</span><span class="p">,</span> <span class="n">min_reward</span><span class="p">,</span> <span class="n">max_reward</span><span class="p">):</span>
+        <span class="n">RecordConstructorArgs</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span> <span class="n">min_reward</span><span class="o">=</span><span class="n">min_reward</span><span class="p">,</span> <span class="n">max_reward</span><span class="o">=</span><span class="n">max_reward</span>
+        <span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">min_reward</span> <span class="o">=</span> <span class="n">min_reward</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">max_reward</span> <span class="o">=</span> <span class="n">max_reward</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">reward</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">r</span><span class="p">:</span> <span class="n">SupportsFloat</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">SupportsFloat</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">min_reward</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">max_reward</span><span class="p">)</span>
+
+
+<span class="n">env</span> <span class="o">=</span> <span class="n">ClipReward</span><span class="p">(</span><span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"Pendulum-v1"</span><span class="p">),</span> <span class="n">min_reward</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_reward</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">42</span><span class="p">)</span>
+<span class="n">_</span><span class="p">,</span> <span class="n">reward</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">reward</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -570,8 +592,9 @@ goal-reaching task: a reward of 1 when the fingertip is within some distance of 
 terminating at that point. This changes the reward, the termination signal and the <code class="docutils literal notranslate"><span class="pre">info</span></code> at once, so we override
 <a class="reference internal" href="../../../api/wrappers/#gymnasium.Wrapper.step" title="gymnasium.Wrapper.step"><code class="xref py py-meth docutils literal notranslate"><span class="pre">gymnasium.Wrapper.step()</span></code></a>. The last two entries of Reacher’s observation are the fingertip position relative to
 the target:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">ReacherSparseReward</span><span class="p">(</span><span class="n">Wrapper</span><span class="p">):</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span><span class="w"> </span><span class="nc">ReacherSparseReward</span><span class="p">(</span><span class="n">Wrapper</span><span class="p">,</span> <span class="n">RecordConstructorArgs</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">env</span><span class="p">,</span> <span class="n">distance_threshold</span><span class="o">=</span><span class="mf">0.02</span><span class="p">):</span>
+        <span class="n">RecordConstructorArgs</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">distance_threshold</span><span class="o">=</span><span class="n">distance_threshold</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">distance_threshold</span> <span class="o">=</span> <span class="n">distance_threshold</span>
 
@@ -596,10 +619,17 @@ the target:</p>
 <h2>Wrappers without a subclass, and vector wrappers<a class="headerlink" href="#wrappers-without-a-subclass-and-vector-wrappers" title="Link to this heading">¶</a></h2>
 <p>For a simple transformation, you don’t need to write a class: <a class="reference internal" href="../../../api/wrappers/observation_wrappers/#gymnasium.wrappers.TransformObservation" title="gymnasium.wrappers.TransformObservation"><code class="xref py py-class docutils literal notranslate"><span class="pre">gymnasium.wrappers.TransformObservation</span></code></a>,
 <a class="reference internal" href="../../../api/wrappers/action_wrappers/#gymnasium.wrappers.TransformAction" title="gymnasium.wrappers.TransformAction"><code class="xref py py-class docutils literal notranslate"><span class="pre">gymnasium.wrappers.TransformAction</span></code></a> and <a class="reference internal" href="../../../api/wrappers/reward_wrappers/#gymnasium.wrappers.TransformReward" title="gymnasium.wrappers.TransformReward"><code class="xref py py-class docutils literal notranslate"><span class="pre">gymnasium.wrappers.TransformReward</span></code></a> take a function
-(for example, a <code class="docutils literal notranslate"><span class="pre">lambda</span></code>) and apply it to the observations, actions or rewards:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gymnasium.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformReward</span>
+(for example, a <code class="docutils literal notranslate"><span class="pre">lambda</span></code>) and apply it to the observations, actions or rewards.
+<code class="docutils literal notranslate"><span class="pre">TransformObservation</span></code> and <code class="docutils literal notranslate"><span class="pre">TransformAction</span></code> also require the new observation or action space, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if the
+function doesn’t change the space:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">gymnasium.wrappers</span><span class="w"> </span><span class="kn">import</span> <span class="n">TransformObservation</span><span class="p">,</span> <span class="n">TransformReward</span>
 
 <span class="n">env</span> <span class="o">=</span> <span class="n">TransformReward</span><span class="p">(</span><span class="n">gym</span><span class="o">.</span><span class="n">make</span><span class="p">(</span><span class="s2">"CartPole-v1"</span><span class="p">),</span> <span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="mf">0.01</span> <span class="o">*</span> <span class="n">r</span><span class="p">)</span>
+<span class="n">env</span> <span class="o">=</span> <span class="n">TransformObservation</span><span class="p">(</span>
+    <span class="n">env</span><span class="p">,</span>
+    <span class="k">lambda</span> <span class="n">obs</span><span class="p">:</span> <span class="n">obs</span><span class="p">[:</span><span class="mi">2</span><span class="p">],</span>
+    <span class="n">Box</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="o">.</span><span class="n">low</span><span class="p">[:</span><span class="mi">2</span><span class="p">],</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="o">.</span><span class="n">high</span><span class="p">[:</span><span class="mi">2</span><span class="p">]),</span>
+<span class="p">)</span>
 </pre></div>
 </div>
 <p>Vector environments have their own wrapper base classes, <a class="reference internal" href="../../../api/vector/wrappers/#gymnasium.vector.VectorWrapper" title="gymnasium.vector.VectorWrapper"><code class="xref py py-class docutils literal notranslate"><span class="pre">gymnasium.vector.VectorWrapper</span></code></a>,

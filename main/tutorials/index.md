@@ -94,7 +94,7 @@ script can be downloaded from the same page to run and modify locally.
   bootstrapping should stop only on `terminated`, and how this works with vector environments.
 - **Load custom quadruped robot environments** - pass an MJCF or URDF model to a MuJoCo environment
   with the `xml_file` argument, then tune its simulation, termination, reward and observation
-  parameters.
+  parameters, and its starting pose.
 
 ## Requirements
 
@@ -108,8 +108,8 @@ Three of the tutorials also use optional dependencies:
 
 - `pip install copier "gymnasium[classic-control]"` for *Make your own custom environment*, which
   walks through the Copier template and renders the example environment with `pygame`.
-- `pip install "gymnasium[box2d,mujoco]"` for *Implementing custom wrappers*, which wraps
-  `LunarLanderContinuous-v3` and `Reacher-v5`.
+- `pip install "gymnasium[mujoco]"` for *Implementing custom wrappers*, which wraps
+  `Reacher-v5`.
 - `pip install "gymnasium[mujoco]"` for *Load custom quadruped robot environments*, which wraps
   `Ant-v5`.
 

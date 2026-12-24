@@ -110,9 +110,9 @@ are stepped in a single call and the observations, rewards, terminations and tru
 
 Resets the environment.
 
-#### step(action: ActType)
+#### step(actions: ActType)
 
-Steps through the environment using the action.
+Steps through the environment using the actions.
 
 #### render()
 

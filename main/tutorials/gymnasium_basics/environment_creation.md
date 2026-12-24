@@ -156,7 +156,7 @@ class GridWorldEnv(gym.Env):
         self.window_size = 512  # The size of the PyGame window
 
         # Observations are dictionaries with the agent's and the target's location.
-        # Each location is encoded as an element of {0, ..., `size`}^2, i.e. MultiDiscrete([size, size]).
+        # Each location is a [row, col] array of integers between 0 and `size - 1`.
         self.observation_space = spaces.Dict(
             {
                 "agent": spaces.Box(0, size - 1, shape=(2,), dtype=int),
@@ -449,14 +449,17 @@ register(
 )
 ```
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 432-495 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 432-498 -->
 
 The environment ID consists of three components, two of which are
 optional: an optional namespace (here: `gymnasium_env`), a mandatory
 name (here: `GridWorld`) and an optional but recommended version
-(here: v0). It might have also been registered as `GridWorld-v0` (the
-recommended approach), `GridWorld` or `gymnasium_env/GridWorld`, and
-the appropriate ID should then be used during environment creation.
+(here: v0). It might have also been registered as `GridWorld-v0`,
+`GridWorld` or `gymnasium_env/GridWorld`, and the appropriate ID
+should then be used during environment creation. We recommend the full
+format, as the namespace avoids clashes with other packages’
+environments and the version lets you change the environment later
+without breaking reproducibility.
 
 The keyword argument `max_episode_steps=300` will ensure that
 GridWorld environments that are instantiated via `gymnasium.make` will
@@ -506,7 +509,7 @@ into a third-party codebase (eg. learning library). This lets you
 register your environment without needing to edit the library’s source
 code.
 
-<!-- GENERATED FROM PYTHON SOURCE LINES 497-593 -->
+<!-- GENERATED FROM PYTHON SOURCE LINES 500-626 -->
 
 ## Creating a Package
 
@@ -525,7 +528,6 @@ version = "0.0.1"
 dependencies = [
   "gymnasium",
   "pygame-ce>=2.1.3",
-  "pre-commit",
 ]
 ```
 
@@ -560,6 +562,36 @@ the environment’s constructor yourself. Some may find this approach more
 pythonic and environments that are instantiated like this are also
 perfectly fine (but remember to add wrappers as well!).
 
+## Testing Your Environment
+
+Before training an agent, use
+[`gymnasium.utils.env_checker.check_env()`](../../api/utils.md#gymnasium.utils.env_checker.check_env) to check that your
+environment follows the Gymnasium API, for example that observations are
+in the observation space and that `reset` is deterministic for a given
+seed. The checker should be given the environment without any wrappers,
+so we pass `env.unwrapped`:
+
+```python
+# tests/test_grid_world.py
+
+import gymnasium
+import gymnasium_env
+from gymnasium.utils.env_checker import check_env
+
+
+def test_check_env():
+    env = gymnasium.make('gymnasium_env/GridWorld-v0')
+    # The render check creates the environment in every render mode, including "human",
+    # remove `skip_render_check=True` to run it on a machine with a display
+    check_env(env.unwrapped, skip_render_check=True)
+```
+
+`check_env` raises an error if the environment breaks the API, and
+warns about things that are likely to be mistakes. It doesn’t test the
+logic of your environment, so add your own tests for it, e.g., that
+reaching the target gives a reward of 1 and terminates the episode. Then
+run the tests with `pytest`, ideally in your continuous integration.
+
 ## Using Wrappers
 
 Oftentimes, we want to use different variants of a custom environment,
@@ -568,9 +600,9 @@ Gymnasium or some other party. Wrappers allow us to do this without
 changing the environment implementation or adding any boilerplate code.
 Check out the [wrapper documentation](../../api/wrappers.md) for details on
 how to use wrappers and instructions for implementing your own. In our
-example, observations cannot be used directly in learning code because
-they are dictionaries. However, we don’t actually need to touch our
-environment implementation to fix this! We can simply add a wrapper on
+example, observations are dictionaries, which many learning libraries
+and neural networks can’t use directly. However, we don’t actually need to
+touch our environment implementation to fix this! We can simply add a wrapper on
 top of environment instances to flatten observations into a single
 array:
 
