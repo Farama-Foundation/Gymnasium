@@ -432,7 +432,7 @@ class CartPoleVectorEnv(
         self.steps_beyond_terminated = None
 
     def step(
-        self, action: npt.NDArray[np.integer[Any]]
+        self, actions: npt.NDArray[np.integer[Any]]
     ) -> tuple[
         npt.NDArray[np.float32],
         npt.NDArray[np.float32],
@@ -440,13 +440,13 @@ class CartPoleVectorEnv(
         npt.NDArray[np.bool_],
         dict[str, Any],
     ]:
-        assert self.action_space.contains(action), (
-            f"{action!r} ({type(action)}) invalid"
+        assert self.action_space.contains(actions), (
+            f"{actions!r} ({type(actions)}) invalid"
         )
         assert self.state is not None, "Call reset before using step method."
 
         x, x_dot, theta, theta_dot = self.state
-        force = np.sign(action - 0.5) * self.force_mag
+        force = np.sign(actions - 0.5) * self.force_mag
         costheta = np.cos(theta)
         sintheta = np.sin(theta)
 
