@@ -535,6 +535,9 @@
 
 <span class="sd">        This will construct the space :math:`\{\text{start}, ..., \text{start} + n - 1\}`.</span>
 
+<span class="sd">        The dtype must be able to represent every value of the space and the number of</span>
+<span class="sd">        elements ``n`` itself, otherwise a ``ValueError`` is raised.</span>
+
 <span class="sd">        Args:</span>
 <span class="sd">            n (int): The number of elements of this space.</span>
 <span class="sd">            seed: Optionally, you can use this argument to seed the RNG that is used to sample from the ``Dict`` space.</span>
@@ -561,7 +564,21 @@
                 <span class="sa">f</span><span class="s2">"Invalid Discrete dtype (</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">), must be an integer dtype"</span>
             <span class="p">)</span>
 
+        <span class="c1"># the count must fit the dtype too, a NumPy integer ``n`` would silently wrap</span>
+        <span class="n">dtype_info</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">iinfo</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">dtype_info</span><span class="o">.</span><span class="n">max</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"n=</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s2"> is not representable by dtype </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2">."</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">type</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+
+        <span class="c1"># check that the range of values is representable in the dtype</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+        <span class="n">largest</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">dtype_info</span><span class="o">.</span><span class="n">min</span> <span class="o">&lt;=</span> <span class="n">start</span> <span class="ow">and</span> <span class="n">largest</span> <span class="o">&lt;=</span> <span class="n">dtype_info</span><span class="o">.</span><span class="n">max</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"The space values </span><span class="si">{</span><span class="n">start</span><span class="si">}</span><span class="s2">..</span><span class="si">{</span><span class="n">largest</span><span class="si">}</span><span class="s2"> are not representable by the "</span>
+                <span class="sa">f</span><span class="s2">"dtype </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="si">}</span><span class="s2"> (valid range </span><span class="si">{</span><span class="n">dtype_info</span><span class="o">.</span><span class="n">min</span><span class="si">}</span><span class="s2">..</span><span class="si">{</span><span class="n">dtype_info</span><span class="o">.</span><span class="n">max</span><span class="si">}</span><span class="s2">)."</span>
+            <span class="p">)</span>
+
         <span class="bp">self</span><span class="o">.</span><span class="n">start</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="o">.</span><span class="n">type</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">((),</span> <span class="bp">self</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span>
 
