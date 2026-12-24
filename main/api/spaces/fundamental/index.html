@@ -731,7 +731,7 @@ if <code class="docutils literal notranslate"><span class="pre">nvec</span></cod
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>nvec</strong> – vector of counts of each categorical variable. This will usually be a list of integers. However,
 you may also pass a more complicated numpy array if you’d like the space to have several axes.</p></li>
-<li><p><strong>dtype</strong> – This should be some kind of integer type.</p></li>
+<li><p><strong>dtype</strong> – This should be some kind of integer type. All categorical ranges must fit within it.</p></li>
 <li><p><strong>seed</strong> – Optionally, you can use this argument to seed the RNG that is used to sample from the space.</p></li>
 <li><p><strong>start</strong> – Optionally, the starting value the element of each class will take (defaults to 0).</p></li>
 </ul>

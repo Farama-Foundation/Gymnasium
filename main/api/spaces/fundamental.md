@@ -225,7 +225,7 @@ array([[0, 0],
 * **Parameters:**
   * **nvec** – vector of counts of each categorical variable. This will usually be a list of integers. However,
     you may also pass a more complicated numpy array if you’d like the space to have several axes.
-  * **dtype** – This should be some kind of integer type.
+  * **dtype** – This should be some kind of integer type. All categorical ranges must fit within it.
   * **seed** – Optionally, you can use this argument to seed the RNG that is used to sample from the space.
   * **start** – Optionally, the starting value the element of each class will take (defaults to 0).
 

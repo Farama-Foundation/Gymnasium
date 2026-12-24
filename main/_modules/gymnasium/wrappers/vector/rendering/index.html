@@ -446,7 +446,6 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
-<span class="kn">import</span><span class="w"> </span><span class="nn">gc</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Sequence</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
@@ -697,7 +696,6 @@
     <span class="n">has_autoreset</span><span class="p">:</span> <span class="nb">bool</span>
     <span class="n">episode_trigger</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="n">step_trigger</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
-    <span class="n">gc_trigger</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
     <span class="n">disable_logger</span><span class="p">:</span> <span class="nb">bool</span>
     <span class="n">record_first_only</span><span class="p">:</span> <span class="nb">bool</span>
     <span class="n">video_aspect_ratio</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span>
@@ -725,7 +723,6 @@
         <span class="n">name_prefix</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"rl-video"</span><span class="p">,</span>
         <span class="n">fps</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">disable_logger</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-        <span class="n">gc_trigger</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">int</span><span class="p">],</span> <span class="nb">bool</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">episode</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Wrapper records videos of environment rollouts.</span>
 
@@ -743,7 +740,6 @@
 <span class="sd">            fps (int): The frame per second in the video. Provides a custom video fps for environment, if ``None`` then</span>
 <span class="sd">                the environment metadata ``render_fps`` key is used if it exists, otherwise a default value of 30 is used.</span>
 <span class="sd">            disable_logger (bool): Whether to disable moviepy logger or not, default it is disabled</span>
-<span class="sd">            gc_trigger: Function that accepts an integer and returns ``True`` iff garbage collection should be performed after this episode</span>
 
 <span class="sd">        Note:</span>
 <span class="sd">            For vector environments that use same-step autoreset (see https://farama.org/Vector-Autoreset-Mode for more details)</span>
@@ -788,7 +784,6 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">episode_trigger</span> <span class="o">=</span> <span class="n">episode_trigger</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">step_trigger</span> <span class="o">=</span> <span class="n">step_trigger</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">disable_logger</span> <span class="o">=</span> <span class="n">disable_logger</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">gc_trigger</span> <span class="o">=</span> <span class="n">gc_trigger</span>
 
         <span class="bp">self</span><span class="o">.</span><span class="n">record_first_only</span> <span class="o">=</span> <span class="n">record_first_only</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">video_aspect_ratio</span> <span class="o">=</span> <span class="n">video_aspect_ratio</span>
@@ -973,13 +968,11 @@
             <span class="n">clip</span><span class="o">.</span><span class="n">write_videofile</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">logger</span><span class="o">=</span><span class="n">moviepy_logger</span><span class="p">)</span>
             <span class="k">del</span> <span class="n">clip</span>
 
-        <span class="k">del</span> <span class="bp">self</span><span class="o">.</span><span class="n">recorded_frames</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">recorded_frames</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="c1"># MoviePy &lt;= 2.2.1 clips contain a reference cycle, keeping their frames alive until garbage collected.</span>
+        <span class="c1"># The clip shares this list, so emptying it, rather than replacing it, frees the frames immediately.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">recorded_frames</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">recording</span> <span class="o">=</span> <span class="kc">False</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_video_name</span> <span class="o">=</span> <span class="kc">None</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">gc_trigger</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">gc_trigger</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">episode_id</span><span class="p">):</span>
-            <span class="n">gc</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__del__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Warn the user in case last video wasn't saved."""</span>

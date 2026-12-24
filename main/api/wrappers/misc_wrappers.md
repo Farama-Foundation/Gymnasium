@@ -57,7 +57,7 @@ Change logs:
   * **env** – The environment to apply the wrapper
   * **max_episode_steps** – the environment step after which the episode is truncated (`elapsed >= max_episode_steps`)
 
-### *class* gymnasium.wrappers.RecordVideo(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], video_folder: str, episode_trigger: Callable[[int], bool] | None = None, step_trigger: Callable[[int], bool] | None = None, video_length: int = 0, name_prefix: str = 'rl-video', fps: int | None = None, disable_logger: bool = True, gc_trigger: Callable[[int], bool] | None = lambda episode: ...)
+### *class* gymnasium.wrappers.RecordVideo(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], video_folder: str, episode_trigger: Callable[[int], bool] | None = None, step_trigger: Callable[[int], bool] | None = None, video_length: int = 0, name_prefix: str = 'rl-video', fps: int | None = None, disable_logger: bool = True)
 
 Records videos of environment episodes using the environment’s render function.
 
@@ -142,7 +142,6 @@ Change logs:
   * **fps** (*int*) – The frame per second in the video. Provides a custom video fps for environment, if `None` then
     the environment metadata `render_fps` key is used if it exists, otherwise a default value of 30 is used.
   * **disable_logger** (*bool*) – Whether to disable moviepy logger or not, default it is disabled
-  * **gc_trigger** – Function that accepts an integer and returns `True` iff garbage collection should be performed after this episode
 
 ### *class* gymnasium.wrappers.RecordEpisodeStatistics(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], buffer_length: int = 100, stats_key: str = 'episode')
 

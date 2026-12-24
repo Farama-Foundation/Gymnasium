@@ -348,7 +348,7 @@ Moreover, the most recent rewards and episode lengths are stored in buffers that
   * **buffer_length** – The size of the buffers `return_queue`, `length_queue` and `time_queue`
   * **stats_key** – The info key to save the data
 
-### *class* gymnasium.wrappers.vector.RecordVideo(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), ndarray], video_folder: str, video_aspect_ratio: tuple[int, int] = (1, 1), record_first_only: bool = False, episode_trigger: Callable[[int], bool] | None = None, step_trigger: Callable[[int], bool] | None = None, video_length: int = 0, name_prefix: str = 'rl-video', fps: int | None = None, disable_logger: bool = True, gc_trigger: Callable[[int], bool] | None = lambda episode: ...)
+### *class* gymnasium.wrappers.vector.RecordVideo(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType), ndarray], video_folder: str, video_aspect_ratio: tuple[int, int] = (1, 1), record_first_only: bool = False, episode_trigger: Callable[[int], bool] | None = None, step_trigger: Callable[[int], bool] | None = None, video_length: int = 0, name_prefix: str = 'rl-video', fps: int | None = None, disable_logger: bool = True)
 
 Adds support for video recording for Vector-based environments.
 
@@ -391,7 +391,6 @@ Examples - Run 5 environments for 200 timesteps, and save the video every 5 epis
   * **fps** (*int*) – The frame per second in the video. Provides a custom video fps for environment, if `None` then
     the environment metadata `render_fps` key is used if it exists, otherwise a default value of 30 is used.
   * **disable_logger** (*bool*) – Whether to disable moviepy logger or not, default it is disabled
-  * **gc_trigger** – Function that accepts an integer and returns `True` iff garbage collection should be performed after this episode
 
 #### NOTE
 For vector environments that use same-step autoreset (see [https://farama.org/Vector-Autoreset-Mode](https://farama.org/Vector-Autoreset-Mode) for more details)
