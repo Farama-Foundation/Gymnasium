@@ -9,7 +9,7 @@ on:
   pull_request:
     paths:
       - 'docs/tutorials/**/*.py'
-      - '.github/workflows/test-tutorials.yml'
+      - '.github/workflows/run-tutorial.yml'
 
   # Allow manual trigger
   workflow_dispatch:
@@ -53,6 +53,12 @@ jobs:
       run: |
         pip install ".[mujoco, toy_text, box2d]" torch seaborn matplotlib pandas tqdm
 
+    - name: Download the Unitree Go1 model for load_quadruped_model.py
+      if: matrix.tutorial-group == 'gymnasium_basics'
+      run: |
+        git clone --depth 1 --filter=blob:none --sparse https://github.com/google-deepmind/mujoco_menagerie.git
+        git -C mujoco_menagerie sparse-checkout set unitree_go1
+
     - name: Get changed files
       id: changed-files
       uses: tj-actions/changed-files@v47
@@ -62,11 +68,6 @@ jobs:
 
     - name: Patch tutorials
       run: |
-        # Patch load_quadruped_model.py to use the built-in ant.xml instead of the missing mujoco_menagerie file
-        if [ -f "docs/tutorials/gymnasium_basics/load_quadruped_model.py" ]; then
-          sed -i 's|"./mujoco_menagerie/unitree_go1/scene.xml"|"ant.xml"|g' docs/tutorials/gymnasium_basics/load_quadruped_model.py
-        fi
-
         # Patch mujoco_reinforce.py to reduce the number of episodes for CI
         if [ -f "docs/tutorials/training_agents/mujoco_reinforce.py" ]; then
           sed -i 's/total_num_episodes = int(5e3)/total_num_episodes = int(1e2)/g' docs/tutorials/training_agents/mujoco_reinforce.py

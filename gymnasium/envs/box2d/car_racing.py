@@ -1,6 +1,7 @@
 __credits__ = ["Andrea PIERRÉ"]
 
 import math
+from typing import Any
 
 import numpy as np
 
@@ -215,7 +216,7 @@ class CarRacing(gym.Env, EzPickle):
     Created by Oleg Klimov
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": [
             "human",
             "rgb_array",

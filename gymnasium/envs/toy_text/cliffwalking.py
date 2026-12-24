@@ -107,7 +107,7 @@ class CliffWalkingEnv(Env):
 
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["human", "rgb_array", "ansi"],
         "render_fps": 4,
     }

@@ -450,7 +450,14 @@ def check_env(
     if env.metadata.get("jax", False):
         env = gym.wrappers.JaxToNumpy(env)
     elif env.metadata.get("torch", False):
-        env = gym.wrappers.TorchToNumpy(env)
+        try:
+            import torch
+        except ImportError as e:
+            raise gym.error.DependencyNotInstalled(
+                'Torch is not installed, run `pip install "gymnasium[torch]"`'
+            ) from e
+
+        env = gym.wrappers.ArrayConversion(env, env_xp=torch, target_xp=np)
 
     # ============= Check the spaces (observation and action) ================
     if not hasattr(env, "action_space"):
@@ -488,7 +495,13 @@ def check_env(
             env_render_passive_checker(env)
 
         if env.spec is not None:
-            for render_mode in env.metadata["render_modes"]:
+            render_modes = env.metadata.get("render_modes")
+            if render_modes is None:
+                logger.warn(
+                    "Not able to test alternative render modes due to `env.metadata['render_modes']` being None or not defined. Add `render_modes` to the environment metadata."
+                )
+                render_modes = []
+            for render_mode in render_modes:
                 new_env = env.spec.make(render_mode=render_mode)
                 new_env.reset()
                 env_render_passive_checker(new_env)
