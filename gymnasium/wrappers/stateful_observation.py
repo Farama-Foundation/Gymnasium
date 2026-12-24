@@ -496,20 +496,29 @@ class NormalizeObservation(
         >>> while not (term or trunc):
         ...     obs, _, term, trunc, _ = env.step(1)
         >>> obs
-        array([ 2.0059888,  1.5676788, -1.9944271, -1.6120393], dtype=float32)
+        array([ 2.0059888,  1.5676788, -1.9944268, -1.6120394], dtype=float32)
 
     Change logs:
      * v0.21.0 - Initially add
      * v1.0.0 - Add `update_running_mean` attribute to allow disabling of updating the running mean / standard, particularly useful for evaluation time.
         Casts all observations to `np.float32` and sets the observation space with low/high of `-np.inf` and `np.inf` and dtype as `np.float32`
+     * v1.5.0 - Add `rms_dtype` argument for the dtype of the running mean and variance
     """
 
-    def __init__(self, env: gym.Env[ObsType, ActType], epsilon: float = 1e-8):
+    def __init__(
+        self,
+        env: gym.Env[ObsType, ActType],
+        epsilon: float = 1e-8,
+        rms_dtype: type[np.floating] | np.dtype = np.float32,
+    ):
         """This wrapper will normalize observations such that each observation is centered with unit variance.
 
         Args:
             env (Env): The environment to apply the wrapper
             epsilon: A stability parameter that is used when scaling the observations.
+            rms_dtype: The initial dtype of the running mean and variance in :attr:`obs_rms`. With ``np.float32`` observations,
+                ``np.float32`` statistics stop changing after many steps, and ``np.float64`` statistics keep the precision.
+                ``np.float64`` observations always give ``np.float64`` statistics.
 
         Raises:
             InvalidBound: If ``epsilon`` is not finite and strictly positive.
@@ -522,7 +531,10 @@ class NormalizeObservation(
                 f"`epsilon` should be strictly positive and finite. Received {epsilon}"
             )
 
-        gym.utils.RecordConstructorArgs.__init__(self, epsilon=epsilon)
+        # Records the dtype's string form, as NumPy types are not json serialisable for `EnvSpec.to_json`
+        gym.utils.RecordConstructorArgs.__init__(
+            self, epsilon=epsilon, rms_dtype=str(np.dtype(rms_dtype))
+        )
         gym.ObservationWrapper.__init__(self, env)
 
         if env.observation_space.shape is None:
@@ -538,7 +550,7 @@ class NormalizeObservation(
         )
 
         self.obs_rms = RunningMeanStd(
-            shape=self.observation_space.shape, dtype=np.float64
+            shape=self.observation_space.shape, dtype=rms_dtype
         )
         self.epsilon = epsilon
         self._update_running_mean = True

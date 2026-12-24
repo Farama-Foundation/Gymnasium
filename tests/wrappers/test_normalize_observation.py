@@ -95,34 +95,24 @@ def test_positive_epsilon_is_accepted(epsilon):
     assert NormalizeObservation(GenericTestEnv(), epsilon=epsilon).epsilon == epsilon
 
 
-def test_running_stats_float64_precision():
-    """Running statistics stay in float64 so updates are not rounded away at large step counts."""
-    space = spaces.Box(low=-np.inf, high=np.inf, shape=(1,), dtype=np.float32)
+@pytest.mark.parametrize(
+    "kwargs, dtype", [({}, np.float32), ({"rms_dtype": np.float64}, np.float64)]
+)
+def test_rms_dtype(kwargs, dtype):
+    """``rms_dtype`` sets the statistics' dtype, only float64 still moves after many samples."""
     env = GenericTestEnv(
-        observation_space=space,
-        reset_func=lambda self, seed=None, options=None: (
-            np.array([100.0], dtype=np.float32),
-            {},
-        ),
-        step_func=lambda self, action: (
-            np.array([101.0], dtype=np.float32),
-            0.0,
-            False,
-            False,
-            {},
-        ),
+        observation_space=spaces.Box(-np.inf, np.inf, (1,), np.float32),
+        reset_func=lambda self, seed=None, options=None: (np.float32([100]), {}),
+        step_func=lambda self, action: (np.float32([101]), 0.0, False, False, {}),
     )
-    wrapped_env = NormalizeObservation(env)
+    env = NormalizeObservation(env, **kwargs)
+    assert env.obs_rms.mean.dtype == env.obs_rms.var.dtype == dtype
 
-    assert wrapped_env.obs_rms.mean.dtype == np.float64
-    assert wrapped_env.obs_rms.var.dtype == np.float64
+    env.reset()
+    env.obs_rms.update(np.full((1_000_000, 1), 100.0, dtype=np.float32))
+    prev_mean = env.obs_rms.mean.copy()
+    obs, *_ = env.step(env.action_space.sample())
 
-    obs, _ = wrapped_env.reset(seed=0)
     assert obs.dtype == np.float32
-
-    wrapped_env.obs_rms.update(np.full((1_000_000, 1), 100.0, dtype=np.float32))
-    prev_mean = float(wrapped_env.obs_rms.mean[0])
-
-    obs, *_ = wrapped_env.step(wrapped_env.action_space.sample())
-    assert obs.dtype == np.float32
-    assert wrapped_env.obs_rms.mean[0] > prev_mean
+    assert np.all(env.obs_rms.mean > prev_mean) == (dtype == np.float64)
+    env.close()
