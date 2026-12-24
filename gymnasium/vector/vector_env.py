@@ -121,8 +121,8 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
     the data is packaged into a NumPy array of shape `(num_envs,)`. For `observations` (and `actions`, the batching
     process is dependent on the type of observation (and action) space, and generally optimised for neural network
     input/outputs. For `info`, the data is kept as a dictionary such that a key will give the data for all sub-environment.
-    Numeric (``int``, ``float``, ``bool``, NumPy number) and ``np.ndarray`` info values are batched into a NumPy array,
-    so every sub-environment must return the same dtype and shape for a key, otherwise a ``ValueError`` is raised.
+    Numeric (``int``, ``float``, ``bool``, NumPy number or bool) and ``np.ndarray`` info values are batched into a NumPy
+    array, so every sub-environment must return the same dtype and shape for a key, otherwise a ``ValueError`` is raised.
     Other values are batched into an object array without any check.
 
     For creating environments, :func:`make_vec` is a vector environment equivalent to :func:`make` for easily creating
@@ -398,7 +398,7 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
             else:
                 # Numeric and array data is batched into an array of its dtype and shape, otherwise an object array
                 if type(value) in [int, float, bool] or issubclass(
-                    type(value), np.number
+                    type(value), (np.number, np.bool_)
                 ):
                     value_dtype, value_shape = np.dtype(type(value)), ()
                 elif isinstance(value, np.ndarray):

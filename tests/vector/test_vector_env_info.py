@@ -126,6 +126,7 @@ def test_vector_add_info():
         # dtype mismatches that would otherwise be silently cast
         (0, 0.5),
         (False, 0.5),
+        (np.True_, 0.5),
         (np.int32(0), np.float32(0.5)),
         (np.float32(0.5), 0.5),
         (np.array([0, 1]), np.array([0.5, 1.5])),
@@ -160,6 +161,31 @@ def test_vector_add_info_mismatched_dtype_or_shape(values, reverse, nested):
             {"episode": {"metric": values[1]}} if nested else {"metric": values[1]},
             1,
         )
+
+
+@pytest.mark.parametrize("values", [(True, np.False_), (np.True_, np.False_)])
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("nested", [False, True])
+def test_vector_add_info_python_and_numpy_bool(values, reverse, nested):
+    """Python and NumPy bools for the same key are batched into a bool array in either order."""
+    if reverse:
+        values = values[::-1]
+
+    env = VectorEnv()
+    env.num_envs = 3
+
+    vector_infos = {}
+    for i, value in enumerate(values):
+        info = {"episode": {"metric": value}} if nested else {"metric": value}
+        vector_infos = env._add_info(vector_infos, info, i)
+
+    if nested:
+        vector_infos = vector_infos["episode"]
+    expected_vector_infos = {
+        "metric": np.array([*values, False], dtype=bool),
+        "_metric": np.array([True, True, False]),
+    }
+    assert data_equivalence(vector_infos, expected_vector_infos)
 
 
 def test_vector_add_info_object_array_accepts_any_value():
