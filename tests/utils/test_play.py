@@ -330,12 +330,17 @@ def test_play_callback_receives_reset_observation():
     assert np.all(observations[0] == expected_obs)
 
 
-def test_play_mountain_car_default_keys():
-    """MountainCar's own key mapping plays: no key coasts, and the arrow keys push left and right."""
+@pytest.mark.parametrize(
+    "noop, expected_actions", [(None, [1, 0, 1, 2, 1, 1]), (2, [2, 0, 1, 2, 2, 2])]
+)
+def test_play_mountain_car_default_keys(noop, expected_actions):
+    """MountainCar's own key mapping plays, and coasts for no key or an unknown combination unless ``noop`` is given."""
     events = [
         Event(KEYDOWN, {"key": pygame.K_LEFT}),
         Event(KEYDOWN, {"key": pygame.K_RIGHT}),
         Event(KEYUP, {"key": pygame.K_LEFT}),
+        Event(KEYUP, {"key": pygame.K_RIGHT}),
+        Event(KEYDOWN, {"key": pygame.K_UP}),
         Event(QUIT),
     ]
     actions = []
@@ -344,9 +349,13 @@ def test_play_mountain_car_default_keys():
         actions.append(action)
         event.post(events.pop(0))
 
-    play(gym.make("MountainCar-v0", render_mode="rgb_array"), callback=callback)
+    play(
+        gym.make("MountainCar-v0", render_mode="rgb_array"),
+        callback=callback,
+        noop=noop,
+    )
 
-    assert actions == [1, 0, 1, 2]
+    assert actions == expected_actions
 
 
 @pytest.mark.parametrize("setup_mode", ["env", "use", "pyplot", "rcfile"])
