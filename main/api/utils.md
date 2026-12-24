@@ -180,6 +180,9 @@ For instance, the function may look like this:
 [`PlayPlot`](#gymnasium.utils.play.PlayPlot) provides the method [`callback()`](#gymnasium.utils.play.PlayPlot.callback) which will pass its arguments along to that function
 and uses the returned values to update live plots of the metrics.
 
+Live plotting requires an interactive Matplotlib backend. Matplotlib selects
+the backend automatically unless it is configured by the caller.
+
 Typically, this [`callback()`](#gymnasium.utils.play.PlayPlot.callback) will be used in conjunction with [`play()`](#gymnasium.utils.play.play) to see how the metrics evolve as you play:
 
 ```default

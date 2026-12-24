@@ -475,13 +475,10 @@
     <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
 
 <span class="k">try</span><span class="p">:</span>
-    <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib</span>
-
-    <span class="n">matplotlib</span><span class="o">.</span><span class="n">use</span><span class="p">(</span><span class="s2">"TkAgg"</span><span class="p">)</span>
     <span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="k">except</span> <span class="ne">ImportError</span><span class="p">:</span>
     <span class="n">logger</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span><span class="s1">'matplotlib is not installed, run `pip install "gymnasium[other]"`'</span><span class="p">)</span>
-    <span class="n">matplotlib</span><span class="p">,</span> <span class="n">plt</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="n">plt</span> <span class="o">=</span> <span class="kc">None</span>
 
 
 <span class="n">_ObsT_contra</span> <span class="o">=</span> <span class="n">TypeVar</span><span class="p">(</span><span class="s2">"_ObsT_contra"</span><span class="p">,</span> <span class="n">contravariant</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -849,6 +846,9 @@
 
 <span class="sd">    :class:`PlayPlot` provides the method :meth:`callback` which will pass its arguments along to that function</span>
 <span class="sd">    and uses the returned values to update live plots of the metrics.</span>
+
+<span class="sd">    Live plotting requires an interactive Matplotlib backend. Matplotlib selects</span>
+<span class="sd">    the backend automatically unless it is configured by the caller.</span>
 
 <span class="sd">    Typically, this :meth:`callback` will be used in conjunction with :func:`play` to see how the metrics evolve as you play::</span>
 
