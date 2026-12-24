@@ -1,5 +1,7 @@
 import pytest
 
+import gymnasium as gym
+
 jax = pytest.importorskip("jax")
 import jax.numpy as jnp  # noqa: E402
 import jax.random as jrng  # noqa: E402
@@ -166,3 +168,15 @@ def test_cartpole_derived_params():
     params = CartPoleFunctional().get_default_params(masspole=0.2, length=1.0)
     assert np.isclose(params.total_mass, 1.2)
     assert np.isclose(params.polemass_length, 0.2)
+
+
+@pytest.mark.parametrize("env_id", ["phys2d/CartPole-v1", "phys2d/Pendulum-v0"])
+def test_vector_env_step_actions_keyword(env_id):
+    """Tests that `step` accepts the `actions` keyword, as `VectorEnv.step` does."""
+    envs = gym.make_vec(env_id, num_envs=2)
+    envs.reset(seed=123)
+
+    obs, *_ = envs.step(actions=envs.action_space.sample())
+    assert obs.shape == envs.observation_space.shape
+
+    envs.close()

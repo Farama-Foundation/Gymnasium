@@ -168,6 +168,45 @@ def test_bipedal_walker_hardcore_creation(seed: int):
     assert hc_terrains_color2_count > 0
 
 
+@pytest.mark.parametrize("env_id", ["BipedalWalker-v3", "BipedalWalkerHardcore-v3"])
+def test_bipedal_walker_reset_determinism(env_id: str):
+    """Test that resetting a reused BipedalWalker matches a fresh instance.
+
+    Regression test for Box2D b2World state leaking across resets
+    (https://github.com/Farama-Foundation/Gymnasium/issues/1943).
+    """
+    reused_env = gym.make(env_id, disable_env_checker=True)
+    try:
+        for seed in range(10):
+            rng = np.random.default_rng(1000 + seed)
+            actions = [
+                rng.uniform(-1.0, 1.0, size=(4,)).astype(np.float32) for _ in range(30)
+            ]
+
+            fresh_env = gym.make(env_id, disable_env_checker=True)
+            try:
+                fresh_obs, _ = fresh_env.reset(seed=seed)
+                reused_obs, _ = reused_env.reset(seed=seed)
+                assert np.array_equal(reused_obs, fresh_obs)
+
+                for step, action in enumerate(actions):
+                    f_obs, f_rew, f_term, f_trunc, _ = fresh_env.step(action)
+                    r_obs, r_rew, r_term, r_trunc, _ = reused_env.step(action)
+                    assert np.array_equal(r_obs, f_obs), (
+                        f"{env_id} seed={seed} step={step}: obs diverged"
+                    )
+                    assert r_rew == f_rew, (
+                        f"{env_id} seed={seed} step={step}: reward diverged"
+                    )
+                    assert r_term == f_term and r_trunc == f_trunc
+                    if f_term or f_trunc:
+                        break
+            finally:
+                fresh_env.close()
+    finally:
+        reused_env.close()
+
+
 @pytest.mark.parametrize("map_size", [5, 10, 16])
 def test_frozenlake_dfs_map_generation(map_size: int):
     """Frozenlake has the ability to generate random maps.

@@ -446,3 +446,14 @@ def test_missing_autoreset_mode_metadata():
 
     gym.registry.pop("MissingMetadataVecEnv-v0")
     gym.registry.pop("IncorrectMetadataVecEnv-v0")
+
+
+def test_cartpole_vector_env_step_actions_keyword():
+    """Tests that `step` accepts the `actions` keyword, as `VectorEnv.step` does."""
+    envs = gym.make_vec("CartPole-v1", num_envs=2)
+    envs.reset(seed=123)
+
+    obs, *_ = envs.step(actions=envs.action_space.sample())
+    assert obs in envs.observation_space
+
+    envs.close()

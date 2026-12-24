@@ -31,13 +31,10 @@ except ImportError as e:
     ) from e
 
 try:
-    import matplotlib
-
-    matplotlib.use("TkAgg")
     import matplotlib.pyplot as plt
 except ImportError:
     logger.warn('matplotlib is not installed, run `pip install "gymnasium[other]"`')
-    matplotlib, plt = None, None
+    plt = None
 
 
 _ObsT_contra = TypeVar("_ObsT_contra", contravariant=True)
@@ -394,6 +391,9 @@ class PlayPlot(Generic[_ObsT_contra, _ActT_contra]):
 
     :class:`PlayPlot` provides the method :meth:`callback` which will pass its arguments along to that function
     and uses the returned values to update live plots of the metrics.
+
+    Live plotting requires an interactive Matplotlib backend. Matplotlib selects
+    the backend automatically unless it is configured by the caller.
 
     Typically, this :meth:`callback` will be used in conjunction with :func:`play` to see how the metrics evolve as you play::
 
