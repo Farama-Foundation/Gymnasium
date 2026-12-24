@@ -24,6 +24,8 @@ jobs:
           import datetime as dt
           import json
           import os
+          import time
+          import urllib.error
           import urllib.request
 
           # Only use repository metadata. Never check out or run PR code.
@@ -33,11 +35,30 @@ jobs:
           marker = "<!-- farama-ci-reminder -->"
           cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=1)
 
+          def read(request, retry=None):
+              if retry is None:
+                  retry = isinstance(request, str) or request.get_method() == "GET"
+              for attempt in range(4):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          return json.load(response)
+                  except (urllib.error.URLError, TimeoutError) as error:
+                      if not retry or attempt == 3:
+                          raise
+                      delay = 2 ** (attempt + 1)
+                      if isinstance(error, urllib.error.HTTPError):
+                          if error.code not in (429, 500, 502, 503, 504):
+                              raise
+                          retry_after = error.headers.get("Retry-After", "")
+                          if retry_after.isdigit():
+                              delay = max(delay, int(retry_after))
+                      print(f"::warning::Temporary API error; retrying in {delay}s")
+                      time.sleep(delay)
+
           def api(path, body=None):
               data = json.dumps(body).encode() if body else None
               request = urllib.request.Request(root + path, data=data, headers=headers)
-              with urllib.request.urlopen(request, timeout=30) as response:
-                  return json.load(response)
+              return read(request)
 
           def pages(path, key=None):
               separator = "&" if "?" in path else "?"

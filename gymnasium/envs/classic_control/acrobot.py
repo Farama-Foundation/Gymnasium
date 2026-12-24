@@ -1,5 +1,7 @@
 """classic Acrobot task"""
 
+from typing import Any
+
 import numpy as np
 from numpy import cos, pi, sin
 
@@ -153,7 +155,7 @@ class AcrobotEnv(Env):
     - Sutton, R. S., Barto, A. G. (2018). Reinforcement Learning: An Introduction. The MIT Press.
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["human", "rgb_array"],
         "render_fps": 15,
     }

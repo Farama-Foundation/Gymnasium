@@ -37,13 +37,32 @@ jobs:
           headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                      "Content-Type": "application/json"}
 
+          def read(request, retry=None):
+              if retry is None:
+                  retry = isinstance(request, str) or request.get_method() == "GET"
+              for attempt in range(4):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          return json.load(response)
+                  except (urllib.error.URLError, TimeoutError) as error:
+                      if not retry or attempt == 3:
+                          raise
+                      delay = 2 ** (attempt + 1)
+                      if isinstance(error, urllib.error.HTTPError):
+                          if error.code not in (429, 500, 502, 503, 504):
+                              raise
+                          retry_after = error.headers.get("Retry-After", "")
+                          if retry_after.isdigit():
+                              delay = max(delay, int(retry_after))
+                      print(f"::warning::Temporary API error; retrying in {delay}s")
+                      time.sleep(delay)
+
           def api(path, payload=None):
               req = urllib.request.Request(
                   f"https://api.github.com/repos/{repo}/{path}", headers=headers,
                   data=json.dumps(payload).encode() if payload else None,
                   method=("POST" if path.endswith("/reviews") else "PUT") if payload else "GET")
-              with urllib.request.urlopen(req, timeout=30) as response:
-                  return json.load(response)
+              return read(req)
 
           def pages(path, key=None):
               separator = "&" if "?" in path else "?"

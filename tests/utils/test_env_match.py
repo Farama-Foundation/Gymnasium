@@ -171,3 +171,35 @@ def test_keys_superset_message_names_missing_keys(make_env, num_steps, message):
         check_environments_match(
             env_a, env_b, num_steps=num_steps, info_comparison="keys-superset"
         )
+
+
+@pytest.mark.parametrize(
+    "make_env, num_steps, message",
+    [
+        (
+            lambda info: _make_info_env([info], {}),
+            0,
+            "resetting info is not a superset, ",
+        ),
+        (
+            lambda info: _make_info_env([{}], info),
+            1,
+            "stepping info is not a superset in step = 0, ",
+        ),
+        (
+            lambda info: _make_info_env([{}, info], {}, terminated=True),
+            1,
+            "resetting info is not a superset in step = 0, ",
+        ),
+    ],
+    ids=["reset", "step", "reset_after_termination"],
+)
+def test_superset_message_names_missing_keys(make_env, num_steps, message):
+    """The `superset` error names the keys of `info_a` that `info_b` lacks instead of raising a `KeyError`."""
+    env_a = make_env({"x_position": 0, "reward_ctrl": 0})
+    env_b = make_env({"x_position": 0, "extra": 0})
+    expected = message + "keys not present in info_b are: {'reward_ctrl'}"
+    with pytest.raises(AssertionError, match=re.escape(expected)):
+        check_environments_match(
+            env_a, env_b, num_steps=num_steps, info_comparison="superset"
+        )

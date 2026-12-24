@@ -330,6 +330,36 @@ def test_make_vec_with_spec(env_id: str, kwargs: dict):
     recreated_envs.close()
 
 
+def test_make_vec_with_spec_uses_spec_vector_args():
+    """Test that `gym.make_vec` uses the vector arguments stored in the env spec when none are passed."""
+    envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="sync")
+    assert envs.spec is not None
+    recreated_envs = None
+    try:
+        recreated_envs = gym.make_vec(envs.spec)
+        assert isinstance(recreated_envs, SyncVectorEnv)
+        assert recreated_envs.num_envs == 3
+    finally:
+        envs.close()
+        if recreated_envs is not None:
+            recreated_envs.close()
+
+
+def test_make_vec_with_spec_explicit_args_take_precedence():
+    """Test that arguments passed to `gym.make_vec` override the vector arguments stored in the env spec."""
+    envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="async")
+    assert envs.spec is not None
+    eval_envs = None
+    try:
+        eval_envs = gym.make_vec(envs.spec, num_envs=1, vectorization_mode="sync")
+        assert isinstance(eval_envs, SyncVectorEnv)
+        assert eval_envs.num_envs == 1
+    finally:
+        envs.close()
+        if eval_envs is not None:
+            eval_envs.close()
+
+
 @pytest.mark.parametrize("ctx", [None] + multiprocessing.get_all_start_methods())
 def test_async_with_dynamically_registered_env(ctx):
     gym.register("TestEnv-v0", CartPoleEnv)
@@ -416,3 +446,14 @@ def test_missing_autoreset_mode_metadata():
 
     gym.registry.pop("MissingMetadataVecEnv-v0")
     gym.registry.pop("IncorrectMetadataVecEnv-v0")
+
+
+def test_cartpole_vector_env_step_actions_keyword():
+    """Tests that `step` accepts the `actions` keyword, as `VectorEnv.step` does."""
+    envs = gym.make_vec("CartPole-v1", num_envs=2)
+    envs.reset(seed=123)
+
+    obs, *_ = envs.step(actions=envs.action_space.sample())
+    assert obs in envs.observation_space
+
+    envs.close()

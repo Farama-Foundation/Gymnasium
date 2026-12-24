@@ -3,6 +3,7 @@ from __future__ import annotations
 from contextlib import closing
 from io import StringIO
 from os import path
+from typing import Any
 
 import numpy as np
 
@@ -234,7 +235,7 @@ class FrozenLakeEnv(Env):
 
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["human", "ansi", "rgb_array"],
         "render_fps": 4,
     }

@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   issues: write
 
@@ -28,6 +29,7 @@ jobs:
           import json
           import os
           import re
+          import time
           import urllib.error
           import urllib.request
           from urllib.parse import quote
@@ -42,9 +44,25 @@ jobs:
           contacts = " ".join("@" + name for name in os.environ["CONTACTS"].split())
           now = dt.datetime.now(dt.timezone.utc)
 
-          def read(request):
-              with urllib.request.urlopen(request, timeout=30) as response:
-                  return json.load(response)
+          def read(request, retry=None):
+              if retry is None:
+                  retry = isinstance(request, str) or request.get_method() == "GET"
+              for attempt in range(4):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          return json.load(response)
+                  except (urllib.error.URLError, TimeoutError) as error:
+                      if not retry or attempt == 3:
+                          raise
+                      delay = 2 ** (attempt + 1)
+                      if isinstance(error, urllib.error.HTTPError):
+                          if error.code not in (429, 500, 502, 503, 504):
+                              raise
+                          retry_after = error.headers.get("Retry-After", "")
+                          if retry_after.isdigit():
+                              delay = max(delay, int(retry_after))
+                      print(f"::warning::Temporary API error; retrying in {delay}s")
+                      time.sleep(delay)
 
           def github(path, body=None):
               url = f"https://api.github.com/repos/{repo}/{path}"
@@ -53,11 +71,13 @@ jobs:
               return read(urllib.request.Request(url, headers=headers,
                                                  data=json.dumps(body).encode() if body else None))
 
-          def pages(path):
+          def pages(path, key=None):
               sep = "&" if "?" in path else "?"
               page = 1
               while True:
                   items = github(f"{path}{sep}per_page=100&page={page}")
+                  if key:
+                      items = items[key]
                   yield from items
                   if len(items) < 100:
                       break
@@ -83,6 +103,21 @@ jobs:
                       continue
               return False
 
+          def waiting_for_publish(tag):
+              since = (now - dt.timedelta(days=7)).date()
+              path = f"actions/runs?event=release&created=%3E%3D{since}"
+              # Each run includes the status of its latest attempt.
+              runs = (run for run in pages(path, key="workflow_runs")
+                      if run["path"] == ".github/workflows/pypi-publish.yml"
+                      and run["head_branch"] == tag)
+              latest = max(runs, key=lambda run: run["run_number"], default=None)
+              if latest is None:
+                  return False
+              if latest["status"] != "completed":
+                  return True
+              finished = dt.datetime.fromisoformat(latest["updated_at"].replace("Z", "+00:00"))
+              return latest["conclusion"] == "success" and now - finished < dt.timedelta(minutes=15)
+
           seen = set()
           for release in pages("releases"):
               if release["draft"] or not release["published_at"]:
@@ -104,6 +139,8 @@ jobs:
               issues = "issues?state=all&creator=github-actions%5Bbot%5D"
               if any(marker in (issue["body"] or "") for issue in pages(issues)
                      if "pull_request" not in issue and issue["user"]["login"] == "github-actions[bot]"):
+                  continue
+              if waiting_for_publish(tag):
                   continue
               url = f"https://github.com/{repo}/releases/tag/{quote(tag, safe='')}"
               body = (f"{contacts}\n\n[GitHub release {version}]({url}) was published more than "
