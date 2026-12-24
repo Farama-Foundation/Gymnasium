@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import gc
 import os
 from collections.abc import Callable, Sequence
 from copy import deepcopy
@@ -248,7 +247,6 @@ class RecordVideo(
     has_autoreset: bool
     episode_trigger: Callable[[int], bool] | None
     step_trigger: Callable[[int], bool] | None
-    gc_trigger: Callable[[int], bool] | None
     disable_logger: bool
     record_first_only: bool
     video_aspect_ratio: tuple[int, int]
@@ -261,7 +259,6 @@ class RecordVideo(
     video_length: float
     recording: bool
     recorded_frames: list[np.ndarray]
-    render_history: list[np.ndarray]
     step_id: int
     episode_id: int
 
@@ -277,7 +274,6 @@ class RecordVideo(
         name_prefix: str = "rl-video",
         fps: int | None = None,
         disable_logger: bool = True,
-        gc_trigger: Callable[[int], bool] | None = lambda episode: True,
     ):
         """Wrapper records videos of environment rollouts.
 
@@ -295,7 +291,6 @@ class RecordVideo(
             fps (int): The frame per second in the video. Provides a custom video fps for environment, if ``None`` then
                 the environment metadata ``render_fps`` key is used if it exists, otherwise a default value of 30 is used.
             disable_logger (bool): Whether to disable moviepy logger or not, default it is disabled
-            gc_trigger: Function that accepts an integer and returns ``True`` iff garbage collection should be performed after this episode
 
         Note:
             For vector environments that use same-step autoreset (see https://farama.org/Vector-Autoreset-Mode for more details)
@@ -340,7 +335,6 @@ class RecordVideo(
         self.episode_trigger = episode_trigger
         self.step_trigger = step_trigger
         self.disable_logger = disable_logger
-        self.gc_trigger = gc_trigger
 
         self.record_first_only = record_first_only
         self.video_aspect_ratio = video_aspect_ratio
@@ -363,7 +357,6 @@ class RecordVideo(
         self.video_length = video_length if video_length != 0 else float("inf")
         self.recording = False
         self.recorded_frames = []
-        self.render_history = []
 
         self.step_id = -1
         self.episode_id = -1
@@ -492,16 +485,7 @@ class RecordVideo(
 
     def render(self) -> RenderFrame | list[RenderFrame]:
         """Compute the render frames as specified by render_mode attribute during initialization of the environment."""
-        render_out = super().render()
-        if self.recording and isinstance(render_out, list):
-            self.recorded_frames += render_out
-
-        if len(self.render_history) > 0:
-            tmp_history = self.render_history
-            self.render_history = []
-            return tmp_history + render_out
-        else:
-            return render_out
+        return super().render()
 
     def close(self, **kwargs: Any) -> None:
         """Closes the wrapper then the video recorder."""
@@ -536,13 +520,11 @@ class RecordVideo(
             clip.write_videofile(path, logger=moviepy_logger)
             del clip
 
-        del self.recorded_frames
-        self.recorded_frames = []
+        # MoviePy <= 2.2.1 clips contain a reference cycle, keeping their frames alive until garbage collected.
+        # The clip shares this list, so emptying it, rather than replacing it, frees the frames immediately.
+        self.recorded_frames.clear()
         self.recording = False
         self._video_name = None
-
-        if self.gc_trigger and self.gc_trigger(self.episode_id):
-            gc.collect()
 
     def __del__(self) -> None:
         """Warn the user in case last video wasn't saved."""

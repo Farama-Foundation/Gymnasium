@@ -1,7 +1,9 @@
 """Test suite for RecordVideo wrapper."""
 
+import gc
 import os
 import shutil
+import weakref
 
 import numpy as np
 import pytest
@@ -252,6 +254,31 @@ def test_record_video_step_returns_arrays_not_scalars():
             shutil.rmtree("videos")
 
 
+@pytest.mark.parametrize("num_envs", [1, 3])
+def test_render_does_not_add_frames_to_recording(tmp_path, num_envs):
+    """Calling ``render()`` while recording must not add frames to the video.
+
+    The vector entry point of CartPole returns a list of frames from ``render()``,
+    which was appended to the recorded frames on top of the tiled frame captured by
+    ``reset`` and ``step``. This inflated the video, and for several sub-environments
+    the frame sizes differed so that ``close`` failed to write it.
+    """
+    envs = gym.make_vec("CartPole-v1", num_envs=num_envs, render_mode="rgb_array")
+    envs = RecordVideo(envs, str(tmp_path), episode_trigger=lambda episode_id: True)
+
+    envs.reset(seed=123)
+    envs.action_space.seed(123)
+    for _ in range(5):
+        envs.step(envs.action_space.sample())
+        envs.render()
+
+    assert len(envs.recorded_frames) == 6
+    assert len({frame.shape for frame in envs.recorded_frames}) == 1
+
+    envs.close()
+    assert any(file.endswith(".mp4") for file in os.listdir(tmp_path))
+
+
 def test_incompatible_render_mode():
     """Construction with a render mode that yields no image fails cleanly.
 
@@ -310,4 +337,21 @@ def test_grid_aspect_ratio_selection(
             3,
         )
     finally:
+def test_frames_freed_after_recording(tmp_path):
+    """Tests that saving a video frees its frames without relying on the garbage collector."""
+    envs = gym.make_vec("CartPole-v1", num_envs=2, render_mode="rgb_array")
+    envs = RecordVideo(envs, str(tmp_path), episode_trigger=lambda _: True)
+
+    gc.collect()
+    gc.disable()
+    try:
+        envs.reset(seed=123)
+        envs.step(envs.action_space.sample())
+        frames = [weakref.ref(frame) for frame in envs.recorded_frames]
+        assert len(frames) == 2
+
+        envs.stop_recording()
+        assert all(frame() is None for frame in frames)
+    finally:
+        gc.enable()
         envs.close()
