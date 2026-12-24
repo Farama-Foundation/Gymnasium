@@ -308,6 +308,60 @@ def check_returned_data_not_reused(env: gym.Env, seed: int = 123) -> None:
         )
 
 
+def _info_value_type(value: Any) -> Any:
+    """Returns the dtype of numeric and array values, as vector environments batch them, otherwise the type."""
+    if type(value) in [int, float, bool]:
+        return np.dtype(type(value))
+    elif isinstance(value, (np.number, np.ndarray)):
+        return value.dtype
+    else:
+        return type(value)
+
+
+def _check_info_value_types(
+    reset_info: dict[str, Any], step_info: dict[str, Any], prefix: str = ""
+) -> None:
+    """Check that the keys in both infos have values of the same type, including within nested dictionaries."""
+    for key in reset_info.keys() & step_info.keys():
+        reset_value, step_value = reset_info[key], step_info[key]
+        name = f"{prefix}[{key!r}]"
+
+        if isinstance(reset_value, dict) and isinstance(step_value, dict):
+            _check_info_value_types(reset_value, step_value, name)
+            continue
+
+        reset_type = _info_value_type(reset_value)
+        step_type = _info_value_type(step_value)
+        # Values that aren't numeric, e.g., `None` and `str`, are batched as objects so may differ
+        if not (isinstance(reset_type, np.dtype) or isinstance(step_type, np.dtype)):
+            continue
+        assert reset_type == step_type, (
+            f"The type of `info{name}` differs between `env.reset()` ({reset_type}) and `env.step()` ({step_type}). "
+            "Vector environments batch the infos of resetting and stepping sub-environments together, therefore, "
+            "the values must have the same type."
+        )
+
+
+def check_reset_step_info_types(env: gym.Env, seed: int = 123) -> None:
+    """Check that info values returned by both `reset` and `step` have the same type.
+
+    Keys that only one of `reset` or `step` return are allowed, e.g., the reward terms of a step.
+
+    Args:
+        env: The environment to check
+        seed: The seed for the environment and action space
+
+    Raises:
+        AssertionError: `reset` and `step` return an info value with the same key and a different type.
+    """
+    env.action_space.seed(seed)
+
+    _, reset_info = env.reset(seed=seed)
+    _, _, _, _, step_info = env.step(env.action_space.sample())
+
+    _check_info_value_types(reset_info, step_info)
+
+
 def check_reset_return_info_deprecation(env: gym.Env) -> None:
     """Makes sure support for deprecated `return_info` argument is dropped.
 
@@ -488,6 +542,7 @@ def check_env(
     # ==== Check the step method ====
     check_step_determinism(env)
     check_returned_data_not_reused(env)
+    check_reset_step_info_types(env)
 
     # ==== Check the render method and the declared render modes ====
     if not skip_render_check:

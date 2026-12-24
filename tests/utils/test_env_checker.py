@@ -17,6 +17,7 @@ from gymnasium.utils.env_checker import (
     check_reset_return_info_deprecation,
     check_reset_return_type,
     check_reset_seed_determinism,
+    check_reset_step_info_types,
     check_returned_data_not_reused,
     check_seed_deprecation,
     check_step_determinism,
@@ -479,6 +480,41 @@ def test_check_returned_data_not_reused_info():
         ),
     ):
         check_returned_data_not_reused(env)
+
+
+@pytest.mark.parametrize(
+    "reset_info, step_info, key",
+    [
+        ({}, {}, None),
+        # reward terms are only known after a step
+        ({"x": 0.0}, {"x": 1.0, "reward_ctrl": -0.1}, None),
+        # vector environments batch these with the same dtype
+        ({"x": 0.0}, {"x": np.float64(1)}, None),
+        ({"last_action": None}, {"last_action": "left"}, None),
+        ({"prob": 1}, {"prob": 0.5}, "['prob']"),
+        ({"x": np.zeros(2, np.float32)}, {"x": np.zeros(2)}, "['x']"),
+        ({"last_action": None}, {"last_action": 1}, "['last_action']"),
+        ({"agent": {"hp": 1}}, {"agent": {"hp": 0.5}}, "['agent']['hp']"),
+    ],
+)
+def test_check_reset_step_info_types(reset_info, step_info, key):
+    """Tests that info values which vector environments can't batch together are reported."""
+
+    def reset_func(self, seed=None, options=None):
+        super(GenericTestEnv, self).reset(seed=seed)
+        return self.observation_space.sample(), reset_info
+
+    def step_func(self, action):
+        return self.observation_space.sample(), 0.0, False, False, step_info
+
+    env = GenericTestEnv(reset_func=reset_func, step_func=step_func)
+    if key is None:
+        check_reset_step_info_types(env)
+    else:
+        with pytest.raises(
+            AssertionError, match=re.escape(f"The type of `info{key}` differs")
+        ):
+            check_reset_step_info_types(env)
 
 
 def test_check_returned_data_not_reused_immutable_info_value():

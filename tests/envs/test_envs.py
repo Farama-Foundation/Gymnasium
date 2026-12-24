@@ -138,6 +138,21 @@ def test_env_determinism_rollout(env_spec: EnvSpec):
 
 
 @pytest.mark.parametrize(
+    "spec", all_testing_env_specs, ids=[spec.id for spec in all_testing_env_specs]
+)
+def test_all_env_vector_rollout(spec):
+    """Check that all environments can be vectorized, including batching the infos of resetting and stepping sub-environments."""
+    envs = gym.make_vec(spec.id, num_envs=12, vectorization_mode="sync")
+    envs.action_space.seed(SEED)
+
+    envs.reset(seed=SEED)
+    for _ in range(100):
+        envs.step(envs.action_space.sample())
+
+    envs.close()
+
+
+@pytest.mark.parametrize(
     "env",
     all_testing_initialised_envs,
     ids=[env.spec.id for env in all_testing_initialised_envs if env.spec is not None],

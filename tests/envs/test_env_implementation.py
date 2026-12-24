@@ -104,31 +104,6 @@ def test_cliffwalking():
             assert all([r[0] == 1.0 for r in transitions])
 
 
-@pytest.mark.parametrize(
-    "env_id, kwargs, episode_actions, left",
-    [
-        # down then right ends in the hole at (1, 1)
-        ("FrozenLake-v1", {"is_slippery": False}, [1, 2], 0),
-        # up, right along the top of the cliff, then down onto the goal
-        ("CliffWalking-v1", {}, [0] + [1] * 11 + [2], 3),
-    ],
-)
-def test_toy_text_vector_autoreset_info(env_id, kwargs, episode_actions, left):
-    """A vector env batches ``info["prob"]`` from a reset sub-environment with one that stepped."""
-    envs = gym.make_vec(env_id, num_envs=2, vectorization_mode="sync", **kwargs)
-    envs.reset(seed=0)
-
-    # the first sub-environment finishes its episode while the second only moves left
-    for action in episode_actions:
-        _, _, terminated, _, _ = envs.step(np.array([action, left]))
-    assert terminated.tolist() == [True, False]
-
-    # the first sub-environment is reset, the second steps
-    _, _, _, _, info = envs.step(np.array([left, left]))
-    assert info["prob"].tolist() == [1.0, 1.0]
-    envs.close()
-
-
 @pytest.mark.parametrize("seed", range(5))
 def test_bipedal_walker_hardcore_creation(seed: int):
     """Test BipedalWalker hardcore creation.
