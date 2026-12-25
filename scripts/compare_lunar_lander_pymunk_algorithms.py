@@ -30,7 +30,7 @@ import traceback
 from collections import Counter, deque
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -1667,7 +1667,7 @@ def create_run_manifest(
 ) -> dict[str, Any]:
     """Build a self-contained benchmark run manifest."""
     source = source_identity(args)
-    started_at = (timestamp or datetime.now(timezone.utc)).isoformat()
+    started_at = (timestamp or datetime.now(UTC)).isoformat()
     expected_pairs = [
         {"engine": engine, "training_seed": seed}
         for seed in args.seeds
@@ -2262,7 +2262,7 @@ def main() -> None:
         ]
         manifest.update(
             status="running",
-            updated_at=datetime.now(timezone.utc).isoformat(),
+            updated_at=datetime.now(UTC).isoformat(),
             completed_at=None,
             failure=None,
             current_pair=None,
@@ -2298,7 +2298,7 @@ def main() -> None:
                 manifest.update(
                     status="running",
                     current_pair=pair,
-                    updated_at=datetime.now(timezone.utc).isoformat(),
+                    updated_at=datetime.now(UTC).isoformat(),
                     failure=None,
                 )
                 write_manifest(manifest, args.manifest_json)
@@ -2334,7 +2334,7 @@ def main() -> None:
                 manifest["completed_pairs"].append(pair)
                 completed.add(pair_key)
                 manifest.update(
-                    current_pair=None, updated_at=datetime.now(timezone.utc).isoformat()
+                    current_pair=None, updated_at=datetime.now(UTC).isoformat()
                 )
                 write_manifest(manifest, args.manifest_json)
 
@@ -2342,7 +2342,7 @@ def main() -> None:
         write_plot(rows, args.output_png)
         if args.record_videos:
             record_videos(models, engines, args)
-        completed_at = datetime.now(timezone.utc).isoformat()
+        completed_at = datetime.now(UTC).isoformat()
         manifest.update(
             status="completed",
             current_pair=None,
@@ -2354,7 +2354,7 @@ def main() -> None:
     except BaseException as error:
         manifest.update(
             status="failed",
-            updated_at=datetime.now(timezone.utc).isoformat(),
+            updated_at=datetime.now(UTC).isoformat(),
             failure={
                 "type": type(error).__name__,
                 "message": str(error),

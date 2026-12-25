@@ -1,6 +1,6 @@
 import csv
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -943,7 +943,7 @@ def test_manifest_contains_reproducibility_fields():
             "102",
         ]
     )
-    timestamp = datetime(2026, 9, 8, 12, 0, tzinfo=timezone.utc)
+    timestamp = datetime(2026, 9, 8, 12, 0, tzinfo=UTC)
 
     manifest = compare.create_run_manifest(
         args,
