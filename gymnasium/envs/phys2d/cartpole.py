@@ -133,7 +133,7 @@ class CartPoleFunctional(
         params: CartPoleParams | type[CartPoleParams] = CartPoleParams,
     ) -> jax.Array:
         """Computes the reward for the state transition using the action."""
-        x, _, theta, _ = state
+        x, _, theta, _ = next_state
 
         terminated = (
             (x < -params.x_threshold)

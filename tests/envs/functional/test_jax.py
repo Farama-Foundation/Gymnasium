@@ -370,3 +370,29 @@ def test_vector_env_matches_numpy(jax_env_id, numpy_env_id, reset_high, terminat
 
     jax_envs.close()
     numpy_envs.close()
+
+
+def test_cartpole_sutton_barto_reward_matches_numpy_cartpole():
+    """Tests that the terminating step has a reward of -1 and all others 0, like the numpy CartPole."""
+    from gymnasium.envs.classic_control.cartpole import CartPoleEnv
+
+    func_env = CartPoleFunctional()
+    params = func_env.get_default_params(sutton_barto_reward=True)
+    numpy_env = CartPoleEnv(sutton_barto_reward=True)
+    numpy_env.reset(seed=0)
+
+    state = jnp.array(numpy_env.state, dtype=jnp.float32)
+    rewards = []
+    terminated = False
+    while not terminated:
+        next_state = func_env.transition(state, 1, None, params)
+        reward = func_env.reward(state, 1, next_state, None, params)
+        _, numpy_reward, terminated, *_ = numpy_env.step(1)
+
+        assert func_env.terminal(next_state, None, params) == terminated
+        assert reward == numpy_reward
+        rewards.append(float(reward))
+        state = next_state
+
+    assert len(rewards) > 1
+    assert rewards == [0.0] * (len(rewards) - 1) + [-1.0]
