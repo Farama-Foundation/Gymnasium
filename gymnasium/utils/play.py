@@ -188,7 +188,7 @@ def play(
     # `dict` is invariant so we use a type variable as key type
     keys_to_action: dict[_ActionKey, ActType] | None = None,
     seed: int | None = None,
-    noop: ActType | int = 0,
+    noop: ActType | None = None,
     wait_on_player: bool = False,
 ) -> None:
     """Allows the user to play the environment using a keyboard.
@@ -239,9 +239,11 @@ def play(
                 ...    # ...
                 ... }
 
+            An empty key combination, ``()`` or ``""``, is the environment's own ``noop`` action.
             If ``None``, default ``key_to_action`` mapping for that environment is used, if provided.
         seed: Random seed used when resetting the environment. If None, no seed is used.
-        noop: The action used when no key input has been entered, or the entered key combination is unknown.
+        noop: The action used when no key is pressed, or the entered key combination is unknown. If ``None``,
+            the action of the empty key combination in ``keys_to_action`` is used, or ``0`` if there isn't one.
         wait_on_player: Play should wait for a user action
 
     Example:
@@ -302,10 +304,6 @@ def play(
 
     for key, action in keys_to_action.items():
         if isinstance(key, tuple):
-            if len(key) == 0:
-                raise ValueError(
-                    "Key combinations in keys_to_action tuples cannot be empty"
-                )
             if not all(isinstance(k, (str, int)) for k in key):
                 raise TypeError(
                     f"All keys in key combination tuple must be integers or strings, got {key}"
@@ -329,6 +327,11 @@ def play(
             sorted(ord(key) if isinstance(key, str) else key for key in key_combination)
         )
         key_code_to_action[key_code] = action
+
+    # the empty key combination is the environment's own noop action
+    idle_action = key_code_to_action.pop((), 0)
+    if noop is None:
+        noop = idle_action
 
     game = PlayableGame(env, key_code_to_action, zoom)
 
