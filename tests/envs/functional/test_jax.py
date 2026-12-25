@@ -155,12 +155,12 @@ def test_next_step_autoreset_reward():
 
     terminated = False
     for _ in range(500):
-        obs, reward, terminated, truncated, info = env.step(jnp.array([0]))
+        _, _, terminated, _, _ = env.step(jnp.array([0]))
         if terminated[0]:
             break
     assert terminated[0], "expected the episode to terminate"
 
-    obs, reward, terminated, truncated, info = env.step(jnp.array([1]))
+    _, reward, terminated, truncated, _ = env.step(jnp.array([1]))
     assert reward[0] == 0.0
     assert not terminated[0] and not truncated[0]
 
@@ -172,7 +172,7 @@ def test_reset_clears_pending_autoreset():
     env.reset(seed=0)
 
     for _ in range(500):
-        obs, reward, terminated, truncated, info = env.step(jnp.array([0]))
+        _, _, terminated, _, _ = env.step(jnp.array([0]))
         if terminated[0]:
             break
     assert terminated[0], "expected the episode to terminate"
@@ -222,7 +222,7 @@ def test_mixed_batch_autoreset_exact_transitions():
         mixed_reset = 0 < len(reset_lanes) < num_envs
         prev_state, prev_rng = env.state, env.rng
 
-        obs, reward, terminated, truncated, info = env.step(jnp.array(action))
+        obs, reward, terminated, truncated, _ = env.step(jnp.array(action))
 
         if mixed_reset:
             active = ~prev_done
