@@ -320,3 +320,31 @@ def test_frames_freed_after_recording(tmp_path):
     finally:
         gc.enable()
         envs.close()
+
+
+@pytest.mark.parametrize(
+    "num_envs, expected_rows, expected_cols",
+    [
+        (2, 2, 1),
+        (6, 3, 2),
+    ],
+)
+def test_grid_aspect_ratio_allows_more_rows_than_cols(
+    tmp_path, num_envs, expected_rows, expected_cols
+):
+    """Grid layout should consider layouts with more rows than columns."""
+    envs = gym.make_vec("CartPole-v1", num_envs=num_envs, render_mode="rgb_array")
+    envs = RecordVideo(
+        envs,
+        str(tmp_path),
+        episode_trigger=lambda _: True,
+        video_aspect_ratio=(1, 1),
+    )
+
+    try:
+        envs.reset(seed=123)
+        assert envs.frame_rows == expected_rows
+        assert envs.frame_cols == expected_cols
+    finally:
+        envs.close()
+
