@@ -49,7 +49,16 @@ class CartPoleParams:
 class CartPoleFunctional(
     FuncEnv[StateType, jax.Array, int, float, bool, RenderStateType, CartPoleParams]
 ):
-    """Cartpole but in jax and functional."""
+    """Cartpole but in jax and functional.
+
+    Version History:
+        * v2: Fixed the pole's mass-length being ``masspole + length`` rather than ``masspole * length``, which changes the dynamics.
+          Fixed the autoreset of the vector environment: resetting a sub-environment reverted the step of all the others,
+          the reset step had a non-zero reward and ``reset`` didn't clear pending autoresets.
+          v0 is replaced by ``gymnasium.make("phys2d/CartPole-v2", max_episode_steps=200)``.
+        * v1: ``max_episode_steps`` raised to 500.
+        * v0: Initial version, with ``max_episode_steps`` of 200.
+    """
 
     observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(4,), dtype=np.float32)
     action_space = gym.spaces.Discrete(2)

@@ -284,7 +284,7 @@ def test_cartpole_derived_params():
     assert np.isclose(params.polemass_length, 0.2)
 
 
-@pytest.mark.parametrize("env_id", ["phys2d/CartPole-v1", "phys2d/Pendulum-v0"])
+@pytest.mark.parametrize("env_id", ["phys2d/CartPole-v2", "phys2d/Pendulum-v1"])
 def test_vector_env_step_actions_keyword(env_id):
     """Tests that `step` accepts the `actions` keyword, as `VectorEnv.step` does."""
     envs = gym.make_vec(env_id, num_envs=2)
@@ -309,8 +309,8 @@ def _set_numpy_vector_state(envs, state):
 @pytest.mark.parametrize(
     "jax_env_id, numpy_env_id, reset_high, terminates",
     [
-        ("phys2d/CartPole-v1", "CartPole-v1", [0.05, 0.05, 0.05, 0.05], True),
-        ("phys2d/Pendulum-v0", "Pendulum-v1", [1.0, 1.0, 1.0], False),
+        ("phys2d/CartPole-v2", "CartPole-v1", [0.05, 0.05, 0.05, 0.05], True),
+        ("phys2d/Pendulum-v1", "Pendulum-v1", [1.0, 1.0, 1.0], False),
     ],
 )
 def test_vector_env_matches_numpy(jax_env_id, numpy_env_id, reset_high, terminates):

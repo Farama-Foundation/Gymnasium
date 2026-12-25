@@ -43,7 +43,13 @@ class PendulumParams:
 class PendulumFunctional(
     FuncEnv[StateType, jax.Array, int, float, bool, RenderStateType, PendulumParams]
 ):
-    """Pendulum but in jax and functional structure."""
+    """Pendulum but in jax and functional structure.
+
+    Version History:
+        * v1: Fixed the autoreset of the vector environment: resetting a sub-environment reverted the step of all the others,
+          the reset step had a non-zero reward and ``reset`` didn't clear pending autoresets.
+        * v0: Initial version.
+    """
 
     max_torque: float = 2.0
 
