@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 from typing import TYPE_CHECKING, Any, TypeAlias
 
 import jax
@@ -46,6 +47,17 @@ class CartPoleParams:
     screen_height: int = 400
 
 
+def _get_observation_space(
+    params: CartPoleParams | type[CartPoleParams],
+) -> gym.spaces.Box:
+    """Returns the observation space, twice the termination thresholds so that terminal observations are within the space."""
+    high = np.array(
+        [params.x_threshold * 2, np.inf, params.theta_threshold_radians * 2, np.inf],
+        dtype=np.float32,
+    )
+    return gym.spaces.Box(-high, high, dtype=np.float32)
+
+
 class CartPoleFunctional(
     FuncEnv[StateType, jax.Array, int, float, bool, RenderStateType, CartPoleParams]
 ):
@@ -61,19 +73,7 @@ class CartPoleFunctional(
         * v0: Initial version, with ``max_episode_steps`` of 200.
     """
 
-    # the limits are twice the termination thresholds so that terminal observations are within the space
-    _observation_high = np.array(
-        [
-            CartPoleParams.x_threshold * 2,
-            np.inf,
-            CartPoleParams.theta_threshold_radians * 2,
-            np.inf,
-        ],
-        dtype=np.float32,
-    )
-    observation_space = gym.spaces.Box(
-        -_observation_high, _observation_high, dtype=np.float32
-    )
+    observation_space = _get_observation_space(CartPoleParams)
     action_space = gym.spaces.Discrete(2)
 
     def initial(
@@ -251,10 +251,10 @@ class CartPoleFunctional(
     def render_init(
         self,
         params: CartPoleParams | type[CartPoleParams] = CartPoleParams,
-        screen_width: int = 600,
-        screen_height: int = 400,
+        screen_width: int | None = None,
+        screen_height: int | None = None,
     ) -> RenderStateType:
-        """Initialises the render state for a screen width and height."""
+        """Initialises the render state, the screen width and height default to the ones of ``params``."""
         try:
             import pygame
         except ImportError as e:
@@ -263,7 +263,9 @@ class CartPoleFunctional(
             ) from e
 
         pygame.display.init()
-        screen = pygame.Surface((screen_width, screen_height))
+        screen = pygame.Surface(
+            (screen_width or params.screen_width, screen_height or params.screen_height)
+        )
         clock = pygame.time.Clock()
 
         return screen, clock
@@ -282,6 +284,12 @@ class CartPoleFunctional(
             ) from e
         pygame.display.quit()
         pygame.quit()
+
+    def bind_params(self, params: CartPoleParams):
+        """Binds ``params`` to the environment functions and sets the observation space's bounds from them."""
+        super().bind_params(params)
+        self.render_init = functools.partial(self.render_init, params=params)
+        self.observation_space = _get_observation_space(params)
 
     def get_default_params(self, **kwargs) -> CartPoleParams:
         """Returns the default parameters for the environment, ``total_mass`` and ``polemass_length`` are derived from the other parameters unless given."""

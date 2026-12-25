@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 from os import path
 from typing import TYPE_CHECKING, Any, TypeAlias
 
@@ -40,6 +41,14 @@ class PendulumParams:
     screen_dim: int = 500
 
 
+def _get_observation_space(
+    params: PendulumParams | type[PendulumParams],
+) -> gym.spaces.Box:
+    """Returns the observation space, bounded by the maximum speed."""
+    high = np.array([1.0, 1.0, params.max_speed], dtype=np.float32)
+    return gym.spaces.Box(-high, high, dtype=np.float32)
+
+
 class PendulumFunctional(
     FuncEnv[StateType, jax.Array, int, float, bool, RenderStateType, PendulumParams]
 ):
@@ -54,10 +63,7 @@ class PendulumFunctional(
 
     max_torque: float = 2.0
 
-    _observation_high = np.array([1.0, 1.0, PendulumParams.max_speed], dtype=np.float32)
-    observation_space = gym.spaces.Box(
-        -_observation_high, _observation_high, dtype=np.float32
-    )
+    observation_space = _get_observation_space(PendulumParams)
     action_space = gym.spaces.Box(-max_torque, max_torque, shape=(1,), dtype=np.float32)
 
     def initial(
@@ -246,6 +252,12 @@ class PendulumFunctional(
             ) from e
         pygame.display.quit()
         pygame.quit()
+
+    def bind_params(self, params: PendulumParams):
+        """Binds ``params`` to the environment functions and sets the observation space's bounds from them."""
+        super().bind_params(params)
+        self.render_init = functools.partial(self.render_init, params=params)
+        self.observation_space = _get_observation_space(params)
 
     def get_default_params(self, **kwargs) -> PendulumParams:
         """Returns the default parameters for the environment."""

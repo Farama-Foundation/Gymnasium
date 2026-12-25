@@ -352,13 +352,23 @@ def _set_numpy_vector_state(envs, state):
 
 
 @pytest.mark.parametrize(
-    "jax_env_id, numpy_env_id, reset_high, terminates",
+    "jax_env_id, numpy_env_id, kwargs, reset_high, terminates",
     [
-        ("phys2d/CartPole-v2", "CartPole-v1", [0.05, 0.05, 0.05, 0.05], True),
-        ("phys2d/Pendulum-v1", "Pendulum-v1", [1.0, 1.0, 1.0], False),
+        ("phys2d/CartPole-v2", "CartPole-v1", {}, [0.05] * 4, True),
+        (
+            "phys2d/CartPole-v2",
+            "CartPole-v1",
+            {"sutton_barto_reward": True},
+            [0.05] * 4,
+            True,
+        ),
+        ("phys2d/Pendulum-v1", "Pendulum-v1", {}, [1.0] * 3, False),
+        ("phys2d/Pendulum-v1", "Pendulum-v1", {"g": 5.0}, [1.0] * 3, False),
     ],
 )
-def test_vector_env_matches_numpy(jax_env_id, numpy_env_id, reset_high, terminates):
+def test_vector_env_matches_numpy(
+    jax_env_id, numpy_env_id, kwargs, reset_high, terminates
+):
     """Tests that the jax and numpy vector environments are equivalent, including when autoresetting.
 
     The random number generators differ, so after comparing each step, the numpy environments
@@ -366,8 +376,9 @@ def test_vector_env_matches_numpy(jax_env_id, numpy_env_id, reset_high, terminat
     """
     num_envs = 8
     # short enough for some CartPole sub-environments to be truncated and others terminated
-    jax_envs = gym.make_vec(jax_env_id, num_envs=num_envs, max_episode_steps=25)
-    numpy_envs = gym.make_vec(numpy_env_id, num_envs=num_envs, max_episode_steps=25)
+    kwargs = {"num_envs": num_envs, "max_episode_steps": 25, **kwargs}
+    jax_envs = gym.make_vec(jax_env_id, **kwargs)
+    numpy_envs = gym.make_vec(numpy_env_id, **kwargs)
     assert jax_envs.metadata["autoreset_mode"] == numpy_envs.metadata["autoreset_mode"]
     assert jax_envs.action_space == numpy_envs.action_space
     assert jax_envs.observation_space == numpy_envs.observation_space
@@ -529,3 +540,35 @@ def test_pendulum_render_matches_numpy():
 
     jax_env.close()
     numpy_env.close()
+
+
+@pytest.mark.parametrize(
+    "env_class, kwargs, index, high",
+    [
+        (CartPoleJaxEnv, {"x_threshold": 5.0}, 0, 10.0),
+        (CartPoleJaxVectorEnv, {"num_envs": 2, "x_threshold": 5.0}, 0, 10.0),
+        (PendulumJaxEnv, {"max_speed": 20.0}, 2, 20.0),
+        (PendulumJaxVectorEnv, {"num_envs": 2, "max_speed": 20.0}, 2, 20.0),
+    ],
+)
+def test_env_kwargs_observation_space(env_class, kwargs, index, high):
+    """Tests that the observation space's bounds use the environment parameters."""
+    env = env_class(**kwargs)
+    assert np.all(env.observation_space.high[..., index] == high)
+    assert np.all(env.observation_space.low[..., index] == -high)
+
+
+@pytest.mark.parametrize("env_class", [PendulumJaxEnv, CartPoleJaxEnv])
+def test_env_kwargs_render(env_class):
+    """Tests that rendering uses the environment parameters."""
+    pytest.importorskip("pygame")
+
+    if env_class is PendulumJaxEnv:
+        kwargs, shape = {"screen_dim": 300}, (300, 300, 3)
+    else:
+        kwargs, shape = {"screen_width": 300, "screen_height": 200}, (200, 300, 3)
+
+    env = env_class(render_mode="rgb_array", **kwargs)
+    env.reset(seed=0)
+    assert env.render().shape == shape
+    env.close()
