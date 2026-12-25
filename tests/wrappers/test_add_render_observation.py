@@ -36,7 +36,7 @@ def test_dict_observation(pixels_only, pixel_key="rgb"):
         render_only=pixels_only,
         # render_kwargs={pixel_key: {"width": width, "height": height}},
     )
-    obs, info = wrapped_env.reset()
+    obs, _info = wrapped_env.reset()
     if pixels_only:
         assert isinstance(wrapped_env.observation_space, spaces.Box)
         assert isinstance(obs, np.ndarray)
@@ -75,7 +75,7 @@ def test_single_array_observation(pixels_only):
         render_only=pixels_only,
         # render_kwargs={pixel_key: {"width": width, "height": height}},
     )
-    obs, info = wrapped_env.reset()
+    obs, _info = wrapped_env.reset()
     if pixels_only:
         assert isinstance(wrapped_env.observation_space, spaces.Box)
         assert isinstance(obs, np.ndarray)

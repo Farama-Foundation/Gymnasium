@@ -18,12 +18,13 @@ import time
 import sphinx_gallery.gen_rst
 import sphinx_gallery.sorting
 from celshast.gen_tutorials import generate_tutorials
+from docutils import nodes
 
 # Path setup for building from source tree
 sys.path.insert(0, os.path.abspath("."))  # For building from root
 sys.path.insert(0, os.path.abspath(".."))  # For building from docs dir
 
-import gymnasium  # noqa: E402
+import gymnasium
 
 project = "Gymnasium"
 copyright = f"{time.localtime().tm_year} Farama Foundation"
@@ -112,8 +113,23 @@ def add_agent_links(app, pagename, templatename, context, doctree):
         )
 
 
+def fix_bare_code_blocks(app, doctree, docname):
+    """Drop the lone "code" class from literal blocks in the Markdown build.
+
+    sphinx_github_changelog >= 2 renders GitHub release notes with MyST, so a
+    fenced block without a language becomes a literal block whose classes are
+    just ``["code"]``, which crashes sphinx-markdown-builder (IndexError).
+    """
+    if app.builder.name != "markdown":
+        return
+    for node in doctree.findall(nodes.literal_block):
+        if node["classes"] == ["code"]:
+            node["classes"] = []
+
+
 def setup(app):
     app.connect("autodoc-process-docstring", remove_lines_before_parameters)
+    app.connect("doctree-resolved", fix_bare_code_blocks)
     app.connect("html-page-context", add_agent_links)
 
 
@@ -223,3 +239,11 @@ generate_tutorials("introduction/*.py", "./introduction")
 # -- Generate Changelog -------------------------------------------------
 
 sphinx_github_changelog_token = os.environ.get("SPHINX_GITHUB_CHANGELOG_TOKEN")
+
+
+# -- Link check (`python docs/_scripts/linkcheck.py`) ---------------------------
+
+linkcheck_timeout = 30
+linkcheck_retries = 2
+# GitHub renders line and heading anchors with JavaScript, so they can't be checked
+linkcheck_anchors_ignore_for_url = [r"https://github\.com/"]

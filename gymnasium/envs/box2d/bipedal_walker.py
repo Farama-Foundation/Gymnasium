@@ -1,7 +1,7 @@
 __credits__ = ["Andrea PIERRÉ"]
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -173,7 +173,7 @@ class BipedalWalker(gym.Env, EzPickle):
 
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["human", "rgb_array"],
         "render_fps": FPS,
     }
@@ -441,6 +441,10 @@ class BipedalWalker(gym.Env, EzPickle):
     ):
         super().reset(seed=seed)
         self._destroy()
+
+        # Recreate the Box2D world on reset so residual solver/broadphase state
+        # does not leak across episodes.
+        self.world = Box2D.b2World()
         self.world.contactListener_bug_workaround = ContactDetector(self)
         self.world.contactListener = self.world.contactListener_bug_workaround
         self.game_over = False

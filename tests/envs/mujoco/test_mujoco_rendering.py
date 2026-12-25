@@ -61,6 +61,44 @@ def test_offscreen_viewer_custom_dimensions(
     viewer.close()
 
 
+def test_offscreen_viewer_grows_framebuffer(model: mujoco.MjModel, data: mujoco.MjData):
+    """Test that the offscreen viewer grows the framebuffer to fit the viewport."""
+    # request a viewport larger than the framebuffer declared by the model
+    model_offwidth = model.vis.global_.offwidth
+    model_offheight = model.vis.global_.offheight
+    width = model_offwidth + 160
+    height = model_offheight + 120
+
+    # initialize viewer
+    viewer = OffScreenViewer(model, data, width=width, height=height)
+
+    # the offscreen framebuffer must have been grown to fit the viewport
+    assert viewer.con.offWidth >= width
+    assert viewer.con.offHeight >= height
+    # without modifying the (caller-owned) model
+    assert model.vis.global_.offwidth == model_offwidth
+    assert model.vis.global_.offheight == model_offheight
+
+    # check that the render method returns an image of the correct shape
+    img = viewer.render(render_mode="rgb_array")
+    assert img.shape == (height, width, 3)
+
+    # the rendered frame must be pixel-identical to one produced by a viewer whose
+    # model declared a large enough framebuffer upfront (with black bands they differ)
+    try:
+        model.vis.global_.offwidth = width
+        model.vis.global_.offheight = height
+        grown_viewer = OffScreenViewer(model, data, width=width, height=height)
+        assert np.array_equal(img, grown_viewer.render(render_mode="rgb_array"))
+        grown_viewer.close()
+    finally:
+        # the model fixture is module-scoped, so restore it for later tests
+        model.vis.global_.offwidth = model_offwidth
+        model.vis.global_.offheight = model_offheight
+
+    viewer.close()
+
+
 @pytest.mark.parametrize(
     "env_id",
     [
@@ -134,7 +172,7 @@ def test_add_markers(model: mujoco.MjModel, data: mujoco.MjData, render_mode: st
         size=np.array([1, 1, 1]),
         rgba=np.array([1, 0, 0, 1]),
     )
-    args = tuple() if render_mode == "human" else (render_mode,)
+    args = () if render_mode == "human" else (render_mode,)
     viewer.render(*args)  # We need to render to trigger the marker addition in MuJoCo
     # close viewer after usage
     assert len(viewer._markers) == 0, "Markers should be cleared after rendering."
@@ -201,3 +239,27 @@ def test_rgbd_tuple():
 
     assert (rgb_a == rgb_b).all()
     assert (depth_a == depth_c).all()
+
+
+@pytest.mark.parametrize("render_mode", ["rgb_array", "depth_array", "rgbd_tuple"])
+def test_mujoco_renderer_recovers_context(render_mode):
+    """Cached viewers recover after another OpenGL context becomes current."""
+    env = gymnasium.make(
+        "InvertedPendulum-v5", render_mode=render_mode, width=64, height=64
+    )
+    other_context = None
+    try:
+        env.reset(seed=42)
+        expected = env.render()
+        other_context = mujoco.GLContext(64, 64)
+        other_context.make_current()
+        actual = env.render()
+        if render_mode == "rgbd_tuple":
+            for image, reference in zip(actual, expected, strict=True):
+                np.testing.assert_array_equal(image, reference)
+        else:
+            np.testing.assert_array_equal(actual, expected)
+    finally:
+        if other_context is not None:
+            other_context.free()
+        env.close()

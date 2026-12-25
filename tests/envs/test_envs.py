@@ -96,8 +96,8 @@ def test_env_determinism_rollout(env_spec: EnvSpec):
         env_1 = gym.wrappers.JaxToNumpy(env_1)
         env_2 = gym.wrappers.JaxToNumpy(env_2)
 
-    initial_obs_1, initial_info_1 = env_1.reset(seed=SEED)
-    initial_obs_2, initial_info_2 = env_2.reset(seed=SEED)
+    initial_obs_1, _initial_info_1 = env_1.reset(seed=SEED)
+    initial_obs_2, _initial_info_2 = env_2.reset(seed=SEED)
     assert data_equivalence(initial_obs_1, initial_obs_2, exact=True)
 
     env_1.action_space.seed(SEED)
@@ -135,6 +135,21 @@ def test_env_determinism_rollout(env_spec: EnvSpec):
 
     env_1.close()
     env_2.close()
+
+
+@pytest.mark.parametrize(
+    "spec", all_testing_env_specs, ids=[spec.id for spec in all_testing_env_specs]
+)
+def test_all_env_vector_rollout(spec):
+    """Check that all environments can be vectorized, including batching the infos of resetting and stepping sub-environments."""
+    envs = gym.make_vec(spec.id, num_envs=12, vectorization_mode="sync")
+    envs.action_space.seed(SEED)
+
+    envs.reset(seed=SEED)
+    for _ in range(100):
+        envs.step(envs.action_space.sample())
+
+    envs.close()
 
 
 @pytest.mark.parametrize(

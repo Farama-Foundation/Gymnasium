@@ -1,5 +1,7 @@
 __credits__ = ["Kallinteris-Andreas"]
 
+from typing import Any
+
 import numpy as np
 
 from gymnasium import utils
@@ -110,7 +112,9 @@ class InvertedPendulumEnv(MujocoEnv, utils.EzPickle):
     * v0: Initial versions release.
     """
 
-    metadata = {
+    _sync_kinematics_after_step = True
+
+    metadata: dict[str, Any] = {
         "render_modes": [
             "human",
             "rgb_array",
@@ -127,7 +131,14 @@ class InvertedPendulumEnv(MujocoEnv, utils.EzPickle):
         reset_noise_scale: float = 0.01,
         **kwargs,
     ):
-        utils.EzPickle.__init__(self, xml_file, frame_skip, reset_noise_scale, **kwargs)
+        utils.EzPickle.__init__(
+            self,
+            xml_file,
+            frame_skip,
+            default_camera_config,
+            reset_noise_scale,
+            **kwargs,
+        )
         observation_space = Box(low=-np.inf, high=np.inf, shape=(4,), dtype=np.float64)
 
         self._reset_noise_scale = reset_noise_scale
