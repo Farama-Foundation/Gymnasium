@@ -1,6 +1,8 @@
 ![Lunar Lander](_static/videos/box2d/lunar_lander.gif)
 
-**Gymnasium is a maintained fork of OpenAI’s Gym library.** The Gymnasium interface is simple, pythonic, and capable of representing general RL problems, and has a [migration guide](introduction/migration_guide.md) for old Gym environments:
+**Gymnasium is a maintained fork of OpenAI’s Gym library.** If you are moving an existing project from Gym, see the [migration guide](introduction/migration_guide.md).
+
+The example below runs Lunar Lander with random actions. Install its dependencies with `pip install "gymnasium[box2d]"`.
 
 ```python
 import gymnasium as gym
