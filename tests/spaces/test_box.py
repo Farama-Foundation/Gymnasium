@@ -391,7 +391,8 @@ def test_infinite_space(low, high, shape, dtype):
     assert space.low.dtype == space.dtype
 
     with pytest.raises(
-        ValueError, match="manner is not in {'below', 'above', 'both'}, actual value:"
+        ValueError,
+        match=re.escape("manner is not in {'below', 'above', 'both'}, actual value:"),
     ):
         space.is_bounded("test")
 
