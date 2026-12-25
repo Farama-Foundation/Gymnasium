@@ -15,7 +15,7 @@ from gymnasium.envs.phys2d.pendulum import (  # noqa: E402
     PendulumFunctional,
     PendulumJaxVectorEnv,
 )
-from gymnasium.vector import AutoresetMode  # noqa: E402
+from gymnasium.vector import AutoresetMode, SyncVectorEnv  # noqa: E402
 
 
 @pytest.mark.parametrize("env_class", [CartPoleFunctional, PendulumFunctional])
@@ -294,3 +294,79 @@ def test_vector_env_step_actions_keyword(env_id):
     assert obs.shape == envs.observation_space.shape
 
     envs.close()
+
+
+def _set_numpy_vector_state(envs, state):
+    """Sets the state of the numpy vector environment to a jax `(num_envs, state_dim)` state."""
+    state = np.array(state, dtype=np.float64)
+    if isinstance(envs, SyncVectorEnv):
+        for sub_env, sub_state in zip(envs.envs, state, strict=True):
+            sub_env.unwrapped.state = sub_state
+    else:
+        envs.unwrapped.state = state.T
+
+
+@pytest.mark.parametrize(
+    "jax_env_id, numpy_env_id, reset_high, terminates",
+    [
+        ("phys2d/CartPole-v1", "CartPole-v1", [0.05, 0.05, 0.05, 0.05], True),
+        ("phys2d/Pendulum-v0", "Pendulum-v1", [1.0, 1.0, 1.0], False),
+    ],
+)
+def test_vector_env_matches_numpy(jax_env_id, numpy_env_id, reset_high, terminates):
+    """Tests that the jax and numpy vector environments are equivalent, including when autoresetting.
+
+    The random number generators differ, so after comparing each step, the numpy environments
+    are given the jax state. This also prevents float32 and float64 rounding from accumulating.
+    """
+    num_envs = 8
+    # short enough for some CartPole sub-environments to be truncated and others terminated
+    jax_envs = gym.make_vec(jax_env_id, num_envs=num_envs, max_episode_steps=25)
+    numpy_envs = gym.make_vec(numpy_env_id, num_envs=num_envs, max_episode_steps=25)
+    assert jax_envs.metadata["autoreset_mode"] == numpy_envs.metadata["autoreset_mode"]
+    assert jax_envs.action_space == numpy_envs.action_space
+
+    jax_envs.reset(seed=123)
+    numpy_envs.reset(seed=123)
+    _set_numpy_vector_state(numpy_envs, jax_envs.unwrapped.state)
+    numpy_envs.action_space.seed(123)
+
+    prev_done = np.zeros(num_envs, dtype=np.bool_)
+    seen = {"terminated": 0, "truncated": 0, "mixed_autoreset": 0, "explicit_reset": 0}
+    for _ in range(300):
+        actions = numpy_envs.action_space.sample()
+        jax_obs, jax_reward, jax_term, jax_trunc, jax_info = jax_envs.step(actions)
+        obs, reward, term, trunc, info = numpy_envs.step(actions)
+
+        # the reset observations are random, so only their bounds can be compared
+        np.testing.assert_allclose(
+            np.asarray(jax_obs)[~prev_done], obs[~prev_done], atol=1e-4
+        )
+        assert np.all(np.abs(np.asarray(jax_obs)[prev_done]) <= reset_high)
+        assert np.all(np.abs(obs[prev_done]) <= reset_high)
+
+        np.testing.assert_allclose(jax_reward, reward, atol=1e-4)
+        np.testing.assert_array_equal(jax_term, term)
+        np.testing.assert_array_equal(jax_trunc, trunc)
+        assert jax_info == info
+
+        seen["terminated"] += term.sum()
+        seen["truncated"] += trunc.sum()
+        seen["mixed_autoreset"] += 0 < prev_done.sum() < num_envs
+        prev_done = term | trunc
+
+        # an explicit reset must clear the pending autoresets
+        if prev_done.any() and seen["truncated"] and not seen["explicit_reset"]:
+            jax_envs.reset()
+            numpy_envs.reset()
+            prev_done = np.zeros(num_envs, dtype=np.bool_)
+            seen["explicit_reset"] += 1
+
+        _set_numpy_vector_state(numpy_envs, jax_envs.unwrapped.state)
+
+    assert seen["truncated"] and seen["explicit_reset"]
+    if terminates:
+        assert seen["terminated"] and seen["mixed_autoreset"]
+
+    jax_envs.close()
+    numpy_envs.close()
