@@ -308,58 +308,42 @@ def check_returned_data_not_reused(env: gym.Env, seed: int = 123) -> None:
         )
 
 
-def _info_value_type(value: Any) -> Any:
-    """Returns the dtype of numeric and array values, as vector environments batch them, otherwise the type."""
-    if type(value) in [int, float, bool]:
-        return np.dtype(type(value))
-    elif isinstance(value, (np.number, np.ndarray)):
-        return value.dtype
-    else:
-        return type(value)
-
-
-def _check_info_value_types(
-    reset_info: dict[str, Any], step_info: dict[str, Any], prefix: str = ""
-) -> None:
-    """Check that the keys in both infos have values of the same type, including within nested dictionaries."""
-    for key in reset_info.keys() & step_info.keys():
-        reset_value, step_value = reset_info[key], step_info[key]
-        name = f"{prefix}[{key!r}]"
-
-        if isinstance(reset_value, dict) and isinstance(step_value, dict):
-            _check_info_value_types(reset_value, step_value, name)
-            continue
-
-        reset_type = _info_value_type(reset_value)
-        step_type = _info_value_type(step_value)
-        # Values that aren't numeric, e.g., `None` and `str`, are batched as objects so may differ
-        if not (isinstance(reset_type, np.dtype) or isinstance(step_type, np.dtype)):
-            continue
-        assert reset_type == step_type, (
-            f"The type of `info{name}` differs between `env.reset()` ({reset_type}) and `env.step()` ({step_type}). "
-            "Vector environments batch the infos of resetting and stepping sub-environments together, therefore, "
-            "the values must have the same type."
+def _info_types_match(info_1: Any, info_2: Any) -> bool:
+    """Check that two info values have the same type, and for arrays, the same dtype and shape."""
+    if type(info_1) is not type(info_2):
+        return False
+    elif isinstance(info_1, dict):
+        return all(
+            _info_types_match(info_1[key], info_2[key])
+            for key in info_1.keys() & info_2.keys()
         )
+    elif isinstance(info_1, np.ndarray):
+        return info_1.shape == info_2.shape and info_1.dtype == info_2.dtype
+    else:
+        return True
 
 
 def check_reset_step_info_types(env: gym.Env, seed: int = 123) -> None:
-    """Check that info values returned by both `reset` and `step` have the same type.
+    """Warns if `reset` and `step` return an info value with the same key and a different type.
 
     Keys that only one of `reset` or `step` return are allowed, e.g., the reward terms of a step.
 
     Args:
         env: The environment to check
         seed: The seed for the environment and action space
-
-    Raises:
-        AssertionError: `reset` and `step` return an info value with the same key and a different type.
     """
     env.action_space.seed(seed)
 
     _, reset_info = env.reset(seed=seed)
     _, _, _, _, step_info = env.step(env.action_space.sample())
 
-    _check_info_value_types(reset_info, step_info)
+    for key in reset_info.keys() & step_info.keys():
+        if not _info_types_match(reset_info[key], step_info[key]):
+            logger.warn(
+                f"`info[{key!r}]` has a different type, dtype or shape between `env.reset()` ({reset_info[key]!r}) "
+                f"and `env.step()` ({step_info[key]!r}). Vector environments may not be able to batch them together "
+                "when a sub-environment resets while others step."
+            )
 
 
 def check_reset_return_info_deprecation(env: gym.Env) -> None:
