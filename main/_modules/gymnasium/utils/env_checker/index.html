@@ -752,6 +752,44 @@
         <span class="p">)</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_info_types_match</span><span class="p">(</span><span class="n">info_1</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">info_2</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check that two info values have the same type, and for arrays, the same dtype and shape."""</span>
+    <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">info_1</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">type</span><span class="p">(</span><span class="n">info_2</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">info_1</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">all</span><span class="p">(</span>
+            <span class="n">_info_types_match</span><span class="p">(</span><span class="n">info_1</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">info_2</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">info_1</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">&amp;</span> <span class="n">info_2</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">info_1</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">info_1</span><span class="o">.</span><span class="n">shape</span> <span class="o">==</span> <span class="n">info_2</span><span class="o">.</span><span class="n">shape</span> <span class="ow">and</span> <span class="n">info_1</span><span class="o">.</span><span class="n">dtype</span> <span class="o">==</span> <span class="n">info_2</span><span class="o">.</span><span class="n">dtype</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">True</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">check_reset_step_info_types</span><span class="p">(</span><span class="n">env</span><span class="p">:</span> <span class="n">gym</span><span class="o">.</span><span class="n">Env</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">123</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Warns if `reset` and `step` return an info value with the same key and a different type.</span>
+
+<span class="sd">    Keys that only one of `reset` or `step` return are allowed, e.g., the reward terms of a step.</span>
+
+<span class="sd">    Args:</span>
+<span class="sd">        env: The environment to check</span>
+<span class="sd">        seed: The seed for the environment and action space</span>
+<span class="sd">    """</span>
+    <span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+
+    <span class="n">_</span><span class="p">,</span> <span class="n">reset_info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">step_info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">action_space</span><span class="o">.</span><span class="n">sample</span><span class="p">())</span>
+
+    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">reset_info</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">&amp;</span> <span class="n">step_info</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">_info_types_match</span><span class="p">(</span><span class="n">reset_info</span><span class="p">[</span><span class="n">key</span><span class="p">],</span> <span class="n">step_info</span><span class="p">[</span><span class="n">key</span><span class="p">]):</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"`info[</span><span class="si">{</span><span class="n">key</span><span class="si">!r}</span><span class="s2">]` has a different type, dtype or shape between `env.reset()` (</span><span class="si">{</span><span class="n">reset_info</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="si">!r}</span><span class="s2">) "</span>
+                <span class="sa">f</span><span class="s2">"and `env.step()` (</span><span class="si">{</span><span class="n">step_info</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="si">!r}</span><span class="s2">). Vector environments may not be able to batch them together "</span>
+                <span class="s2">"when a sub-environment resets while others step."</span>
+            <span class="p">)</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">check_reset_return_info_deprecation</span><span class="p">(</span><span class="n">env</span><span class="p">:</span> <span class="n">gym</span><span class="o">.</span><span class="n">Env</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Makes sure support for deprecated `return_info` argument is dropped.</span>
 
@@ -934,6 +972,7 @@
     <span class="c1"># ==== Check the step method ====</span>
     <span class="n">check_step_determinism</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
     <span class="n">check_returned_data_not_reused</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
+    <span class="n">check_reset_step_info_types</span><span class="p">(</span><span class="n">env</span><span class="p">)</span>
 
     <span class="c1"># ==== Check the render method and the declared render modes ====</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">skip_render_check</span><span class="p">:</span>
