@@ -18,7 +18,9 @@ An API standard for reinforcement learning with a diverse collection of referenc
    :width: 500
 ```
 
-**Gymnasium is a maintained fork of OpenAI’s Gym library.** The Gymnasium interface is simple, pythonic, and capable of representing general RL problems, and has a [migration guide](introduction/migration_guide) for old Gym environments:
+**Gymnasium is a maintained fork of OpenAI’s Gym library.** If you are moving an existing project from Gym, see the [migration guide](introduction/migration_guide).
+
+The example below runs Lunar Lander with random actions. Install its dependencies with `pip install "gymnasium[box2d]"`.
 
 ```{code-block} python
 import gymnasium as gym
@@ -94,9 +96,10 @@ tutorials/third-party-tutorials
 :hidden:
 :caption: Development
 
-Github <https://github.com/Farama-Foundation/Gymnasium>
 Paper <https://proceedings.neurips.cc/paper_files/paper/2025/hash/d7ff1795e8527f6443371c3933bdb52b-Abstract-Datasets_and_Benchmarks_Track.html>
 gymnasium_release_notes/index
 gym_release_notes/index
+GitHub <https://github.com/Farama-Foundation/Gymnasium>
 Contribute to the Docs <https://github.com/Farama-Foundation/Gymnasium/blob/main/docs/README.md>
+Farama Discord <https://discord.gg/PfR7a79FpQ>
 ```

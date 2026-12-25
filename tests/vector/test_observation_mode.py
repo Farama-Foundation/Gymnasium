@@ -41,7 +41,7 @@ class TestVectorEnvObservationModes:
         spaces = [Box(low=0, high=i, shape=(2,)) for i in range(1, 4)]
         with pytest.raises(
             (AssertionError, RuntimeError),
-            match="the sub-environments observation spaces are not equivalent. .*If this is intentional, use `observation_mode='different'` instead.",
+            match=r"the sub-environments observation spaces are not equivalent. .*If this is intentional, use `observation_mode='different'` instead.",
         ):
             vector_env_fn(
                 [create_env(space) for space in spaces], observation_mode="same"

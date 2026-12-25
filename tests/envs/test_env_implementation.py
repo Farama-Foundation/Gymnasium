@@ -93,7 +93,7 @@ def test_slippery_cliffwalking():
     for actions_dict in envs.P.values():
         for transitions in actions_dict.values():
             assert len(transitions) == 3
-            assert all([r[0] == 1 / 3 for r in transitions])
+            assert all(r[0] == 1 / 3 for r in transitions)
 
 
 def test_cliffwalking():
@@ -101,7 +101,7 @@ def test_cliffwalking():
     for actions_dict in env.P.values():
         for transitions in actions_dict.values():
             assert len(transitions) == 1
-            assert all([r[0] == 1.0 for r in transitions])
+            assert all(r[0] == 1.0 for r in transitions)
 
 
 @pytest.mark.parametrize("seed", range(5))

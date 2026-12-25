@@ -76,7 +76,7 @@ def test_normalize_obs_with_vector():
         return env
 
     envs = gym.vector.SyncVectorEnv([thunk for _ in range(4)])
-    obs, _ = envs.reset()
+    _obs, _ = envs.reset()
 
 
 @pytest.mark.parametrize("epsilon", [0.0, -1e-8, -1.0, np.nan, np.inf, -np.inf])

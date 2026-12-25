@@ -19,13 +19,13 @@ Dependencies: ``pip install "gymnasium[toy-text]" matplotlib seaborn tqdm``.
 #   :alt: agent-environment-diagram
 #   :class: only-dark
 #
-# In this tutorial, we’ll explore and solve the *Blackjack-v1*
+# In this tutorial, we'll explore and solve the *Blackjack-v1*
 # environment.
 #
 # **Blackjack** is one of the most popular casino card games that is also
 # infamous for being beatable under certain conditions. This version of
 # the game uses an infinite deck (we draw the cards with replacement), so
-# counting cards won’t be a viable strategy in our simulated game.
+# counting cards won't be a viable strategy in our simulated game.
 # Full documentation can be found at https://gymnasium.farama.org/environments/toy_text/blackjack
 #
 # **Objective**: To win, your card sum should be greater than the
@@ -158,7 +158,7 @@ observation, reward, terminated, truncated, info = env.step(action)
 # Once ``terminated = True`` or ``truncated=True``, we should stop the
 # current episode and begin a new one with ``env.reset()``. If you
 # continue executing actions without resetting the environment, it still
-# responds but the output won’t be useful for training (it might even be
+# responds but the output won't be useful for training (it might even be
 # harmful if the agent learns on invalid data).
 #
 
@@ -167,7 +167,7 @@ observation, reward, terminated, truncated, info = env.step(action)
 # Building an agent
 # ------------------------------
 #
-# Let’s build a ``Q-learning agent`` to solve *Blackjack-v1*! We’ll need
+# Let's build a ``Q-learning agent`` to solve *Blackjack-v1*! We'll need
 # some functions for picking an action and updating the agents action
 # values. To ensure that the agent explores the environment, one possible
 # solution is the ``epsilon-greedy`` strategy, where we pick a random
@@ -270,7 +270,7 @@ agent = BlackjackAgent(
 )
 
 # %%
-# Great, let’s train!
+# Great, let's train!
 #
 # Info: The current hyperparameters are set to quickly train a decent agent.
 # If you want to converge to the optimal policy, try increasing

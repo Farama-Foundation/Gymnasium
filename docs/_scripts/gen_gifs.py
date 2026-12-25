@@ -93,7 +93,7 @@ for env_spec in gym.registry.values():
 
     if env_id == env_spec.id and isinstance(env_spec.entry_point, str):
         if "gymnasium" in env_spec.entry_point or (
-            "ALE" == env_spec.namespace and env_spec.kwargs["obs_type"] == "rgb"
+            env_spec.namespace == "ALE" and env_spec.kwargs["obs_type"] == "rgb"
         ):
             print(env_spec.id)
             env = gym.make(env_spec, render_mode="rgb_array").unwrapped

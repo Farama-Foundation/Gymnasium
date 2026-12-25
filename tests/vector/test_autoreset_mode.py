@@ -336,8 +336,8 @@ def test_same_step_final_obs(obs_space):
 
     envs.reset()
     envs.step([1, 2, 3])
-    obs, rewards, terminations, truncations, info = envs.step([1, 2, 3])
+    _, _, _, _, info = envs.step([1, 2, 3])
     assert info["final_obs"][0] in envs.single_observation_space
-    obs, rewards, terminations, truncations, info = envs.step([1, 2, 3])
+    _obs, _rewards, _terminations, _truncations, info = envs.step([1, 2, 3])
     assert info["final_obs"][1] in envs.single_observation_space
     assert info["final_obs"][2] in envs.single_observation_space
