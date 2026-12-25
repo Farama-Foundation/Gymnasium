@@ -15,7 +15,7 @@ from gymnasium.envs.phys2d.pendulum import (  # noqa: E402
     PendulumFunctional,
     PendulumJaxVectorEnv,
 )
-from gymnasium.vector import AutoresetMode  # noqa: E402
+from gymnasium.vector import AutoresetMode, SyncVectorEnv  # noqa: E402
 
 
 @pytest.mark.parametrize("env_class", [CartPoleFunctional, PendulumFunctional])
@@ -147,6 +147,120 @@ def test_vectorized(env_class):
         assert "_final_info" not in info
 
 
+def test_next_step_autoreset_reward():
+    """After a sub-environment's episode ends, the next step resets it and
+    must return a reward of 0, as documented for AutoresetMode.NEXT_STEP."""
+    env = CartPoleJaxVectorEnv(num_envs=1)
+    env.reset(seed=0)
+
+    terminated = False
+    for _ in range(500):
+        _, _, terminated, _, _ = env.step(jnp.array([0]))
+        if terminated[0]:
+            break
+    assert terminated[0], "expected the episode to terminate"
+
+    _, reward, terminated, truncated, _ = env.step(jnp.array([1]))
+    assert reward[0] == 0.0
+    assert not terminated[0] and not truncated[0]
+
+
+def test_reset_clears_pending_autoreset():
+    """An explicit reset() must clear a pending autoreset so the following
+    step is a real transition, not a discarded reset step."""
+    env = CartPoleJaxVectorEnv(num_envs=1)
+    env.reset(seed=0)
+
+    for _ in range(500):
+        _, _, terminated, _, _ = env.step(jnp.array([0]))
+        if terminated[0]:
+            break
+    assert terminated[0], "expected the episode to terminate"
+
+    env.reset(seed=123)
+    env.step(jnp.array([1]))
+    assert env.steps[0] == 1
+
+
+def _mirror_step(func_env, num_envs, rng, state, action, did_reset, reset_count):
+    """Recompute the exact expected outputs of FunctionalJaxVectorEnv.step
+    from the FuncEnv primitives and the env's internal rng stream."""
+    trans_rng, rng = jrng.split(rng)
+    trans_rng = jrng.split(trans_rng, num_envs)
+
+    next_state = func_env.transition(state, action, trans_rng)
+    reward = func_env.reward(state, action, next_state, trans_rng)
+    if did_reset:
+        _, rng = jrng.split(rng)
+    obs_rng = jrng.split(rng, num_envs)
+    return next_state, reward, obs_rng
+
+
+def test_mixed_batch_autoreset_exact_transitions():
+    """During a mixed-batch autoreset, active lanes must keep their exact
+    forward transition, reward and observation, and reset lanes must
+    restart with reward 0. Covers termination- and truncation-driven
+    staggered autoresets."""
+    num_envs = 4
+    env = CartPoleJaxVectorEnv(num_envs=num_envs, max_episode_steps=40)
+    env.reset(seed=0)
+
+    was_term = np.zeros(num_envs, dtype=bool)
+    was_trunc = np.zeros(num_envs, dtype=bool)
+    checked_termination_reset = False
+    checked_truncation_reset = False
+
+    for _ in range(200):
+        # lane 0 balances, the rest push left: staggered terminations and a
+        # staggered truncation when lane 0 reaches the time limit
+        theta = np.asarray(env.state)[:, 2]
+        action = np.zeros(num_envs, dtype=np.int64)
+        action[0] = 1 if theta[0] > 0 else 0
+
+        prev_done = was_term | was_trunc
+        reset_lanes = np.where(prev_done)[0]
+        mixed_reset = 0 < len(reset_lanes) < num_envs
+        prev_state, prev_rng = env.state, env.rng
+
+        obs, reward, terminated, truncated, _ = env.step(jnp.array(action))
+
+        if mixed_reset:
+            active = ~prev_done
+            exp_next, exp_reward, exp_obs_rng = _mirror_step(
+                env.func_env,
+                num_envs,
+                prev_rng,
+                prev_state,
+                jnp.array(action),
+                did_reset=True,
+                reset_count=len(reset_lanes),
+            )
+            # active lanes: exact forward transition, reward and observation
+            np.testing.assert_array_equal(
+                np.asarray(env.state)[active], np.asarray(exp_next)[active]
+            )
+            np.testing.assert_array_equal(
+                np.asarray(reward)[active], np.asarray(exp_reward)[active]
+            )
+            exp_obs = env.func_env.observation(env.state, exp_obs_rng)
+            np.testing.assert_array_equal(np.asarray(obs), np.asarray(exp_obs))
+            # reset lanes: fresh start, no reward, no done flags
+            assert np.all(np.asarray(reward)[prev_done] == 0.0)
+            assert not np.any(np.asarray(terminated)[prev_done])
+            assert not np.any(np.asarray(truncated)[prev_done])
+            assert np.all(np.asarray(env.steps)[prev_done] == 0)
+            checked_termination_reset |= bool(np.any(was_term[prev_done]))
+            checked_truncation_reset |= bool(np.any(was_trunc[prev_done]))
+
+        was_term = np.asarray(terminated)
+        was_trunc = np.asarray(truncated)
+        if checked_termination_reset and checked_truncation_reset:
+            break
+
+    assert checked_termination_reset, "no staggered termination autoreset checked"
+    assert checked_truncation_reset, "no staggered truncation autoreset checked"
+
+
 def test_cartpole_matches_numpy_cartpole():
     """Checks that the jax CartPole has the same dynamics as the numpy CartPole."""
     from gymnasium.envs.classic_control.cartpole import CartPoleEnv
@@ -180,3 +294,79 @@ def test_vector_env_step_actions_keyword(env_id):
     assert obs.shape == envs.observation_space.shape
 
     envs.close()
+
+
+def _set_numpy_vector_state(envs, state):
+    """Sets the state of the numpy vector environment to a jax `(num_envs, state_dim)` state."""
+    state = np.array(state, dtype=np.float64)
+    if isinstance(envs, SyncVectorEnv):
+        for sub_env, sub_state in zip(envs.envs, state, strict=True):
+            sub_env.unwrapped.state = sub_state
+    else:
+        envs.unwrapped.state = state.T
+
+
+@pytest.mark.parametrize(
+    "jax_env_id, numpy_env_id, reset_high, terminates",
+    [
+        ("phys2d/CartPole-v1", "CartPole-v1", [0.05, 0.05, 0.05, 0.05], True),
+        ("phys2d/Pendulum-v0", "Pendulum-v1", [1.0, 1.0, 1.0], False),
+    ],
+)
+def test_vector_env_matches_numpy(jax_env_id, numpy_env_id, reset_high, terminates):
+    """Tests that the jax and numpy vector environments are equivalent, including when autoresetting.
+
+    The random number generators differ, so after comparing each step, the numpy environments
+    are given the jax state. This also prevents float32 and float64 rounding from accumulating.
+    """
+    num_envs = 8
+    # short enough for some CartPole sub-environments to be truncated and others terminated
+    jax_envs = gym.make_vec(jax_env_id, num_envs=num_envs, max_episode_steps=25)
+    numpy_envs = gym.make_vec(numpy_env_id, num_envs=num_envs, max_episode_steps=25)
+    assert jax_envs.metadata["autoreset_mode"] == numpy_envs.metadata["autoreset_mode"]
+    assert jax_envs.action_space == numpy_envs.action_space
+
+    jax_envs.reset(seed=123)
+    numpy_envs.reset(seed=123)
+    _set_numpy_vector_state(numpy_envs, jax_envs.unwrapped.state)
+    numpy_envs.action_space.seed(123)
+
+    prev_done = np.zeros(num_envs, dtype=np.bool_)
+    seen = {"terminated": 0, "truncated": 0, "mixed_autoreset": 0, "explicit_reset": 0}
+    for _ in range(300):
+        actions = numpy_envs.action_space.sample()
+        jax_obs, jax_reward, jax_term, jax_trunc, jax_info = jax_envs.step(actions)
+        obs, reward, term, trunc, info = numpy_envs.step(actions)
+
+        # the reset observations are random, so only their bounds can be compared
+        np.testing.assert_allclose(
+            np.asarray(jax_obs)[~prev_done], obs[~prev_done], atol=1e-4
+        )
+        assert np.all(np.abs(np.asarray(jax_obs)[prev_done]) <= reset_high)
+        assert np.all(np.abs(obs[prev_done]) <= reset_high)
+
+        np.testing.assert_allclose(jax_reward, reward, atol=1e-4)
+        np.testing.assert_array_equal(jax_term, term)
+        np.testing.assert_array_equal(jax_trunc, trunc)
+        assert jax_info == info
+
+        seen["terminated"] += term.sum()
+        seen["truncated"] += trunc.sum()
+        seen["mixed_autoreset"] += 0 < prev_done.sum() < num_envs
+        prev_done = term | trunc
+
+        # an explicit reset must clear the pending autoresets
+        if prev_done.any() and seen["truncated"] and not seen["explicit_reset"]:
+            jax_envs.reset()
+            numpy_envs.reset()
+            prev_done = np.zeros(num_envs, dtype=np.bool_)
+            seen["explicit_reset"] += 1
+
+        _set_numpy_vector_state(numpy_envs, jax_envs.unwrapped.state)
+
+    assert seen["truncated"] and seen["explicit_reset"]
+    if terminates:
+        assert seen["terminated"] and seen["mixed_autoreset"]
+
+    jax_envs.close()
+    numpy_envs.close()
