@@ -570,8 +570,8 @@
 <span class="sd">    the data is packaged into a NumPy array of shape `(num_envs,)`. For `observations` (and `actions`, the batching</span>
 <span class="sd">    process is dependent on the type of observation (and action) space, and generally optimised for neural network</span>
 <span class="sd">    input/outputs. For `info`, the data is kept as a dictionary such that a key will give the data for all sub-environment.</span>
-<span class="sd">    Numeric (``int``, ``float``, ``bool``, NumPy number) and ``np.ndarray`` info values are batched into a NumPy array,</span>
-<span class="sd">    so every sub-environment must return the same dtype and shape for a key, otherwise a ``ValueError`` is raised.</span>
+<span class="sd">    Numeric (``int``, ``float``, ``bool``, NumPy number or bool) and ``np.ndarray`` info values are batched into a NumPy</span>
+<span class="sd">    array, so every sub-environment must return the same dtype and shape for a key, otherwise a ``ValueError`` is raised.</span>
 <span class="sd">    Other values are batched into an object array without any check.</span>
 
 <span class="sd">    For creating environments, :func:`make_vec` is a vector environment equivalent to :func:`make` for easily creating</span>
@@ -859,7 +859,7 @@
             <span class="k">else</span><span class="p">:</span>
                 <span class="c1"># Numeric and array data is batched into an array of its dtype and shape, otherwise an object array</span>
                 <span class="k">if</span> <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)</span> <span class="ow">in</span> <span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">float</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]</span> <span class="ow">or</span> <span class="nb">issubclass</span><span class="p">(</span>
-                    <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">number</span>
+                    <span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">),</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">number</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">bool_</span><span class="p">)</span>
                 <span class="p">):</span>
                     <span class="n">value_dtype</span><span class="p">,</span> <span class="n">value_shape</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="nb">type</span><span class="p">(</span><span class="n">value</span><span class="p">)),</span> <span class="p">()</span>
                 <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">):</span>

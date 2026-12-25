@@ -14,8 +14,8 @@ info for each sub-environment, see the example below. For the rewards, terminati
 the data is packaged into a NumPy array of shape (num_envs,). For observations (and actions, the batching
 process is dependent on the type of observation (and action) space, and generally optimised for neural network
 input/outputs. For info, the data is kept as a dictionary such that a key will give the data for all sub-environment.
-Numeric (`int`, `float`, `bool`, NumPy number) and `np.ndarray` info values are batched into a NumPy array,
-so every sub-environment must return the same dtype and shape for a key, otherwise a `ValueError` is raised.
+Numeric (`int`, `float`, `bool`, NumPy number or bool) and `np.ndarray` info values are batched into a NumPy
+array, so every sub-environment must return the same dtype and shape for a key, otherwise a `ValueError` is raised.
 Other values are batched into an object array without any check.
 
 For creating environments, `make_vec()` is a vector environment equivalent to `make()` for easily creating

@@ -470,8 +470,8 @@ For <a class="reference internal" href="#gymnasium.vector.VectorEnv.reset" title
 the data is packaged into a NumPy array of shape <cite>(num_envs,)</cite>. For <cite>observations</cite> (and <cite>actions</cite>, the batching
 process is dependent on the type of observation (and action) space, and generally optimised for neural network
 input/outputs. For <cite>info</cite>, the data is kept as a dictionary such that a key will give the data for all sub-environment.
-Numeric (<code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">bool</span></code>, NumPy number) and <code class="docutils literal notranslate"><span class="pre">np.ndarray</span></code> info values are batched into a NumPy array,
-so every sub-environment must return the same dtype and shape for a key, otherwise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised.
+Numeric (<code class="docutils literal notranslate"><span class="pre">int</span></code>, <code class="docutils literal notranslate"><span class="pre">float</span></code>, <code class="docutils literal notranslate"><span class="pre">bool</span></code>, NumPy number or bool) and <code class="docutils literal notranslate"><span class="pre">np.ndarray</span></code> info values are batched into a NumPy
+array, so every sub-environment must return the same dtype and shape for a key, otherwise a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> is raised.
 Other values are batched into an object array without any check.</p>
 <p>For creating environments, <code class="xref py py-func docutils literal notranslate"><span class="pre">make_vec()</span></code> is a vector environment equivalent to <code class="xref py py-func docutils literal notranslate"><span class="pre">make()</span></code> for easily creating
 vector environments that contains several unique arguments for modifying environment qualities, number of environment,
