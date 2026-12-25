@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 from collections.abc import Callable
 from functools import partial
 from itertools import product
@@ -325,3 +328,36 @@ def test_play_callback_receives_reset_observation():
     assert len(observations) == 1
     assert isinstance(observations[0], np.ndarray)
     assert np.all(observations[0] == expected_obs)
+
+
+@pytest.mark.parametrize("setup_mode", ["env", "use", "pyplot", "rcfile"])
+def test_play_preserves_matplotlib_backend(setup_mode, tmp_path):
+    """Importing play must not replace a backend chosen by the evaluation script."""
+    pytest.importorskip("matplotlib")
+    code = """
+import matplotlib
+from gymnasium.utils.play import PlayPlot
+import matplotlib.pyplot as plt
+
+assert matplotlib.get_backend().lower() == "agg"
+plotter = PlayPlot(lambda *args: [0.0], 2, ["Reward"])
+plt.close(plotter.fig)
+"""
+    env = {**os.environ}
+    if setup_mode == "env":
+        env["MPLBACKEND"] = "Agg"
+    elif setup_mode == "use":
+        env.pop("MPLBACKEND", None)
+        code = "import matplotlib; matplotlib.use('Agg')\n" + code
+    elif setup_mode == "pyplot":
+        env.pop("MPLBACKEND", None)
+        code = (
+            "import matplotlib; matplotlib.use('Agg'); "
+            "import matplotlib.pyplot as plt; plt.figure()\n" + code
+        )
+    else:
+        env.pop("MPLBACKEND", None)
+        rcfile = tmp_path / "matplotlibrc"
+        rcfile.write_text("backend: Agg\n")
+        env["MATPLOTLIBRC"] = str(rcfile)
+    subprocess.run([sys.executable, "-c", code], env=env, check=True)

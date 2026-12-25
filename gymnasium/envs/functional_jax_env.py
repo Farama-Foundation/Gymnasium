@@ -184,16 +184,16 @@ class FunctionalJaxVectorEnv(
 
         return obs, info
 
-    def step(self, action: ActType):
-        """Steps through the environment using the action."""
+    def step(self, actions: ActType):
+        """Steps through the environment using the actions."""
         self.steps += 1
 
         rng, self.rng = jrng.split(self.rng)
 
         rng = jrng.split(rng, self.num_envs)
 
-        next_state = self.func_env.transition(self.state, action, rng)
-        reward = self.func_env.reward(self.state, action, next_state, rng)
+        next_state = self.func_env.transition(self.state, actions, rng)
+        reward = self.func_env.reward(self.state, actions, next_state, rng)
 
         terminated = self.func_env.terminal(next_state, rng)
         truncated = (
@@ -202,7 +202,7 @@ class FunctionalJaxVectorEnv(
             else jnp.zeros_like(terminated)
         )
 
-        info = self.func_env.transition_info(self.state, action, next_state)
+        info = self.func_env.transition_info(self.state, actions, next_state)
 
         if jnp.any(self.prev_done):
             to_reset = jnp.where(self.prev_done)[0]

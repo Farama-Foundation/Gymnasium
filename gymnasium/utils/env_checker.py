@@ -308,6 +308,44 @@ def check_returned_data_not_reused(env: gym.Env, seed: int = 123) -> None:
         )
 
 
+def _info_types_match(info_1: Any, info_2: Any) -> bool:
+    """Check that two info values have the same type, and for arrays, the same dtype and shape."""
+    if type(info_1) is not type(info_2):
+        return False
+    elif isinstance(info_1, dict):
+        return all(
+            _info_types_match(info_1[key], info_2[key])
+            for key in info_1.keys() & info_2.keys()
+        )
+    elif isinstance(info_1, np.ndarray):
+        return info_1.shape == info_2.shape and info_1.dtype == info_2.dtype
+    else:
+        return True
+
+
+def check_reset_step_info_types(env: gym.Env, seed: int = 123) -> None:
+    """Warns if `reset` and `step` return an info value with the same key and a different type.
+
+    Keys that only one of `reset` or `step` return are allowed, e.g., the reward terms of a step.
+
+    Args:
+        env: The environment to check
+        seed: The seed for the environment and action space
+    """
+    env.action_space.seed(seed)
+
+    _, reset_info = env.reset(seed=seed)
+    _, _, _, _, step_info = env.step(env.action_space.sample())
+
+    for key in reset_info.keys() & step_info.keys():
+        if not _info_types_match(reset_info[key], step_info[key]):
+            logger.warn(
+                f"`info[{key!r}]` has a different type, dtype or shape between `env.reset()` ({reset_info[key]!r}) "
+                f"and `env.step()` ({step_info[key]!r}). Vector environments may not be able to batch them together "
+                "when a sub-environment resets while others step."
+            )
+
+
 def check_reset_return_info_deprecation(env: gym.Env) -> None:
     """Makes sure support for deprecated `return_info` argument is dropped.
 
@@ -450,7 +488,14 @@ def check_env(
     if env.metadata.get("jax", False):
         env = gym.wrappers.JaxToNumpy(env)
     elif env.metadata.get("torch", False):
-        env = gym.wrappers.TorchToNumpy(env)
+        try:
+            import torch
+        except ImportError as e:
+            raise gym.error.DependencyNotInstalled(
+                'Torch is not installed, run `pip install "gymnasium[torch]"`'
+            ) from e
+
+        env = gym.wrappers.ArrayConversion(env, env_xp=torch, target_xp=np)
 
     # ============= Check the spaces (observation and action) ================
     if not hasattr(env, "action_space"):
@@ -481,6 +526,7 @@ def check_env(
     # ==== Check the step method ====
     check_step_determinism(env)
     check_returned_data_not_reused(env)
+    check_reset_step_info_types(env)
 
     # ==== Check the render method and the declared render modes ====
     if not skip_render_check:
@@ -488,7 +534,13 @@ def check_env(
             env_render_passive_checker(env)
 
         if env.spec is not None:
-            for render_mode in env.metadata["render_modes"]:
+            render_modes = env.metadata.get("render_modes")
+            if render_modes is None:
+                logger.warn(
+                    "Not able to test alternative render modes due to `env.metadata['render_modes']` being None or not defined. Add `render_modes` to the environment metadata."
+                )
+                render_modes = []
+            for render_mode in render_modes:
                 new_env = env.spec.make(render_mode=render_mode)
                 new_env.reset()
                 env_render_passive_checker(new_env)

@@ -43,7 +43,8 @@ class AutoresetMode(Enum):
 
     The mode of a vector environment is given by ``metadata["autoreset_mode"]`` and, for :class:`SyncVectorEnv` and
     :class:`AsyncVectorEnv`, is set with the ``autoreset_mode`` argument (an ``AutoresetMode`` or its string value).
-    See https://gymnasium.farama.org/api/vector/autoreset/ for details and example training loops for each mode.
+    See https://gymnasium.farama.org/main/api/vector/autoreset/
+    for details and example training loops for each mode.
 
     Examples:
         The first sub-environment's episode is truncated on the first step, the second sub-environment's continues.
@@ -120,6 +121,9 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
     the data is packaged into a NumPy array of shape `(num_envs,)`. For `observations` (and `actions`, the batching
     process is dependent on the type of observation (and action) space, and generally optimised for neural network
     input/outputs. For `info`, the data is kept as a dictionary such that a key will give the data for all sub-environment.
+    Numeric (``int``, ``float``, ``bool``, NumPy number or bool) and ``np.ndarray`` info values are batched into a NumPy
+    array, so every sub-environment must return the same dtype and shape for a key, otherwise a ``ValueError`` is raised.
+    Other values are batched into an object array without any check.
 
     For creating environments, :func:`make_vec` is a vector environment equivalent to :func:`make` for easily creating
     vector environments that contains several unique arguments for modifying environment qualities, number of environment,
@@ -132,7 +136,8 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
     (``AutoresetMode.DISABLED``). The mode used by a vector environment should be available in ``metadata["autoreset_mode"]``.
     As the mode changes what :meth:`step` returns at the end of an episode, training code must handle it correctly.
     Warning, some vector implementations, wrappers or training algorithms will only support particular autoreset modes.
-    See https://gymnasium.farama.org/api/vector/autoreset/ for each mode's behaviour and example training loops,
+    See https://gymnasium.farama.org/main/api/vector/autoreset/
+    for each mode's behaviour and example training loops,
     and https://farama.org/Vector-Autoreset-Mode for background.
 
     Note:
@@ -217,7 +222,8 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
 
         Args:
             seed: The environment reset seed
-            options: If to return the options
+            options: Additional information to specify how the environments are reset
+                (optional, depending on the specific environment)
 
         Returns:
             A batch of observations and info from the vectorized environment.
@@ -250,7 +256,8 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
 
         Note:
             What is returned for a sub-environment whose episode ends depends on the autoreset mode,
-            ``metadata["autoreset_mode"]``, see https://gymnasium.farama.org/api/vector/autoreset/.
+            ``metadata["autoreset_mode"]``, see
+            https://gymnasium.farama.org/main/api/vector/autoreset/.
 
             - ``AutoresetMode.NEXT_STEP`` (default) - The final observation, reward, termination, truncation and info
               are returned as normal. On the next step, the sub-environment's action is ignored and it is reset,
@@ -389,23 +396,40 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
                 array = self._add_info(vector_infos.get(key, {}), value, env_num)
             # Otherwise, we are a base case to group the data
             else:
+                # Numeric and array data is batched into an array of its dtype and shape, otherwise an object array
+                if type(value) in [int, float, bool] or issubclass(
+                    type(value), (np.number, np.bool_)
+                ):
+                    value_dtype, value_shape = np.dtype(type(value)), ()
+                elif isinstance(value, np.ndarray):
+                    value_dtype, value_shape = value.dtype, value.shape
+                else:
+                    value_dtype, value_shape = None, ()
+
                 # If the key doesn't exist in the vector infos, then we can create an array of that batch type
                 if key not in vector_infos:
-                    if type(value) in [int, float, bool] or issubclass(
-                        type(value), np.number
-                    ):
-                        array = np.zeros(self.num_envs, dtype=type(value))
-                    elif isinstance(value, np.ndarray):
-                        # We assume that all instances of the np.array info are of the same shape
-                        array = np.zeros(
-                            (self.num_envs, *value.shape), dtype=value.dtype
-                        )
-                    else:
+                    if value_dtype is None:
                         # For unknown objects, we use a Numpy object array
                         array = np.full(self.num_envs, fill_value=None, dtype=object)
-                # Otherwise, just use the array that already exists
+                    else:
+                        array = np.zeros(
+                            (self.num_envs, *value_shape), dtype=value_dtype
+                        )
+                # Otherwise, use the existing array, which all sub-environments must match
+                #   as assigning a different dtype or shape would silently cast or broadcast the value
                 else:
                     array = vector_infos[key]
+                    if array.dtype != np.object_ and (
+                        value_dtype is None
+                        or value_dtype != array.dtype
+                        or value_shape != array.shape[1:]
+                    ):
+                        raise ValueError(
+                            f"Sub-environment {env_num} returned info {key!r} with "
+                            f"{f'type={type(value).__name__}' if value_dtype is None else f'dtype={value_dtype} and shape={value_shape}'}, "
+                            f"but a previous sub-environment returned dtype={array.dtype} and shape={array.shape[1:]}. "
+                            "All sub-environments must return the same dtype and shape for numeric and array info values."
+                        )
 
                 # Assign the data in the `env_num` position
                 #   We only want to run this for the base-case data (not recursive data forcing the ugly function structure)
