@@ -296,6 +296,9 @@ class GridWorldEnv(gym.Env):
 # use of ``_get_obs`` and ``_get_info``:
 
     def step(self, action):
+        # The action can be a NumPy array, which can't be a dictionary key
+        if isinstance(action, np.ndarray) and action.ndim == 0:
+            action = action.item()
         # Map the action (element of {0,1,2,3}) to the direction we walk in
         direction = self._action_to_direction[action]
         # We use `np.clip` to make sure we don't leave the grid
