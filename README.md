@@ -18,16 +18,16 @@
 
 Gymnasium is an open source Python library for developing and comparing reinforcement learning algorithms by providing a standard API to communicate between learning algorithms and environments, as well as a standard set of environments compliant with that API. This is a fork of OpenAI's [Gym](https://github.com/openai/gym) library by its maintainers (OpenAI handed over maintenance a few years ago to an outside team), and is where future maintenance will occur going forward.
 
-The documentation website is at [gymnasium.farama.org](https://gymnasium.farama.org), and we have a public discord server (which we also use to coordinate development work) that you can join here: https://discord.gg/bnJ6kubTg6
+The documentation website is at [gymnasium.farama.org](https://gymnasium.farama.org), and we have a public Discord server (which we also use to coordinate development work) that you can join here: https://discord.gg/bnJ6kubTg6
 
 ## Environments
 
 Gymnasium includes the following families of environments along with a wide variety of third-party environments
-* [Classic Control](https://gymnasium.farama.org/environments/classic_control/) - These are classic reinforcement learning based on real-world problems and physics.
-* [Box2D](https://gymnasium.farama.org/environments/box2d/) - These environments all involve toy games based around physics control, using box2d based physics and PyGame-based rendering
+* [Classic Control](https://gymnasium.farama.org/environments/classic_control/) - These are classic reinforcement learning tasks based on real-world problems and physics.
+* [Box2D](https://gymnasium.farama.org/environments/box2d/) - These games use Box2D for physics and Pygame for rendering.
 * [Toy Text](https://gymnasium.farama.org/environments/toy_text/) - These environments are designed to be extremely simple, with small discrete state and action spaces, and hence easy to learn. As a result, they are suitable for debugging implementations of reinforcement learning algorithms.
-* [MuJoCo](https://gymnasium.farama.org/environments/mujoco/) - A physics engine based environments with multi-joint control which are more complex than the Box2D environments.
-* [Atari](https://ale.farama.org/) - Emulator of Atari 2600 ROMs simulated that have a high range of complexity for agents to learn.
+* [MuJoCo](https://gymnasium.farama.org/environments/mujoco/) - These environments use the MuJoCo physics engine to simulate multi-joint control tasks.
+* [Atari](https://ale.farama.org/) - The Arcade Learning Environment provides Atari 2600 games of varying difficulty.
 * [Third-party](https://gymnasium.farama.org/environments/third_party_environments/) - A number of environments have been created that are compatible with the Gymnasium API.
   For environments using the OpenAI Gym v0.21 API, run `pip install "shimmy[gym-v21]"`, import `gymnasium`, and use `gymnasium.make("shimmy:GymV21Environment-v0", env_id="CartPole-v1")`.
   For the OpenAI Gym v0.26 API, run `pip install "shimmy[gym-v26]"`, import `gymnasium`, and use `gymnasium.make("shimmy:GymV26Environment-v0", env_id="CartPole-v1")`.
@@ -41,7 +41,7 @@ This does not include dependencies for all families of environments (there's a m
 
 ## API
 
-The Gymnasium API models environments as simple Python `env` classes. Creating environment instances and interacting with them is very simple- here's an example using the "CartPole-v1" environment:
+The Gymnasium API models environments as simple Python `env` classes. Creating environment instances and interacting with them is simple. Here's an example using the "CartPole-v1" environment:
 
 ```python
 import gymnasium as gym
