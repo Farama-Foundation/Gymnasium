@@ -375,7 +375,7 @@ class RecordVideo(
         )
         best_rows, best_cols = 1, n_frames
         min_diff = np.inf
-        for rows in range(1, int(n_frames**0.5) + 1):
+        for rows in range(1, n_frames + 1):
             if n_frames % rows == 0:
                 cols = n_frames // rows
                 total_height = rows * h
