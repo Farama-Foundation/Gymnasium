@@ -17,6 +17,7 @@ from gymnasium.utils.env_checker import (
     check_reset_return_info_deprecation,
     check_reset_return_type,
     check_reset_seed_determinism,
+    check_reset_step_info_types,
     check_returned_data_not_reused,
     check_seed_deprecation,
     check_step_determinism,
@@ -479,6 +480,55 @@ def test_check_returned_data_not_reused_info():
         ),
     ):
         check_returned_data_not_reused(env)
+
+
+@pytest.mark.parametrize(
+    "reset_info, step_info, mismatched_key",
+    [
+        ({}, {}, None),
+        ({"x": 0.0}, {"x": 1.0}, None),
+        ({"x": np.zeros(2)}, {"x": np.ones(2)}, None),
+        # keys in only one of the infos are allowed, e.g., reward terms are only known after a step
+        ({"x": 0.0, "start": 1}, {"x": 1.0, "reward_ctrl": -0.1}, None),
+        ({"agent": {"hp": 1, "start": 1}}, {"agent": {"hp": 2, "hit": True}}, None),
+        # the elements of tuples and lists are not compared
+        ({"visited": []}, {"visited": [3]}, None),
+        ({"position": (1, 2)}, {"position": (0.5, 2)}, None),
+        # different types
+        ({"prob": 1}, {"prob": 0.5}, "prob"),
+        ({"x": 0.0}, {"x": np.float64(1)}, "x"),
+        ({"x": True}, {"x": np.True_}, "x"),
+        ({"x": [1, 2]}, {"x": np.zeros(2)}, "x"),
+        ({"last_action": None}, {"last_action": 1}, "last_action"),
+        ({"agent": None}, {"agent": {"hp": 1}}, "agent"),
+        # different array dtype or shape
+        ({"x": np.zeros(2, np.float32)}, {"x": np.zeros(2)}, "x"),
+        ({"x": np.zeros(2)}, {"x": np.zeros(3)}, "x"),
+        # nested values are reported with their top-level key
+        ({"agent": {"hp": 1}}, {"agent": {"hp": 0.5}}, "agent"),
+    ],
+)
+def test_check_reset_step_info_types(reset_info, step_info, mismatched_key):
+    """Tests that a warning is raised if `reset` and `step` return an info key with different types."""
+
+    def reset_func(self, seed=None, options=None):
+        super(GenericTestEnv, self).reset(seed=seed)
+        return self.observation_space.sample(), reset_info
+
+    def step_func(self, action):
+        return self.observation_space.sample(), 0.0, False, False, step_info
+
+    env = GenericTestEnv(reset_func=reset_func, step_func=step_func)
+    if mismatched_key is None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            check_reset_step_info_types(env)
+    else:
+        with pytest.warns(
+            UserWarning,
+            match=re.escape(f"`info[{mismatched_key!r}]` has a different type"),
+        ):
+            check_reset_step_info_types(env)
 
 
 def test_check_returned_data_not_reused_immutable_info_value():

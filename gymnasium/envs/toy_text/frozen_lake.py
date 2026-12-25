@@ -358,7 +358,7 @@ class FrozenLakeEnv(Env):
 
         if self.render_mode == "human":
             self.render()
-        return int(self.s), {"prob": 1}
+        return int(self.s), {"prob": 1.0}
 
     def render(self):
         if self.render_mode is None:

@@ -12,7 +12,7 @@ import gymnasium as gym
 from gymnasium.core import ActType, ObsType
 from gymnasium.spaces import Box, Discrete
 from gymnasium.utils.env_checker import data_equivalence
-from gymnasium.vector import AsyncVectorEnv, SyncVectorEnv, VectorEnv
+from gymnasium.vector import AsyncVectorEnv, AutoresetMode, SyncVectorEnv, VectorEnv
 from gymnasium.vector.async_vector_env import AsyncState
 
 
@@ -248,6 +248,105 @@ def test_vector_return_info(vectorizer):
     assert data_equivalence(reset_info, reset_expected_infos)
     _, _, _, _, step_info = vec_env.step(vec_env.action_space.sample())
     assert data_equivalence(step_info, step_expected_infos)
+
+
+class DifferentInfoKeysEnv(gym.Env):
+    """Environment where ``reset`` and ``step`` share an info key and each return keys that the other doesn't."""
+
+    observation_space = Box(0, 10)
+    action_space = Discrete(2)
+
+    def __init__(self, episode_length: int):
+        self.episode_length = episode_length
+
+    def _get_obs(self):
+        return np.array([self.timestep], dtype=np.float32)
+
+    def reset(self, *, seed=None, options=None):
+        """Resets the environment."""
+        super().reset(seed=seed)
+        self.timestep = 0
+        info = {"time": 0, "start": np.ones(2), "agent": {"hp": 10}}
+        return self._get_obs(), info
+
+    def step(self, action):
+        """Steps through the environment, terminating after ``episode_length`` steps."""
+        self.timestep += 1
+        info = {
+            "time": self.timestep,
+            "velocity": np.full(3, 0.5),
+            "agent": {"hp": 10 - self.timestep, "damage": 1.0},
+        }
+        terminated = self.timestep >= self.episode_length
+        return self._get_obs(), 0.0, terminated, False, info
+
+
+@pytest.mark.parametrize("vectorizer", [AsyncVectorEnv, SyncVectorEnv])
+@pytest.mark.parametrize(
+    "autoreset_mode", [AutoresetMode.NEXT_STEP, AutoresetMode.SAME_STEP]
+)
+def test_autoreset_with_different_reset_and_step_info_keys(vectorizer, autoreset_mode):
+    """Keys missing from a resetting or stepping sub-environment are masked when batched together."""
+    envs = vectorizer(
+        [partial(DifferentInfoKeysEnv, episode_length) for episode_length in (1, 3)],
+        autoreset_mode=autoreset_mode,
+    )
+    actions = np.zeros(2, dtype=np.int64)
+
+    envs.reset()
+    _, _, terminations, _, infos = envs.step(actions)
+    assert np.array_equal(terminations, [True, False])
+
+    # The first sub-environment resets while the second steps
+    if autoreset_mode == AutoresetMode.NEXT_STEP:
+        _, _, _, _, infos = envs.step(actions)
+        timestep = 2
+    else:
+        timestep = 1
+
+        # The terminating step's info is within `final_info`
+        assert np.array_equal(infos.pop("_final_obs"), [True, False])
+        assert data_equivalence(
+            infos.pop("final_obs"),
+            np.array([np.array([1], dtype=np.float32), None], dtype=object),
+        )
+        assert np.array_equal(infos.pop("_final_info"), [True, False])
+        assert data_equivalence(
+            infos.pop("final_info"),
+            {
+                "time": np.array([1, 0]),
+                "_time": np.array([True, False]),
+                "velocity": np.array([[0.5, 0.5, 0.5], [0.0, 0.0, 0.0]]),
+                "_velocity": np.array([True, False]),
+                "agent": {
+                    "hp": np.array([9, 0]),
+                    "_hp": np.array([True, False]),
+                    "damage": np.array([1.0, 0.0]),
+                    "_damage": np.array([True, False]),
+                },
+                "_agent": np.array([True, False]),
+            },
+        )
+
+    assert data_equivalence(
+        infos,
+        {
+            "time": np.array([0, timestep]),
+            "_time": np.array([True, True]),
+            "start": np.array([[1.0, 1.0], [0.0, 0.0]]),
+            "_start": np.array([True, False]),
+            "velocity": np.array([[0.0, 0.0, 0.0], [0.5, 0.5, 0.5]]),
+            "_velocity": np.array([False, True]),
+            "agent": {
+                "hp": np.array([10, 10 - timestep]),
+                "_hp": np.array([True, True]),
+                "damage": np.array([0.0, 1.0]),
+                "_damage": np.array([False, True]),
+            },
+            "_agent": np.array([True, True]),
+        },
+    )
+    envs.close()
 
 
 class MetricInfoEnv(gym.Env):
