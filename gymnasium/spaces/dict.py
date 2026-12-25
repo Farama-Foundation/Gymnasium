@@ -108,7 +108,7 @@ class Dict(
         elif isinstance(spaces, Sequence):
             spaces_dict = dict(spaces)
         elif spaces is None:
-            spaces_dict = dict()
+            spaces_dict = {}
         else:
             raise TypeError(
                 f"Unexpected Dict space input, expecting dict, OrderedDict or Sequence, actual type: {type(spaces)}"
@@ -131,7 +131,7 @@ class Dict(
                 )
 
         # None for shape and dtype, since it'll require special handling
-        super().__init__(None, None, seed)  # type: ignore
+        super().__init__(None, None, seed)
 
     @property
     def is_np_flattenable(self) -> bool:

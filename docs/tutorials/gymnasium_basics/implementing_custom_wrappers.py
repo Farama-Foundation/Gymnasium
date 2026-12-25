@@ -68,7 +68,7 @@ class RelativePosition(ObservationWrapper, RecordConstructorArgs):
 # :meth:`gymnasium.ActionWrapper.action`. Moreover, you should specify the domain of that transformation
 # by updating the action space of the wrapper.
 #
-# Let’s say you have an environment with action space of type :class:`gymnasium.spaces.Box`, but you would only like
+# Let's say you have an environment with action space of type :class:`gymnasium.spaces.Box`, but you would only like
 # to use a finite subset of actions, e.g., to use an algorithm that only supports discrete actions like DQN. Then, you might
 # want to implement the following wrapper, which we use to apply a torque of -2, 0 or 2 in *Pendulum*:
 

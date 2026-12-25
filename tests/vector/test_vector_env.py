@@ -169,7 +169,7 @@ def test_final_obs_info(vectoriser):
     obs, _, termination, _, info = env.step([3])
     assert obs == np.array([0]) and info == {"action": 3, "_action": np.array([True])}
 
-    obs, _, terminated, _, info = env.step([4])
+    obs, _, _terminated, _, info = env.step([4])
     assert (
         obs == np.array([0])
         and termination == np.array([True])
@@ -343,7 +343,7 @@ def test_action_count_compatibility(vectoriser):
     assert len(correct_actions) == num_envs
 
     # Test with actions that match the number of environments
-    obs, rewards, terminations, truncations, infos = envs.step(correct_actions)
+    obs, rewards, terminations, truncations, _infos = envs.step(correct_actions)
     assert len(obs) == num_envs
     assert len(rewards) == num_envs
     assert len(terminations) == num_envs
