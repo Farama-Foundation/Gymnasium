@@ -9,6 +9,12 @@ if TYPE_CHECKING:
     from gymnasium.envs.phys2d.cartpole import CartPoleJaxEnv
     from gymnasium.envs.tabular.cliffwalking import CliffWalkingJaxEnv
     from gymnasium.envs.toy_text.frozen_lake import FrozenLakeEnv
+    from gymnasium.wrappers import Autoreset
+
+    def check_autoreset_observation(env: Autoreset[int, int]) -> None:
+        observation, _ = env.reset()
+        assert_type(observation, int)
+        assert_type(env.step(0)[0], int)
 
     # Env subclasses keep the `metadata` type declared on `gymnasium.Env`
     assert_type(LunarLander.metadata, dict[str, Any])
