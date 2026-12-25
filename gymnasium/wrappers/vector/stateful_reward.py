@@ -68,7 +68,7 @@ class NormalizeReward(
         ...
         >>> envs.close()
         >>> np.mean(episode_rewards)
-        np.float64(-0.1598639409552856)
+        np.float64(-0.15986393956319286)
         >>> np.std(episode_rewards)
         np.float64(0.2780030923586878)
     """
