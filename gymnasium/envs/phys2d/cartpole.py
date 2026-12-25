@@ -331,7 +331,7 @@ class CartPoleJaxVectorEnv(FunctionalJaxVectorEnv, EzPickle):
         self,
         num_envs: int,
         render_mode: str | None = None,
-        max_episode_steps: int = 200,
+        max_episode_steps: int = 500,
         **kwargs: Any,
     ):
         """Constructor for the vectorized CartPole where the kwargs are applied to the functional environment."""

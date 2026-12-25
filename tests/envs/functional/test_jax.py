@@ -296,6 +296,16 @@ def test_vector_env_step_actions_keyword(env_id):
     envs.close()
 
 
+def test_cartpole_vector_default_time_limit():
+    """Tests that the jax and numpy vector CartPole have the same default time limit."""
+    from gymnasium.envs.classic_control.cartpole import CartPoleVectorEnv
+
+    assert (
+        CartPoleJaxVectorEnv(num_envs=1).time_limit
+        == CartPoleVectorEnv(num_envs=1).max_episode_steps
+    )
+
+
 def _set_numpy_vector_state(envs, state):
     """Sets the state of the numpy vector environment to a jax `(num_envs, state_dim)` state."""
     state = np.array(state, dtype=np.float64)
