@@ -99,6 +99,26 @@ def test_offscreen_viewer_grows_framebuffer(model: mujoco.MjModel, data: mujoco.
     viewer.close()
 
 
+def test_offscreen_viewer_segmentation(model: mujoco.MjModel):
+    """Test that segmentation rendering returns the (objtype, objid) of each pixel."""
+    # own forwarded data, so geoms sit at their initial poses in front of the camera
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    viewer = OffScreenViewer(model, data, width=100, height=80)
+
+    seg = viewer.render(render_mode="rgb_array", segmentation=True)
+
+    assert seg.shape == (80, 100, 2)
+    assert seg.dtype == np.int32
+    background = (-1, -1)
+    geoms = {(int(mujoco.mjtObj.mjOBJ_GEOM), i) for i in range(model.ngeom)}
+    pixels = set(map(tuple, seg.reshape(-1, 2).tolist()))
+    assert pixels <= geoms | {background}
+    assert len(pixels & geoms) > 1
+
+    viewer.close()
+
+
 @pytest.mark.parametrize(
     "env_id",
     [
