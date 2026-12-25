@@ -195,7 +195,7 @@ def run_env():
 
     for run in range(params.n_runs):  # Run several times to account for stochasticity
         learner.reset_qtable()  # Reset the Q-table between runs
-        state, info = env.reset(seed=params.seed)  # Reset the environment with set seed
+        state, _ = env.reset(seed=params.seed)  # Reset the environment with set seed
 
         for episode in tqdm(
             episodes, desc=f"Run {run}/{params.n_runs} - Episodes", leave=False
@@ -214,7 +214,7 @@ def run_env():
                 all_actions.append(action)
 
                 # Take the action (a) and observe the outcome state(s') and reward (r)
-                new_state, reward, terminated, truncated, info = env.step(action)
+                new_state, reward, terminated, truncated, _info = env.step(action)
 
                 done = terminated or truncated
 
@@ -234,7 +234,7 @@ def run_env():
 
             # Reset the environment if this is not the last episode
             if episode != episodes[-1]:
-                state, info = env.reset()
+                state, _info = env.reset()
         qtables[run, :, :] = learner.qtable
 
     return rewards, steps, episodes, qtables, all_states, all_actions
@@ -308,7 +308,7 @@ def plot_q_values_map(qtable, env, map_size):
     qtable_val_max, qtable_directions = qtable_directions_map(qtable, map_size)
 
     # Plot the last frame
-    fig, ax = plt.subplots(nrows=1, ncols=2, figsize=(15, 5))
+    _fig, ax = plt.subplots(nrows=1, ncols=2, figsize=(15, 5))
     ax[0].imshow(env.render())
     ax[0].axis("off")
     ax[0].set_title("Last frame")
@@ -326,7 +326,7 @@ def plot_q_values_map(qtable, env, map_size):
         yticklabels=[],
         annot_kws={"fontsize": "xx-large"},
     ).set(title="Learned Q-values\nArrows represent best action")
-    for _, spine in ax[1].spines.items():
+    for spine in ax[1].spines.values():
         spine.set_visible(True)
         spine.set_linewidth(0.7)
         spine.set_color("black")
@@ -550,7 +550,7 @@ plot_steps_and_rewards(res_all, st_all)
 #    by Thomas Simonini (https://github.com/simoninithomas)
 # -  `Dissecting Reinforcement
 #    Learning-Part.2 <https://mpatacchiola.github.io/blog/2017/01/15/dissecting-reinforcement-learning-2.html>`__
-# -  `David Silver’s course <https://www.davidsilver.uk/teaching/>`__ in
+# -  `David Silver's course <https://www.davidsilver.uk/teaching/>`__ in
 #    particular lesson 4 and lesson 5
 # -  `Q-learning article on
 #    Wikipedia <https://en.wikipedia.org/wiki/Q-learning>`__

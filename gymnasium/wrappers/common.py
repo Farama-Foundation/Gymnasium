@@ -327,7 +327,7 @@ class PassiveEnvChecker(
             self.checked_step = True
             result = env_step_passive_checker(self.env, action)
 
-            obs, reward, terminated, truncated, info = result
+            obs, _reward, _terminated, _truncated, info = result
             env_data_reuse_passive_checker(
                 self._previous_data, (obs, info), "reset", "step"
             )
@@ -338,7 +338,7 @@ class PassiveEnvChecker(
             result = self.env.step(action)
 
             if self.checked_data_reuse is False:
-                obs, reward, terminated, truncated, info = result
+                obs, _reward, _terminated, _truncated, info = result
                 env_data_reuse_passive_checker(
                     self._previous_data, (obs, info), "step", "step"
                 )

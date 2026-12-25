@@ -26,7 +26,7 @@ def np_random(seed: int | None = None) -> tuple[np.random.Generator, int]:
     Raises:
         Error: Seed must be a non-negative integer
     """
-    if seed is not None and not (isinstance(seed, int) and 0 <= seed):
+    if seed is not None and not (isinstance(seed, int) and seed >= 0):
         if isinstance(seed, int) is False:
             raise error.Error(
                 f"Seed must be a python integer, actual type: {type(seed)}"
