@@ -234,12 +234,17 @@ class FunctionalJaxVectorEnv(
         return observation, reward, terminated, truncated, info
 
     def render(self):
-        """Returns the render state if `render_mode` is "rgb_array"."""
+        """Returns a tuple with an image of each sub-environment if `render_mode` is "rgb_array"."""
         if self.render_mode == "rgb_array":
-            self.render_state, image = self.func_env.render_image(
-                self.state, self.render_state
-            )
-            return image
+            # `render_image` isn't vectorized, so each sub-environment's state is rendered separately
+            images = []
+            for i in range(self.num_envs):
+                state = jax.tree_util.tree_map(lambda x, i=i: x[i], self.state)
+                self.render_state, image = self.func_env.render_image(
+                    state, self.render_state
+                )
+                images.append(image)
+            return tuple(images)
         else:
             raise NotImplementedError
 

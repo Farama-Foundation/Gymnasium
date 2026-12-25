@@ -396,3 +396,28 @@ def test_cartpole_sutton_barto_reward_matches_numpy_cartpole():
 
     assert len(rewards) > 1
     assert rewards == [0.0] * (len(rewards) - 1) + [-1.0]
+
+
+@pytest.mark.parametrize("env_class", [CartPoleJaxVectorEnv, PendulumJaxVectorEnv])
+@pytest.mark.parametrize("num_envs", [1, 3])
+def test_vector_env_render(env_class, num_envs):
+    """Tests that `render` returns an image of each sub-environment."""
+    pytest.importorskip("pygame")
+
+    envs = env_class(num_envs=num_envs, render_mode="rgb_array")
+    envs.reset(seed=123)
+    envs.action_space.seed(123)
+    for _ in range(5):
+        envs.step(envs.action_space.sample())
+
+    images = envs.render()
+    assert isinstance(images, tuple)
+    assert len(images) == num_envs
+    for i, image in enumerate(images):
+        # each image must be of its own sub-environment
+        _, expected = envs.func_env.render_image(envs.state[i], envs.render_state)
+        assert image.dtype == np.uint8
+        np.testing.assert_array_equal(image, expected)
+        assert all(not np.array_equal(image, other) for other in images[:i])
+
+    envs.close()
