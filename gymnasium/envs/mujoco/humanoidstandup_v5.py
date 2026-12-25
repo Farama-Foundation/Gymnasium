@@ -1,5 +1,7 @@
 __credits__ = ["Kallinteris-Andreas"]
 
+from typing import Any
+
 import numpy as np
 
 from gymnasium import utils
@@ -275,7 +277,9 @@ class HumanoidStandupEnv(MujocoEnv, utils.EzPickle):
     * v0: Initial versions release.
     """
 
-    metadata = {
+    _sync_kinematics_after_step = True
+
+    metadata: dict[str, Any] = {
         "render_modes": [
             "human",
             "rgb_array",
@@ -442,7 +446,7 @@ class HumanoidStandupEnv(MujocoEnv, utils.EzPickle):
         return self._get_obs(), reward, False, False, info
 
     def _get_rew(self, pos_after: float, action):
-        uph_cost = (pos_after - 0) / self.model.opt.timestep
+        uph_cost = self._uph_cost_weight * (pos_after - 0) / self.model.opt.timestep
 
         quad_ctrl_cost = self._ctrl_cost_weight * np.square(self.data.ctrl).sum()
 

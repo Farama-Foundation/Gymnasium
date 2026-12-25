@@ -1,5 +1,7 @@
 import os
+import tempfile
 
+import glfw
 import mujoco
 import numpy as np
 import pytest
@@ -56,6 +58,64 @@ def test_offscreen_viewer_custom_dimensions(
     assert img.shape == (height, width, 3)
 
     # close viewer after usage
+    viewer.close()
+
+
+def test_offscreen_viewer_grows_framebuffer(model: mujoco.MjModel, data: mujoco.MjData):
+    """Test that the offscreen viewer grows the framebuffer to fit the viewport."""
+    # request a viewport larger than the framebuffer declared by the model
+    model_offwidth = model.vis.global_.offwidth
+    model_offheight = model.vis.global_.offheight
+    width = model_offwidth + 160
+    height = model_offheight + 120
+
+    # initialize viewer
+    viewer = OffScreenViewer(model, data, width=width, height=height)
+
+    # the offscreen framebuffer must have been grown to fit the viewport
+    assert viewer.con.offWidth >= width
+    assert viewer.con.offHeight >= height
+    # without modifying the (caller-owned) model
+    assert model.vis.global_.offwidth == model_offwidth
+    assert model.vis.global_.offheight == model_offheight
+
+    # check that the render method returns an image of the correct shape
+    img = viewer.render(render_mode="rgb_array")
+    assert img.shape == (height, width, 3)
+
+    # the rendered frame must be pixel-identical to one produced by a viewer whose
+    # model declared a large enough framebuffer upfront (with black bands they differ)
+    try:
+        model.vis.global_.offwidth = width
+        model.vis.global_.offheight = height
+        grown_viewer = OffScreenViewer(model, data, width=width, height=height)
+        assert np.array_equal(img, grown_viewer.render(render_mode="rgb_array"))
+        grown_viewer.close()
+    finally:
+        # the model fixture is module-scoped, so restore it for later tests
+        model.vis.global_.offwidth = model_offwidth
+        model.vis.global_.offheight = model_offheight
+
+    viewer.close()
+
+
+def test_offscreen_viewer_segmentation(model: mujoco.MjModel):
+    """Test that segmentation rendering returns the (objtype, objid) of each pixel."""
+    # own forwarded data, so geoms sit at their initial poses in front of the camera
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    viewer = OffScreenViewer(model, data, width=100, height=80)
+
+    seg = viewer.render(render_mode="rgb_array", segmentation=True)
+
+    assert seg.shape == (80, 100, 2)
+    assert seg.dtype == np.int32
+    background = (-1, -1)
+    geoms = {(int(mujoco.mjtObj.mjOBJ_GEOM), i) for i in range(model.ngeom)}
+    pixels = set(map(tuple, seg.reshape(-1, 2).tolist()))
+    assert pixels <= geoms | {background}
+    assert len(pixels & geoms) > 1
+
     viewer.close()
 
 
@@ -132,11 +192,26 @@ def test_add_markers(model: mujoco.MjModel, data: mujoco.MjData, render_mode: st
         size=np.array([1, 1, 1]),
         rgba=np.array([1, 0, 0, 1]),
     )
-    args = tuple() if render_mode == "human" else (render_mode,)
+    args = () if render_mode == "human" else (render_mode,)
     viewer.render(*args)  # We need to render to trigger the marker addition in MuJoCo
     # close viewer after usage
     assert len(viewer._markers) == 0, "Markers should be cleared after rendering."
     viewer.close()
+
+
+def test_capture_frame(
+    model: mujoco.MjModel, data: mujoco.MjData, tmp_path, monkeypatch
+):
+    """Test that the capture key of the human viewer saves the frame into the temporary directory."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    renderer = ExposedViewerRenderer(
+        model, data, width=DEFAULT_SIZE, height=DEFAULT_SIZE
+    )
+    viewer = renderer.get_viewer("human")
+    viewer.render()
+    viewer._key_callback(viewer.window, glfw.KEY_T, 0, glfw.RELEASE, 0)
+    viewer.close()
+    assert (tmp_path / "frame_0000000.png").is_file()
 
 
 @pytest.mark.parametrize(
@@ -184,3 +259,27 @@ def test_rgbd_tuple():
 
     assert (rgb_a == rgb_b).all()
     assert (depth_a == depth_c).all()
+
+
+@pytest.mark.parametrize("render_mode", ["rgb_array", "depth_array", "rgbd_tuple"])
+def test_mujoco_renderer_recovers_context(render_mode):
+    """Cached viewers recover after another OpenGL context becomes current."""
+    env = gymnasium.make(
+        "InvertedPendulum-v5", render_mode=render_mode, width=64, height=64
+    )
+    other_context = None
+    try:
+        env.reset(seed=42)
+        expected = env.render()
+        other_context = mujoco.GLContext(64, 64)
+        other_context.make_current()
+        actual = env.render()
+        if render_mode == "rgbd_tuple":
+            for image, reference in zip(actual, expected, strict=True):
+                np.testing.assert_array_equal(image, reference)
+        else:
+            np.testing.assert_array_equal(actual, expected)
+    finally:
+        if other_context is not None:
+            other_context.free()
+        env.close()

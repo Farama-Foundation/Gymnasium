@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 from collections.abc import Callable
 from functools import partial
 from itertools import product
@@ -198,7 +201,7 @@ def test_play_loop_real_env():
         elif key_type == "int":
             keys_to_action = dummy_keys_to_action_int()
         else:
-            raise AssertionError()
+            raise AssertionError
 
         # first action is 0 because at the first iteration
         # we can not inject a callback event into play()
@@ -211,7 +214,7 @@ def test_play_loop_real_env():
             elif key_type == "int":
                 action = keys_to_action[e.key]
             else:
-                raise AssertionError()
+                raise AssertionError
             obs, _, _, _, _ = env.step(action)
 
         env_play = gym.make(ENV, render_mode="rgb_array", disable_env_checker=True)
@@ -325,3 +328,64 @@ def test_play_callback_receives_reset_observation():
     assert len(observations) == 1
     assert isinstance(observations[0], np.ndarray)
     assert np.all(observations[0] == expected_obs)
+
+
+@pytest.mark.parametrize(
+    "noop, expected_actions", [(None, [1, 0, 1, 2, 1, 1]), (2, [2, 0, 1, 2, 2, 2])]
+)
+def test_play_mountain_car_default_keys(noop, expected_actions):
+    """MountainCar's own key mapping plays, and coasts for no key or an unknown combination unless ``noop`` is given."""
+    events = [
+        Event(KEYDOWN, {"key": pygame.K_LEFT}),
+        Event(KEYDOWN, {"key": pygame.K_RIGHT}),
+        Event(KEYUP, {"key": pygame.K_LEFT}),
+        Event(KEYUP, {"key": pygame.K_RIGHT}),
+        Event(KEYDOWN, {"key": pygame.K_UP}),
+        Event(QUIT),
+    ]
+    actions = []
+
+    def callback(obs_t, obs_tp1, action, rew, terminated, truncated, info):
+        actions.append(action)
+        event.post(events.pop(0))
+
+    play(
+        gym.make("MountainCar-v0", render_mode="rgb_array"),
+        callback=callback,
+        noop=noop,
+    )
+
+    assert actions == expected_actions
+
+
+@pytest.mark.parametrize("setup_mode", ["env", "use", "pyplot", "rcfile"])
+def test_play_preserves_matplotlib_backend(setup_mode, tmp_path):
+    """Importing play must not replace a backend chosen by the evaluation script."""
+    pytest.importorskip("matplotlib")
+    code = """
+import matplotlib
+from gymnasium.utils.play import PlayPlot
+import matplotlib.pyplot as plt
+
+assert matplotlib.get_backend().lower() == "agg"
+plotter = PlayPlot(lambda *args: [0.0], 2, ["Reward"])
+plt.close(plotter.fig)
+"""
+    env = {**os.environ}
+    if setup_mode == "env":
+        env["MPLBACKEND"] = "Agg"
+    elif setup_mode == "use":
+        env.pop("MPLBACKEND", None)
+        code = "import matplotlib; matplotlib.use('Agg')\n" + code
+    elif setup_mode == "pyplot":
+        env.pop("MPLBACKEND", None)
+        code = (
+            "import matplotlib; matplotlib.use('Agg'); "
+            "import matplotlib.pyplot as plt; plt.figure()\n" + code
+        )
+    else:
+        env.pop("MPLBACKEND", None)
+        rcfile = tmp_path / "matplotlibrc"
+        rcfile.write_text("backend: Agg\n")
+        env["MATPLOTLIBRC"] = str(rcfile)
+    subprocess.run([sys.executable, "-c", code], env=env, check=True)

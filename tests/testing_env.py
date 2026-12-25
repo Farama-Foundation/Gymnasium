@@ -54,7 +54,6 @@ def old_step_func(self, action: ActType) -> tuple[ObsType, float, bool, dict]:
 
 def basic_render_func(self):
     """Basic render fn that does nothing."""
-    pass
 
 
 class GenericTestEnv(gym.Env):
@@ -164,7 +163,6 @@ def basic_vector_step_func(
 
 def basic_vector_render_func(self):
     """Basic render fn that does nothing."""
-    pass
 
 
 class GenericTestVectorEnv(VectorEnv):

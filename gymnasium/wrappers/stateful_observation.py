@@ -74,7 +74,7 @@ class DelayObservation(
             raise TypeError(
                 f"The delay is expected to be an integer, actual type: {type(delay)}"
             )
-        if not 0 <= delay:
+        if not delay >= 0:
             raise ValueError(
                 f"The delay needs to be greater than zero, actual value: {delay}"
             )
@@ -387,7 +387,7 @@ class FrameStackObservation(
             raise TypeError(
                 f"The stack_size is expected to be an integer, actual type: {type(stack_size)}"
             )
-        if not 0 < stack_size:
+        if not stack_size > 0:
             raise ValueError(
                 f"The stack_size needs to be greater than zero, actual value: {stack_size}"
             )
@@ -512,14 +512,14 @@ class NormalizeObservation(
             epsilon: A stability parameter that is used when scaling the observations.
 
         Raises:
-            InvalidBound: If ``epsilon`` is not strictly positive.
+            InvalidBound: If ``epsilon`` is not finite and strictly positive.
         """
         # `epsilon` is added under the square root to keep the division away from
         # zero, so a non-positive value defeats its purpose and, once it exceeds
         # the variance, silently turns every normalized observation into NaN.
-        if epsilon <= 0:
+        if not np.isfinite(epsilon) or epsilon <= 0:
             raise InvalidBound(
-                f"`epsilon` should be strictly positive. Received {epsilon}"
+                f"`epsilon` should be strictly positive and finite. Received {epsilon}"
             )
 
         gym.utils.RecordConstructorArgs.__init__(self, epsilon=epsilon)

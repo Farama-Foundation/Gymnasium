@@ -1,5 +1,7 @@
 __credits__ = ["Kallinteris-Andreas"]
 
+from typing import Any
+
 import numpy as np
 
 from gymnasium import utils
@@ -128,6 +130,7 @@ class InvertedDoublePendulumEnv(MujocoEnv, utils.EzPickle):
         - Added `reset_noise_scale` argument to set the range of initial states.
         - Added `healthy_reward` argument to configure the reward function (defaults are effectively the same as in `v4`).
         - Added individual reward terms in `info` (`info["reward_survive"]`, `info["distance_penalty"]`, `info["velocity_penalty"]`).
+        - Fixed bug: `distance_penalty` and the termination condition were computed from body positions that lagged `qpos` by one physics sub-step (`xpos` is not updated by `mj_step`), they now match the post-step `qpos` (related [GitHub issue](https://github.com/Farama-Foundation/Gymnasium/issues/1690)).
     * v4: All MuJoCo environments now use the MuJoCo bindings in mujoco >= 2.1.3.
     * v3: This environment does not have a v3 release. Moved to the [gymnasium-robotics repo](https://github.com/Farama-Foundation/gymnasium-robotics).
     * v2: All continuous control environments now use mujoco-py >= 1.50. Moved to the [gymnasium-robotics repo](https://github.com/Farama-Foundation/gymnasium-robotics).
@@ -135,7 +138,9 @@ class InvertedDoublePendulumEnv(MujocoEnv, utils.EzPickle):
     * v0: Initial versions release.
     """
 
-    metadata = {
+    _sync_kinematics_after_step = True
+
+    metadata: dict[str, Any] = {
         "render_modes": [
             "human",
             "rgb_array",
@@ -153,7 +158,15 @@ class InvertedDoublePendulumEnv(MujocoEnv, utils.EzPickle):
         reset_noise_scale: float = 0.1,
         **kwargs,
     ):
-        utils.EzPickle.__init__(self, xml_file, frame_skip, reset_noise_scale, **kwargs)
+        utils.EzPickle.__init__(
+            self,
+            xml_file,
+            frame_skip,
+            default_camera_config,
+            healthy_reward,
+            reset_noise_scale,
+            **kwargs,
+        )
 
         self._healthy_reward = healthy_reward
         self._reset_noise_scale = reset_noise_scale

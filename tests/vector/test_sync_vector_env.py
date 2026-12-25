@@ -47,7 +47,7 @@ def test_reset_sync_vector_env():
     """Tests sync vector `reset` function."""
     env_fns = [make_env("CartPole-v1", i) for i in range(8)]
     env = SyncVectorEnv(env_fns)
-    observations, infos = env.reset()
+    observations, _infos = env.reset()
     env.close()
 
     assert isinstance(env.observation_space, Box)
@@ -173,7 +173,7 @@ def test_custom_space_sync_vector_env():
     env_fns = [make_custom_space_env(i) for i in range(4)]
 
     env = SyncVectorEnv(env_fns)
-    reset_observations, infos = env.reset()
+    reset_observations, _infos = env.reset()
 
     assert isinstance(env.single_action_space, CustomSpace)
     assert isinstance(env.action_space, Tuple)
