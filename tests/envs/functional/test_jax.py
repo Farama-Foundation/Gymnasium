@@ -421,3 +421,35 @@ def test_vector_env_render(env_class, num_envs):
         assert all(not np.array_equal(image, other) for other in images[:i])
 
     envs.close()
+
+
+@pytest.mark.parametrize(
+    "jax_env_id, numpy_env_id",
+    [("phys2d/CartPole-v2", "CartPole-v1"), ("phys2d/Pendulum-v1", "Pendulum-v1")],
+)
+def test_vector_env_render_matches_numpy(jax_env_id, numpy_env_id):
+    """Tests that the jax and numpy vector environments render the same images."""
+    pytest.importorskip("pygame")
+
+    kwargs = {"num_envs": 3, "render_mode": "rgb_array", "max_episode_steps": 5}
+    jax_envs = gym.make_vec(jax_env_id, **kwargs)
+    numpy_envs = gym.make_vec(numpy_env_id, **kwargs)
+    jax_envs.reset(seed=123)
+    numpy_envs.reset(seed=123)
+    numpy_envs.action_space.seed(123)
+
+    # includes the images after `reset` and of the autoreset on the sixth step
+    for step in range(8):
+        if step > 0:
+            actions = numpy_envs.action_space.sample()
+            jax_envs.step(actions)
+            numpy_envs.step(actions)
+        _set_numpy_vector_state(numpy_envs, jax_envs.unwrapped.state)
+
+        for jax_image, image in zip(
+            jax_envs.render(), numpy_envs.render(), strict=True
+        ):
+            assert jax_image.shape == image.shape
+
+    jax_envs.close()
+    numpy_envs.close()

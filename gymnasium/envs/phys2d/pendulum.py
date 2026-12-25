@@ -205,11 +205,11 @@ class PendulumFunctional(
 
     def render_init(
         self,
-        screen_width: int = 600,
-        screen_height: int = 400,
+        screen_width: int | None = None,
+        screen_height: int | None = None,
         params: PendulumParams | type[PendulumParams] = PendulumParams,
     ) -> RenderStateType:
-        """Initialises the render state."""
+        """Initialises the render state, the screen width and height default to ``params.screen_dim``."""
         try:
             import pygame
         except ImportError as e:
@@ -218,7 +218,9 @@ class PendulumFunctional(
             ) from e
 
         pygame.display.init()
-        screen = pygame.Surface((screen_width, screen_height))
+        screen = pygame.Surface(
+            (screen_width or params.screen_dim, screen_height or params.screen_dim)
+        )
         clock = pygame.time.Clock()
 
         return screen, clock, None
