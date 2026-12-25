@@ -58,7 +58,7 @@ Checks if the environments env_a & env_b are identical.
 
 ## Visualization
 
-### gymnasium.utils.play.play(env: [Env](env.md#gymnasium.Env)[Any, [ActType](typing.md#gymnasium.core.ActType)], transpose: bool | None = True, fps: int | None = None, zoom: float | None = None, callback: Callable | None = None, keys_to_action: dict[\_ActionKey, [ActType](typing.md#gymnasium.core.ActType)] | None = None, seed: int | None = None, noop: [ActType](typing.md#gymnasium.core.ActType) | int = 0, wait_on_player: bool = False) → None
+### gymnasium.utils.play.play(env: [Env](env.md#gymnasium.Env)[Any, [ActType](typing.md#gymnasium.core.ActType)], transpose: bool | None = True, fps: int | None = None, zoom: float | None = None, callback: Callable | None = None, keys_to_action: dict[\_ActionKey, [ActType](typing.md#gymnasium.core.ActType)] | None = None, seed: int | None = None, noop: [ActType](typing.md#gymnasium.core.ActType) | None = None, wait_on_player: bool = False) → None
 
 Allows the user to play the environment using a keyboard.
 
@@ -114,9 +114,11 @@ If playing in a turn-based environment, set wait_on_player to True.
     ... }
     ```
 
+    An empty key combination, `()` or `""`, is the environment’s own `noop` action.
     If `None`, default `key_to_action` mapping for that environment is used, if provided.
   * **seed** – Random seed used when resetting the environment. If None, no seed is used.
-  * **noop** – The action used when no key input has been entered, or the entered key combination is unknown.
+  * **noop** – The action used when no key is pressed, or the entered key combination is unknown. If `None`,
+    the action of the empty key combination in `keys_to_action` is used, or `0` if there isn’t one.
   * **wait_on_player** – Play should wait for a user action
 
 ### Example

@@ -641,7 +641,7 @@
     <span class="c1"># `dict` is invariant so we use a type variable as key type</span>
     <span class="n">keys_to_action</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="n">_ActionKey</span><span class="p">,</span> <span class="n">ActType</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">noop</span><span class="p">:</span> <span class="n">ActType</span> <span class="o">|</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="n">noop</span><span class="p">:</span> <span class="n">ActType</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">wait_on_player</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Allows the user to play the environment using a keyboard.</span>
@@ -692,9 +692,11 @@
 <span class="sd">                ...    # ...</span>
 <span class="sd">                ... }</span>
 
+<span class="sd">            An empty key combination, ``()`` or ``""``, is the environment's own ``noop`` action.</span>
 <span class="sd">            If ``None``, default ``key_to_action`` mapping for that environment is used, if provided.</span>
 <span class="sd">        seed: Random seed used when resetting the environment. If None, no seed is used.</span>
-<span class="sd">        noop: The action used when no key input has been entered, or the entered key combination is unknown.</span>
+<span class="sd">        noop: The action used when no key is pressed, or the entered key combination is unknown. If ``None``,</span>
+<span class="sd">            the action of the empty key combination in ``keys_to_action`` is used, or ``0`` if there isn't one.</span>
 <span class="sd">        wait_on_player: Play should wait for a user action</span>
 
 <span class="sd">    Example:</span>
@@ -755,10 +757,6 @@
 
     <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">keys_to_action</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
-            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-                    <span class="s2">"Key combinations in keys_to_action tuples cannot be empty"</span>
-                <span class="p">)</span>
             <span class="k">if</span> <span class="ow">not</span> <span class="nb">all</span><span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">))</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">key</span><span class="p">):</span>
                 <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"All keys in key combination tuple must be integers or strings, got </span><span class="si">{</span><span class="n">key</span><span class="si">}</span><span class="s2">"</span>
@@ -782,6 +780,11 @@
             <span class="nb">sorted</span><span class="p">(</span><span class="nb">ord</span><span class="p">(</span><span class="n">key</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="k">else</span> <span class="n">key</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">key_combination</span><span class="p">)</span>
         <span class="p">)</span>
         <span class="n">key_code_to_action</span><span class="p">[</span><span class="n">key_code</span><span class="p">]</span> <span class="o">=</span> <span class="n">action</span>
+
+    <span class="c1"># the empty key combination is the environment's own noop action</span>
+    <span class="n">idle_action</span> <span class="o">=</span> <span class="n">key_code_to_action</span><span class="o">.</span><span class="n">pop</span><span class="p">((),</span> <span class="mi">0</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">noop</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">noop</span> <span class="o">=</span> <span class="n">idle_action</span>
 
     <span class="n">game</span> <span class="o">=</span> <span class="n">PlayableGame</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">key_code_to_action</span><span class="p">,</span> <span class="n">zoom</span><span class="p">)</span>
 
