@@ -156,7 +156,7 @@ Example with stacked observations
   * **seed** – Optionally, you can use this argument to seed the RNG that is used to sample from the space.
   * **stack** – If `True` then the resulting samples would be stacked.
 
-#### sample(mask: tuple[None | int | NDArray[integer], Any] | None = None, probability: tuple[None | int | NDArray[integer], Any] | None = None) → tuple[Any, ...] | Any
+#### sample(mask: tuple[int | NDArray[integer] | None, Any] | None = None, probability: tuple[int | NDArray[integer] | None, Any] | None = None) → tuple[Any, ...] | Any
 
 Generates a single random sample from this space.
 
@@ -190,7 +190,7 @@ Depending on the type of seed, the subspaces will be seeded differently
 * **Returns:**
   **A tuple of the seeding values for the Sequence and feature space**
 
-### *class* gymnasium.spaces.Graph(node_space: [Space](../spaces.md#gymnasium.spaces.Space)[Any], edge_space: None | [Space](../spaces.md#gymnasium.spaces.Space)[Any], seed: int | Generator | None = None)
+### *class* gymnasium.spaces.Graph(node_space: [Space](../spaces.md#gymnasium.spaces.Space)[Any], edge_space: [Space](../spaces.md#gymnasium.spaces.Space)[Any] | None, seed: int | Generator | None = None)
 
 A space representing graph information as a series of `nodes` connected with `edges` according to an adjacency matrix represented as a series of `edge_links`.
 

@@ -723,10 +723,10 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_flatten_graph</span><span class="p">(</span><span class="n">space</span><span class="p">:</span> <span class="n">Graph</span><span class="p">,</span> <span class="n">x</span><span class="p">:</span> <span class="n">GraphInstance</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">GraphInstance</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""The nodes and edges should be an instances of a batched of a flattened node/edge space."""</span>
     <span class="n">flat_node_space</span> <span class="o">=</span> <span class="n">flatten_space</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">node_space</span><span class="p">)</span>
-    <span class="n">flattened_nodes</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+    <span class="n">flattened_nodes</span> <span class="o">=</span> <span class="p">[</span>
         <span class="n">flatten</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">node_space</span><span class="p">,</span> <span class="n">node</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">node</span> <span class="ow">in</span> <span class="n">gym</span><span class="o">.</span><span class="n">vector</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">iterate</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">batch_node_space</span><span class="p">,</span> <span class="n">x</span><span class="o">.</span><span class="n">nodes</span><span class="p">)</span>
-    <span class="p">)</span>
+    <span class="p">]</span>
     <span class="n">node_out</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">vector</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">create_empty_array</span><span class="p">(</span>
         <span class="n">flat_node_space</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">flattened_nodes</span><span class="p">)</span>
     <span class="p">)</span>
@@ -737,10 +737,10 @@
     <span class="k">if</span> <span class="n">x</span><span class="o">.</span><span class="n">edges</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">assert</span> <span class="n">space</span><span class="o">.</span><span class="n">edge_space</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
         <span class="n">flat_edge_space</span> <span class="o">=</span> <span class="n">flatten_space</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">edge_space</span><span class="p">)</span>
-        <span class="n">flattened_edges</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span>
+        <span class="n">flattened_edges</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">flatten</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">edge_space</span><span class="p">,</span> <span class="n">edge</span><span class="p">)</span>
             <span class="k">for</span> <span class="n">edge</span> <span class="ow">in</span> <span class="n">gym</span><span class="o">.</span><span class="n">vector</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">iterate</span><span class="p">(</span><span class="n">space</span><span class="o">.</span><span class="n">batch_edge_space</span><span class="p">,</span> <span class="n">x</span><span class="o">.</span><span class="n">edges</span><span class="p">)</span>
-        <span class="p">)</span>
+        <span class="p">]</span>
         <span class="n">edge_out</span> <span class="o">=</span> <span class="n">gym</span><span class="o">.</span><span class="n">vector</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">create_empty_array</span><span class="p">(</span>
             <span class="n">flat_edge_space</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">flattened_edges</span><span class="p">)</span>
         <span class="p">)</span>
@@ -1150,7 +1150,7 @@
             <span class="s2">"`check_dtype_shape_equivalence` doesn't support Generic Gymnasium Spaces, "</span>
         <span class="p">)</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">()</span></div>
+        <span class="k">raise</span> <span class="ne">TypeError</span></div>
 
 
 

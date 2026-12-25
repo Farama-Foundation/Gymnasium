@@ -862,7 +862,7 @@
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">frame_cols</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">frame_rows</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
             <span class="n">n_frames</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">envs_frame</span><span class="p">)</span>
-            <span class="n">h</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">c</span> <span class="o">=</span> <span class="n">envs_frame</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span>
+            <span class="n">h</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">_c</span> <span class="o">=</span> <span class="n">envs_frame</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">_get_concat_frame_shape</span><span class="p">(</span><span class="n">n_frames</span><span class="p">,</span> <span class="n">h</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span>
 
         <span class="n">concatenated_envs_frame</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_concat_frames</span><span class="p">(</span><span class="n">envs_frame</span><span class="p">)</span>

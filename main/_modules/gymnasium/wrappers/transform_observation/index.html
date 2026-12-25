@@ -640,12 +640,12 @@
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Duplicate keys exist, filter_keys: </span><span class="si">{</span><span class="n">filter_keys</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
-                <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">key</span> <span class="ow">and</span> <span class="n">key</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">filter_keys</span>
+                <span class="n">key</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">key</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">)</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">filter_keys</span>
             <span class="p">):</span>
                 <span class="n">missing_index</span> <span class="o">=</span> <span class="p">[</span>
                     <span class="n">key</span>
                     <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">filter_keys</span>
-                    <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">key</span> <span class="ow">and</span> <span class="n">key</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">)</span>
+                    <span class="k">if</span> <span class="n">key</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">key</span> <span class="o">&gt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">)</span>
                 <span class="p">]</span>
                 <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
                     <span class="s2">"All the `filter_keys` must be included in the length of the observation space.</span><span class="se">\n</span><span class="s2">"</span>

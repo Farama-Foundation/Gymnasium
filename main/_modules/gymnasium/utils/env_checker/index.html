@@ -536,7 +536,7 @@
         <span class="ow">and</span> <span class="n">signature</span><span class="o">.</span><span class="n">parameters</span><span class="p">[</span><span class="s2">"kwargs"</span><span class="p">]</span><span class="o">.</span><span class="n">kind</span> <span class="ow">is</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">VAR_KEYWORD</span>
     <span class="p">):</span>
         <span class="k">try</span><span class="p">:</span>
-            <span class="n">obs_1</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">123</span><span class="p">)</span>
+            <span class="n">obs_1</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">123</span><span class="p">)</span>
             <span class="c1"># Some environments reuse an internal observation buffer.  Keep a</span>
             <span class="c1"># snapshot before the next reset can mutate the object in place.</span>
             <span class="n">obs_1</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">obs_1</span><span class="p">)</span>
@@ -548,19 +548,19 @@
             <span class="p">)</span>
             <span class="n">seed_123_rng_1</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="o">.</span><span class="n">_np_random</span><span class="p">)</span>
 
-            <span class="n">obs_2</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+            <span class="n">obs_2</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
             <span class="n">obs_2</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">obs_2</span><span class="p">)</span>
             <span class="k">assert</span> <span class="n">obs_2</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">,</span> <span class="p">(</span>
                 <span class="s2">"The observation returned by `env.reset()` is not within the observation space."</span>
             <span class="p">)</span>
 
-            <span class="n">obs_3</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">123</span><span class="p">)</span>
+            <span class="n">obs_3</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">123</span><span class="p">)</span>
             <span class="k">assert</span> <span class="n">obs_3</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">,</span> <span class="p">(</span>
                 <span class="s2">"The observation returned by `env.reset(seed=123)` is not within the observation space."</span>
             <span class="p">)</span>
             <span class="n">seed_123_rng_3</span> <span class="o">=</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">unwrapped</span><span class="o">.</span><span class="n">_np_random</span><span class="p">)</span>
 
-            <span class="n">obs_4</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+            <span class="n">obs_4</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
             <span class="k">assert</span> <span class="n">obs_4</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">,</span> <span class="p">(</span>
                 <span class="s2">"The observation returned by `env.reset()` is not within the observation space."</span>
             <span class="p">)</span>
@@ -587,7 +587,7 @@
                 <span class="s2">"Most likely the environment reset function does not call `super().reset(seed=seed)` as the random generates are not same when the same seeds are passed to `env.reset`."</span>
             <span class="p">)</span>
 
-            <span class="n">obs_5</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">456</span><span class="p">)</span>
+            <span class="n">obs_5</span><span class="p">,</span> <span class="n">_info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">456</span><span class="p">)</span>
             <span class="k">assert</span> <span class="n">obs_5</span> <span class="ow">in</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">,</span> <span class="p">(</span>
                 <span class="s2">"The observation returned by `env.reset(seed=456)` is not within the observation space."</span>
             <span class="p">)</span>

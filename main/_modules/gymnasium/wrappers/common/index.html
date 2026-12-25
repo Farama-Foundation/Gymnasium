@@ -779,7 +779,7 @@
             <span class="bp">self</span><span class="o">.</span><span class="n">checked_step</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">result</span> <span class="o">=</span> <span class="n">env_step_passive_checker</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="p">,</span> <span class="n">action</span><span class="p">)</span>
 
-            <span class="n">obs</span><span class="p">,</span> <span class="n">reward</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">result</span>
+            <span class="n">obs</span><span class="p">,</span> <span class="n">_reward</span><span class="p">,</span> <span class="n">_terminated</span><span class="p">,</span> <span class="n">_truncated</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">result</span>
             <span class="n">env_data_reuse_passive_checker</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">_previous_data</span><span class="p">,</span> <span class="p">(</span><span class="n">obs</span><span class="p">,</span> <span class="n">info</span><span class="p">),</span> <span class="s2">"reset"</span><span class="p">,</span> <span class="s2">"step"</span>
             <span class="p">)</span>
@@ -790,7 +790,7 @@
             <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">action</span><span class="p">)</span>
 
             <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">checked_data_reuse</span> <span class="ow">is</span> <span class="kc">False</span><span class="p">:</span>
-                <span class="n">obs</span><span class="p">,</span> <span class="n">reward</span><span class="p">,</span> <span class="n">terminated</span><span class="p">,</span> <span class="n">truncated</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">result</span>
+                <span class="n">obs</span><span class="p">,</span> <span class="n">_reward</span><span class="p">,</span> <span class="n">_terminated</span><span class="p">,</span> <span class="n">_truncated</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">result</span>
                 <span class="n">env_data_reuse_passive_checker</span><span class="p">(</span>
                     <span class="bp">self</span><span class="o">.</span><span class="n">_previous_data</span><span class="p">,</span> <span class="p">(</span><span class="n">obs</span><span class="p">,</span> <span class="n">info</span><span class="p">),</span> <span class="s2">"step"</span><span class="p">,</span> <span class="s2">"step"</span>
                 <span class="p">)</span>

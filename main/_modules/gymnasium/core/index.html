@@ -663,8 +663,7 @@
 
 <span class="sd">        This is critical for closing rendering windows, database or HTTP connections.</span>
 <span class="sd">        Calling ``close`` on an already closed environment has no effect and won't raise an error.</span>
-<span class="sd">        """</span>
-        <span class="k">pass</span></div>
+<span class="sd">        """</span></div>
 
 
     <span class="nd">@property</span>
@@ -1132,7 +1131,7 @@
 
 <span class="sd">    If you would like to apply a function to the action before passing it to the base environment,</span>
 <span class="sd">    you can simply inherit from :class:`ActionWrapper` and overwrite the method :meth:`action` to implement</span>
-<span class="sd">    that transformation. The transformation defined in that method must take values in the base environment’s</span>
+<span class="sd">    that transformation. The transformation defined in that method must take values in the base environment's</span>
 <span class="sd">    action space. However, its domain might differ from the original action space.</span>
 <span class="sd">    In that case, you need to specify the new action space of the wrapper by setting :attr:`action_space` in</span>
 <span class="sd">    the :meth:`__init__` method of your wrapper.</span>

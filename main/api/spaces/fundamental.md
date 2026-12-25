@@ -280,7 +280,7 @@ Text(1, 10, charset=0123456789)
 * **Raises:**
   **ValueError** – If any element of `charset` is not a single character.
 
-#### sample(mask: None | tuple[int | None, NDArray[int8] | None] = None, probability: None | tuple[int | None, NDArray[float64] | None] = None) → str
+#### sample(mask: tuple[int | None, NDArray[int8] | None] | None = None, probability: tuple[int | None, NDArray[float64] | None] | None = None) → str
 
 Generates a single random sample from this space with by default a random length between `min_length` and `max_length` and sampled from the `charset`.
 

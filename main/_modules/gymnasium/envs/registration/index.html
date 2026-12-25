@@ -1034,8 +1034,7 @@
 <span class="sd">        &gt;&gt;&gt; import ale_py  # doctest: +SKIP</span>
 <span class="sd">        &gt;&gt;&gt; gym.register_envs(ale_py)  # doctest: +SKIP</span>
 <span class="sd">        &gt;&gt;&gt; env = gym.make("ALE/Pong-v5")  # doctest: +SKIP</span>
-<span class="sd">    """</span>
-    <span class="k">pass</span></div>
+<span class="sd">    """</span></div>
 
 
 
@@ -1098,7 +1097,7 @@
     <span class="n">ns</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">version</span> <span class="o">=</span> <span class="n">parse_env_id</span><span class="p">(</span><span class="nb">id</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="n">kwargs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">kwargs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+        <span class="n">kwargs</span> <span class="o">=</span> <span class="p">{}</span>
     <span class="k">if</span> <span class="n">current_namespace</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">if</span> <span class="p">(</span>
             <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"namespace"</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
@@ -1374,7 +1373,7 @@
     <span class="n">env_spec</span> <span class="o">=</span> <span class="n">copy</span><span class="o">.</span><span class="n">deepcopy</span><span class="p">(</span><span class="n">env_spec</span><span class="p">)</span>
     <span class="n">env_spec_kwargs</span> <span class="o">=</span> <span class="n">env_spec</span><span class="o">.</span><span class="n">kwargs</span>
     <span class="c1"># for sync or async, these parameters should be passed in `make(..., **kwargs)` rather than in the env spec kwargs, therefore, we `reset` the kwargs</span>
-    <span class="n">env_spec</span><span class="o">.</span><span class="n">kwargs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">()</span>
+    <span class="n">env_spec</span><span class="o">.</span><span class="n">kwargs</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="c1"># an argument passed to `make_vec` takes precedence over the value stored in the env spec's kwargs,</span>
     <span class="c1"># the `None` defaults are what tell an argument that was not passed apart from an explicit value</span>
