@@ -181,7 +181,10 @@ class PendulumFunctional(
         if last_u is not None:
             scale_img = pygame.transform.smoothscale(
                 img,
-                (scale * np.abs(last_u) / 2, scale * np.abs(last_u) / 2),
+                (
+                    float(scale * np.abs(last_u) / 2),
+                    float(scale * np.abs(last_u) / 2),
+                ),
             )
             is_flip = bool(last_u > 0)
             scale_img = pygame.transform.flip(scale_img, is_flip, True)
@@ -267,6 +270,20 @@ class PendulumJaxEnv(FunctionalJaxEnv, EzPickle):
             render_mode=render_mode,
         )
 
+    def reset(self, *, seed: int | None = None, options: dict | None = None):
+        """Resets the environment and the torque that is rendered."""
+        if self.render_state is not None:
+            self.render_state = (*self.render_state[:2], None)
+        return super().reset(seed=seed, options=options)
+
+    def step(self, action: ActType):
+        """Steps through the environment, storing the torque for rendering."""
+        if self.render_state is not None:
+            max_torque = self.func_env.max_torque
+            last_u = np.clip(np.asarray(action), -max_torque, max_torque)[0]
+            self.render_state = (*self.render_state[:2], last_u)
+        return super().step(action)
+
 
 class PendulumJaxVectorEnv(FunctionalJaxVectorEnv, EzPickle):
     """Jax-based implementation of the vectorized CartPole environment."""
@@ -305,3 +322,27 @@ class PendulumJaxVectorEnv(FunctionalJaxVectorEnv, EzPickle):
             render_mode=render_mode,
             max_episode_steps=max_episode_steps,
         )
+
+    def reset(self, *, seed: int | None = None, options: dict | None = None):
+        """Resets the environments and the torques that are rendered."""
+        self.last_u = [None] * self.num_envs
+        return super().reset(seed=seed, options=options)
+
+    def step(self, actions: ActType):
+        """Steps through the environments, storing the torques for rendering."""
+        if self.render_state is not None:
+            max_torque = self.func_env.max_torque
+            torques = np.clip(np.asarray(actions), -max_torque, max_torque)[:, 0]
+            # the actions of autoresetting sub-environments are ignored
+            self.last_u = [
+                None if autoreset else u
+                for u, autoreset in zip(
+                    torques, np.asarray(self.prev_done), strict=True
+                )
+            ]
+        return super().step(actions)
+
+    def _get_render_state(self, index: int) -> RenderStateType:
+        """Returns the render state with the sub-environment's last torque."""
+        screen, clock, _ = super()._get_render_state(index)
+        return screen, clock, self.last_u[index]

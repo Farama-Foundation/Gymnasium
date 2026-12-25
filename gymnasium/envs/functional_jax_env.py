@@ -241,12 +241,16 @@ class FunctionalJaxVectorEnv(
             for i in range(self.num_envs):
                 state = jax.tree_util.tree_map(lambda x, i=i: x[i], self.state)
                 self.render_state, image = self.func_env.render_image(
-                    state, self.render_state
+                    state, self._get_render_state(i)
                 )
                 images.append(image)
             return tuple(images)
         else:
             raise NotImplementedError
+
+    def _get_render_state(self, index: int) -> Any:
+        """Returns the render state for drawing the sub-environment, for render states that depend on the sub-environment."""
+        return self.render_state
 
     def close(self, **kwargs: Any):
         """Closes the environments and render state if set."""

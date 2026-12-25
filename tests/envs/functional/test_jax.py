@@ -415,7 +415,9 @@ def test_vector_env_render(env_class, num_envs):
     assert len(images) == num_envs
     for i, image in enumerate(images):
         # each image must be of its own sub-environment
-        _, expected = envs.func_env.render_image(envs.state[i], envs.render_state)
+        _, expected = envs.func_env.render_image(
+            envs.state[i], envs._get_render_state(i)
+        )
         assert image.dtype == np.uint8
         np.testing.assert_array_equal(image, expected)
         assert all(not np.array_equal(image, other) for other in images[:i])
@@ -450,6 +452,34 @@ def test_vector_env_render_matches_numpy(jax_env_id, numpy_env_id):
             jax_envs.render(), numpy_envs.render(), strict=True
         ):
             assert jax_image.shape == image.shape
+            # float32 and float64 states can round to different pixels on the edges of shapes
+            assert np.mean(np.any(jax_image != image, axis=-1)) < 1e-4
 
     jax_envs.close()
     numpy_envs.close()
+
+
+def test_pendulum_render_matches_numpy():
+    """Tests that the single jax and numpy Pendulum render the same images, including the torque arrow."""
+    pytest.importorskip("pygame")
+
+    jax_env = gym.make("phys2d/Pendulum-v1", render_mode="rgb_array")
+    numpy_env = gym.make("Pendulum-v1", render_mode="rgb_array")
+    jax_env.reset(seed=123)
+    numpy_env.reset(seed=123)
+
+    # `None` resets the environments, which removes the arrow
+    for action in [1.5, -0.5, 5.0, None, 1.0]:
+        if action is None:
+            jax_env.reset()
+            numpy_env.reset()
+        else:
+            jax_env.step(np.array([action], dtype=np.float32))
+            numpy_env.step(np.array([action], dtype=np.float32))
+        numpy_env.unwrapped.state = np.array(jax_env.unwrapped.state, dtype=np.float64)
+
+        jax_image, image = jax_env.render(), numpy_env.render()
+        assert np.mean(np.any(jax_image != image, axis=-1)) < 1e-4
+
+    jax_env.close()
+    numpy_env.close()
