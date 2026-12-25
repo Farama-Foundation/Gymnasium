@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 from typing import TYPE_CHECKING, Any, TypeAlias
 
 import jax
@@ -46,12 +47,33 @@ class CartPoleParams:
     screen_height: int = 400
 
 
+def _get_observation_space(
+    params: CartPoleParams | type[CartPoleParams],
+) -> gym.spaces.Box:
+    """Returns the observation space, twice the termination thresholds so that terminal observations are within the space."""
+    high = np.array(
+        [params.x_threshold * 2, np.inf, params.theta_threshold_radians * 2, np.inf],
+        dtype=np.float32,
+    )
+    return gym.spaces.Box(-high, high, dtype=np.float32)
+
+
 class CartPoleFunctional(
     FuncEnv[StateType, jax.Array, int, float, bool, RenderStateType, CartPoleParams]
 ):
-    """Cartpole but in jax and functional."""
+    """Cartpole but in jax and functional.
 
-    observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(4,), dtype=np.float32)
+    Version History:
+        * v2: Fixed the pole's mass-length being ``masspole + length`` rather than ``masspole * length``, which changes the dynamics.
+          Fixed the autoreset of the vector environment: resetting a sub-environment reverted the step of all the others,
+          the reset step had a non-zero reward and ``reset`` didn't clear pending autoresets.
+          The observation space has the same bounds as ``CartPole-v1``.
+          v0 is replaced by ``gymnasium.make("phys2d/CartPole-v2", max_episode_steps=200)``.
+        * v1: ``max_episode_steps`` raised to 500.
+        * v0: Initial version, with ``max_episode_steps`` of 200.
+    """
+
+    observation_space = _get_observation_space(CartPoleParams)
     action_space = gym.spaces.Discrete(2)
 
     def initial(
@@ -133,7 +155,7 @@ class CartPoleFunctional(
         params: CartPoleParams | type[CartPoleParams] = CartPoleParams,
     ) -> jax.Array:
         """Computes the reward for the state transition using the action."""
-        x, _, theta, _ = state
+        x, _, theta, _ = next_state
 
         terminated = (
             (x < -params.x_threshold)
@@ -229,10 +251,10 @@ class CartPoleFunctional(
     def render_init(
         self,
         params: CartPoleParams | type[CartPoleParams] = CartPoleParams,
-        screen_width: int = 600,
-        screen_height: int = 400,
+        screen_width: int | None = None,
+        screen_height: int | None = None,
     ) -> RenderStateType:
-        """Initialises the render state for a screen width and height."""
+        """Initialises the render state, the screen width and height default to the ones of ``params``."""
         try:
             import pygame
         except ImportError as e:
@@ -241,7 +263,9 @@ class CartPoleFunctional(
             ) from e
 
         pygame.display.init()
-        screen = pygame.Surface((screen_width, screen_height))
+        screen = pygame.Surface(
+            (screen_width or params.screen_width, screen_height or params.screen_height)
+        )
         clock = pygame.time.Clock()
 
         return screen, clock
@@ -260,6 +284,12 @@ class CartPoleFunctional(
             ) from e
         pygame.display.quit()
         pygame.quit()
+
+    def bind_params(self, params: CartPoleParams):
+        """Binds ``params`` to the environment functions and sets the observation space's bounds from them."""
+        super().bind_params(params)
+        self.render_init = functools.partial(self.render_init, params=params)
+        self.observation_space = _get_observation_space(params)
 
     def get_default_params(self, **kwargs) -> CartPoleParams:
         """Returns the default parameters for the environment, ``total_mass`` and ``polemass_length`` are derived from the other parameters unless given."""
@@ -281,10 +311,11 @@ class CartPoleJaxEnv(FunctionalJaxEnv, EzPickle):
     }
 
     def __init__(self, render_mode: str | None = None, **kwargs: Any):
-        """Constructor for the CartPole where the kwargs are applied to the functional environment."""
+        """Constructor for the CartPole where the kwargs are used to set the environment parameters (see :class:`CartPoleParams`)."""
         EzPickle.__init__(self, render_mode=render_mode, **kwargs)
 
-        env = CartPoleFunctional(**kwargs)
+        env = CartPoleFunctional()
+        env.bind_params(env.get_default_params(**kwargs))
         env.transform(jax.jit)
 
         FunctionalJaxEnv.__init__(
@@ -309,10 +340,10 @@ class CartPoleJaxVectorEnv(FunctionalJaxVectorEnv, EzPickle):
         self,
         num_envs: int,
         render_mode: str | None = None,
-        max_episode_steps: int = 200,
+        max_episode_steps: int = 500,
         **kwargs: Any,
     ):
-        """Constructor for the vectorized CartPole where the kwargs are applied to the functional environment."""
+        """Constructor for the vectorized CartPole where the kwargs are used to set the environment parameters (see :class:`CartPoleParams`)."""
         EzPickle.__init__(
             self,
             num_envs=num_envs,
@@ -321,7 +352,8 @@ class CartPoleJaxVectorEnv(FunctionalJaxVectorEnv, EzPickle):
             **kwargs,
         )
 
-        env = CartPoleFunctional(**kwargs)
+        env = CartPoleFunctional()
+        env.bind_params(env.get_default_params(**kwargs))
         env.transform(jax.jit)
 
         FunctionalJaxVectorEnv.__init__(
