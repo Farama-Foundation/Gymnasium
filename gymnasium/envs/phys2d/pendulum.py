@@ -48,12 +48,16 @@ class PendulumFunctional(
     Version History:
         * v1: Fixed the autoreset of the vector environment: resetting a sub-environment reverted the step of all the others,
           the reset step had a non-zero reward and ``reset`` didn't clear pending autoresets.
+          The observation space has the same bounds as ``Pendulum-v1``.
         * v0: Initial version.
     """
 
     max_torque: float = 2.0
 
-    observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(3,), dtype=np.float32)
+    _observation_high = np.array([1.0, 1.0, PendulumParams.max_speed], dtype=np.float32)
+    observation_space = gym.spaces.Box(
+        -_observation_high, _observation_high, dtype=np.float32
+    )
     action_space = gym.spaces.Box(-max_torque, max_torque, shape=(1,), dtype=np.float32)
 
     def initial(

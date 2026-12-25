@@ -325,6 +325,7 @@ def test_vector_env_matches_numpy(jax_env_id, numpy_env_id, reset_high, terminat
     numpy_envs = gym.make_vec(numpy_env_id, num_envs=num_envs, max_episode_steps=25)
     assert jax_envs.metadata["autoreset_mode"] == numpy_envs.metadata["autoreset_mode"]
     assert jax_envs.action_space == numpy_envs.action_space
+    assert jax_envs.observation_space == numpy_envs.observation_space
 
     jax_envs.reset(seed=123)
     numpy_envs.reset(seed=123)
