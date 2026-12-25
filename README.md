@@ -6,19 +6,18 @@
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
 <p align="center">
-  <a href="https://gymnasium.farama.org/" target="_blank">
+  <a href="https://gymnasium.farama.org/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Farama-Foundation/Gymnasium/main/docs/_static/img/gymnasium-text-transparent-white.png">
       <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Farama-Foundation/Gymnasium/main/docs/_static/img/gymnasium-text-transparent.png">
       <img alt="Gymnasium" src="https://raw.githubusercontent.com/Farama-Foundation/Gymnasium/main/docs/_static/img/gymnasium-text-transparent.png" width="500px">
     </picture>
   </a>
-
 </p>
 
-Gymnasium is an open source Python library for developing and comparing reinforcement learning algorithms by providing a standard API to communicate between learning algorithms and environments, as well as a standard set of environments compliant with that API. This is a fork of OpenAI's [Gym](https://github.com/openai/gym) library by its maintainers (OpenAI handed over maintenance a few years ago to an outside team), and is where future maintenance will occur going forward.
+Gymnasium provides a standard Python API for reinforcement learning environments. You can use the same training loop to compare agents across tasks, from balancing a pole to controlling a simulated robot. Gymnasium is the maintained fork of OpenAI’s [Gym](https://github.com/openai/gym).
 
-The documentation website is at [gymnasium.farama.org](https://gymnasium.farama.org), and we have a public Discord server (which we also use to coordinate development work) that you can join here: https://discord.gg/bnJ6kubTg6
+[Documentation](https://gymnasium.farama.org/) · [PyPI](https://pypi.org/project/gymnasium/) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Farama-Foundation/Gymnasium/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
 
 ## Environments
 
