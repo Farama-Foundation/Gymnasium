@@ -316,10 +316,12 @@ class OffScreenViewer(BaseRender):
             rgb_img = rgb_img[::-1, :]
 
             if segmentation:
+                # widen first, the 24-bit id doesn't fit in the uint8 pixels
+                rgb_ids = rgb_img.astype(np.int32)
                 seg_img = (
-                    rgb_img[:, :, 0]
-                    + rgb_img[:, :, 1] * (2**8)
-                    + rgb_img[:, :, 2] * (2**16)
+                    rgb_ids[:, :, 0]
+                    + rgb_ids[:, :, 1] * (2**8)
+                    + rgb_ids[:, :, 2] * (2**16)
                 )
                 seg_img[seg_img >= (self.scn.ngeom + 1)] = 0
                 seg_ids = np.full(
