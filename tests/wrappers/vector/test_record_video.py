@@ -347,4 +347,3 @@ def test_grid_aspect_ratio_allows_more_rows_than_cols(
         assert envs.frame_cols == expected_cols
     finally:
         envs.close()
-
