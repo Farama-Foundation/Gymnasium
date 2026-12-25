@@ -316,11 +316,12 @@
 </ul>
 <p class="caption" role="heading"><span class="caption-text">Development</span></p>
 <ul>
-<li class="toctree-l1"><a class="reference external" href="https://github.com/Farama-Foundation/Gymnasium">Github</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://arxiv.org/abs/2407.17032">Paper</a></li>
 <li class="toctree-l1"><a class="reference internal" href="gymnasium_release_notes/">Gymnasium Release Notes</a></li>
 <li class="toctree-l1"><a class="reference internal" href="gym_release_notes/">Gym Release Notes</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/Farama-Foundation/Gymnasium">GitHub</a></li>
 <li class="toctree-l1"><a class="reference external" href="https://github.com/Farama-Foundation/Gymnasium/blob/main/docs/README.md">Contribute to the Docs</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://discord.gg/PfR7a79FpQ">Farama Discord</a></li>
 </ul>
 
 </div>
@@ -389,7 +390,8 @@ An API standard for reinforcement learning with a diverse collection of referenc
 <a class="reference internal image-reference" href="_images/lunar_lander.gif"><img alt="Lunar Lander" src="_images/lunar_lander.gif" style="width: 500px;" />
 </a>
 </figure>
-<p><strong>Gymnasium is a maintained fork of OpenAI’s Gym library.</strong> The Gymnasium interface is simple, pythonic, and capable of representing general RL problems, and has a <a class="reference internal" href="introduction/migration_guide/"><span class="doc std std-doc">migration guide</span></a> for old Gym environments:</p>
+<p><strong>Gymnasium is a maintained fork of OpenAI’s Gym library.</strong> If you are moving an existing project from Gym, see the <a class="reference internal" href="introduction/migration_guide/"><span class="doc std std-doc">migration guide</span></a>.</p>
+<p>The example below runs Lunar Lander with random actions. Install its dependencies with <code>pip install "gymnasium[box2d]"</code>.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">gymnasium</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gym</span>
 
 <span class="c1"># Initialise the environment</span>
