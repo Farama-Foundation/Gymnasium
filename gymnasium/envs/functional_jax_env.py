@@ -180,19 +180,20 @@ class FunctionalJaxVectorEnv(
         info = self.func_env.state_info(self.state)
 
         self.steps = jnp.zeros(self.num_envs, dtype=jnp.int32)
+        self.prev_done = jnp.zeros(self.num_envs, dtype=jnp.bool_)
 
         return obs, info
 
-    def step(self, action: ActType):
-        """Steps through the environment using the action."""
+    def step(self, actions: ActType):
+        """Steps through the environment using the actions."""
         self.steps += 1
 
         rng, self.rng = jrng.split(self.rng)
 
         rng = jrng.split(rng, self.num_envs)
 
-        next_state = self.func_env.transition(self.state, action, rng)
-        reward = self.func_env.reward(self.state, action, next_state, rng)
+        next_state = self.func_env.transition(self.state, actions, rng)
+        reward = self.func_env.reward(self.state, actions, next_state, rng)
 
         terminated = self.func_env.terminal(next_state, rng)
         truncated = (
@@ -201,7 +202,7 @@ class FunctionalJaxVectorEnv(
             else jnp.zeros_like(terminated)
         )
 
-        info = self.func_env.transition_info(self.state, action, next_state)
+        info = self.func_env.transition_info(self.state, actions, next_state)
 
         if jnp.any(self.prev_done):
             to_reset = jnp.where(self.prev_done)[0]
@@ -212,8 +213,13 @@ class FunctionalJaxVectorEnv(
 
             new_initials = self.func_env.initial(rng)
 
-            next_state = self.state.at[to_reset].set(new_initials)
+            # base on the transitioned state: reset sub-environments get their
+            # new initial state, all other sub-environments keep advancing
+            next_state = next_state.at[to_reset].set(new_initials)
             self.steps = self.steps.at[to_reset].set(0)
+            # the action and transition of autoreset sub-environments are
+            # discarded, so they must not receive its reward
+            reward = reward.at[to_reset].set(0)
             terminated = terminated.at[to_reset].set(False)
             truncated = truncated.at[to_reset].set(False)
 
@@ -228,14 +234,23 @@ class FunctionalJaxVectorEnv(
         return observation, reward, terminated, truncated, info
 
     def render(self):
-        """Returns the render state if `render_mode` is "rgb_array"."""
+        """Returns a tuple with an image of each sub-environment if `render_mode` is "rgb_array"."""
         if self.render_mode == "rgb_array":
-            self.render_state, image = self.func_env.render_image(
-                self.state, self.render_state
-            )
-            return image
+            # `render_image` isn't vectorized, so each sub-environment's state is rendered separately
+            images = []
+            for i in range(self.num_envs):
+                state = jax.tree_util.tree_map(lambda x, i=i: x[i], self.state)
+                self.render_state, image = self.func_env.render_image(
+                    state, self._get_render_state(i)
+                )
+                images.append(image)
+            return tuple(images)
         else:
             raise NotImplementedError
+
+    def _get_render_state(self, index: int) -> Any:
+        """Returns the render state for drawing the sub-environment, for render states that depend on the sub-environment."""
+        return self.render_state
 
     def close(self, **kwargs: Any):
         """Closes the environments and render state if set."""

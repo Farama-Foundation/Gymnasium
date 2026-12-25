@@ -34,7 +34,7 @@ class CartPoleParams:
     masspole: float = 0.1
     total_mass: float = masspole + masscart
     length: float = 0.5
-    polemass_length: float = masspole + length
+    polemass_length: float = masspole * length
     force_mag: float = 10.0
     tau: float = 0.02
     theta_threshold_radians: float = 12 * 2 * np.pi / 360
@@ -49,9 +49,31 @@ class CartPoleParams:
 class CartPoleFunctional(
     FuncEnv[StateType, jax.Array, int, float, bool, RenderStateType, CartPoleParams]
 ):
-    """Cartpole but in jax and functional."""
+    """Cartpole but in jax and functional.
 
-    observation_space = gym.spaces.Box(-np.inf, np.inf, shape=(4,), dtype=np.float32)
+    Version History:
+        * v2: Fixed the pole's mass-length being ``masspole + length`` rather than ``masspole * length``, which changes the dynamics.
+          Fixed the autoreset of the vector environment: resetting a sub-environment reverted the step of all the others,
+          the reset step had a non-zero reward and ``reset`` didn't clear pending autoresets.
+          The observation space has the same bounds as ``CartPole-v1``.
+          v0 is replaced by ``gymnasium.make("phys2d/CartPole-v2", max_episode_steps=200)``.
+        * v1: ``max_episode_steps`` raised to 500.
+        * v0: Initial version, with ``max_episode_steps`` of 200.
+    """
+
+    # the limits are twice the termination thresholds so that terminal observations are within the space
+    _observation_high = np.array(
+        [
+            CartPoleParams.x_threshold * 2,
+            np.inf,
+            CartPoleParams.theta_threshold_radians * 2,
+            np.inf,
+        ],
+        dtype=np.float32,
+    )
+    observation_space = gym.spaces.Box(
+        -_observation_high, _observation_high, dtype=np.float32
+    )
     action_space = gym.spaces.Discrete(2)
 
     def initial(
@@ -133,7 +155,7 @@ class CartPoleFunctional(
         params: CartPoleParams | type[CartPoleParams] = CartPoleParams,
     ) -> jax.Array:
         """Computes the reward for the state transition using the action."""
-        x, _, theta, _ = state
+        x, _, theta, _ = next_state
 
         terminated = (
             (x < -params.x_threshold)
@@ -262,14 +284,23 @@ class CartPoleFunctional(
         pygame.quit()
 
     def get_default_params(self, **kwargs) -> CartPoleParams:
-        """Returns the default parameters for the environment."""
-        return CartPoleParams(**kwargs)
+        """Returns the default parameters for the environment, ``total_mass`` and ``polemass_length`` are derived from the other parameters unless given."""
+        params = CartPoleParams(**kwargs)
+        if "total_mass" not in kwargs:
+            params = params.replace(total_mass=params.masspole + params.masscart)
+        if "polemass_length" not in kwargs:
+            params = params.replace(polemass_length=params.masspole * params.length)
+        return params
 
 
 class CartPoleJaxEnv(FunctionalJaxEnv, EzPickle):
     """Jax-based implementation of the CartPole environment."""
 
-    metadata = {"render_modes": ["rgb_array"], "render_fps": 50, "jax": True}
+    metadata: dict[str, Any] = {
+        "render_modes": ["rgb_array"],
+        "render_fps": 50,
+        "jax": True,
+    }
 
     def __init__(self, render_mode: str | None = None, **kwargs: Any):
         """Constructor for the CartPole where the kwargs are used to set the environment parameters (see :class:`CartPoleParams`)."""
@@ -290,7 +321,7 @@ class CartPoleJaxEnv(FunctionalJaxEnv, EzPickle):
 class CartPoleJaxVectorEnv(FunctionalJaxVectorEnv, EzPickle):
     """Jax-based implementation of the vectorized CartPole environment."""
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["rgb_array"],
         "render_fps": 50,
         "jax": True,
@@ -301,7 +332,7 @@ class CartPoleJaxVectorEnv(FunctionalJaxVectorEnv, EzPickle):
         self,
         num_envs: int,
         render_mode: str | None = None,
-        max_episode_steps: int = 200,
+        max_episode_steps: int = 500,
         **kwargs: Any,
     ):
         """Constructor for the vectorized CartPole where the kwargs are used to set the environment parameters (see :class:`CartPoleParams`)."""

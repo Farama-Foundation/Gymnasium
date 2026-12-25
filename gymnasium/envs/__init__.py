@@ -63,16 +63,7 @@ register(
 # ----------------------------------------
 
 register(
-    id="phys2d/CartPole-v0",
-    entry_point="gymnasium.envs.phys2d.cartpole:CartPoleJaxEnv",
-    vector_entry_point="gymnasium.envs.phys2d.cartpole:CartPoleJaxVectorEnv",
-    max_episode_steps=200,
-    reward_threshold=195.0,
-    disable_env_checker=True,
-)
-
-register(
-    id="phys2d/CartPole-v1",
+    id="phys2d/CartPole-v2",
     entry_point="gymnasium.envs.phys2d.cartpole:CartPoleJaxEnv",
     vector_entry_point="gymnasium.envs.phys2d.cartpole:CartPoleJaxVectorEnv",
     max_episode_steps=500,
@@ -81,7 +72,7 @@ register(
 )
 
 register(
-    id="phys2d/Pendulum-v0",
+    id="phys2d/Pendulum-v1",
     entry_point="gymnasium.envs.phys2d.pendulum:PendulumJaxEnv",
     vector_entry_point="gymnasium.envs.phys2d.pendulum:PendulumJaxVectorEnv",
     max_episode_steps=200,
