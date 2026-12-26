@@ -176,6 +176,18 @@ def test_shape_errors(low, high, shape, error_type, message):
             np.array([[0], [300]]),
             np.uint8,
         ),
+        # an out-of-range finite entry must still be rejected when another
+        # entry in the same array is -inf / inf
+        (
+            np.array([-np.inf, -200.0]),
+            np.array([0.0, 100.0]),
+            np.int8,
+        ),
+        (
+            np.array([0.0, 0.0]),
+            np.array([np.inf, 300.0]),
+            np.int8,
+        ),
     ],
 )
 def test_out_of_bounds_error(low, high, dtype):
@@ -183,6 +195,18 @@ def test_out_of_bounds_error(low, high, dtype):
         ValueError, match=re.escape("is out of bounds of the dtype range,")
     ):
         Box(low=low, high=high, dtype=dtype)
+
+
+@pytest.mark.parametrize("dtype", [np.int32, np.int64, np.float32])
+def test_unsigned_array_bounds_with_wider_dtype(dtype):
+    """Unsigned array bounds must be accepted for a dtype with a negative minimum."""
+    low = np.zeros(2, dtype=np.uint8)
+    high = np.full(2, 255, dtype=np.uint8)
+
+    space = Box(low=low, high=high, dtype=dtype)
+
+    assert np.all(space.low == 0)
+    assert np.all(space.high == 255)
 
 
 @pytest.mark.parametrize(
