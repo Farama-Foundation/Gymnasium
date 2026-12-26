@@ -238,6 +238,35 @@ def test_camera_id(render_mode: str):
     elif render_mode != "human":
         assert (env_a.render() == env_b.render()).all()
         assert (env_a.render() != env_c.render()).any()
+    else:
+        env_d = gymnasium.make(
+            "Ant-v5", camera_name="track", render_mode="human"
+        ).unwrapped
+        try:
+            env_a.render()
+            env_c.render()
+            env_d.render()
+            assert (
+                env_a.mujoco_renderer.viewer.cam.type == mujoco.mjtCamera.mjCAMERA_FIXED
+            )
+            assert env_a.mujoco_renderer.viewer.cam.fixedcamid == 0
+            assert (
+                env_c.mujoco_renderer.viewer.cam.type == mujoco.mjtCamera.mjCAMERA_FREE
+            )
+            assert env_c.mujoco_renderer.viewer.cam.fixedcamid == -1
+            assert (
+                env_d.mujoco_renderer.viewer.cam.type == mujoco.mjtCamera.mjCAMERA_FIXED
+            )
+            assert env_d.mujoco_renderer.viewer.cam.fixedcamid == 0
+            # Tab switching must still work interactively after initial camera selection
+            viewer = env_a.mujoco_renderer.viewer
+            viewer._key_callback(viewer.window, glfw.KEY_TAB, 0, glfw.RELEASE, 0)
+            assert viewer.cam.type == mujoco.mjtCamera.mjCAMERA_FREE
+            assert viewer.cam.fixedcamid == -1
+        finally:
+            for env in (env_a, env_c, env_d):
+                if env.mujoco_renderer.viewer is not None:
+                    env.mujoco_renderer.viewer.free()
 
 
 def test_rgbd_tuple():
