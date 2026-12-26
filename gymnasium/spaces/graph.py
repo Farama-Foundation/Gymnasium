@@ -236,7 +236,9 @@ class Graph(Space[GraphInstance]):
         sampled_nodes = sample_batch_node_space.sample(**node_sample_kwargs)
         # The batch_space function deepcopies the node_space's np_random therefore to avoid generating the same samples each time
         #   we need to get the updated np_random
-        self.node_space.np_random.random()
+        self.node_space.np_random.bit_generator.state = (
+    sample_batch_node_space.np_random.bit_generator.state
+)
 
         # It is valid to sample one node and one edge (self loop)
         if num_nodes >= 1 and num_edges >= 1 and self.edge_space is not None:
