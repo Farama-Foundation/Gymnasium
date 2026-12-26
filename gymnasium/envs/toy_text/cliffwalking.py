@@ -107,7 +107,7 @@ class CliffWalkingEnv(Env):
 
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["human", "rgb_array", "ansi"],
         "render_fps": 4,
     }
@@ -220,7 +220,7 @@ class CliffWalkingEnv(Env):
 
         if self.render_mode == "human":
             self.render()
-        return int(self.s), {"prob": 1}
+        return int(self.s), {"prob": 1.0}
 
     def render(self):
         if self.render_mode is None:

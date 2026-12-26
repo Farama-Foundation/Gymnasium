@@ -171,7 +171,7 @@ Importantly, :attr:`Env.action_space` and :attr:`Env.observation_space` are inst
 - :class:`Graph`: describes a mathematical graph (network) with interlinking nodes and edges.
 - :class:`Sequence`: describes a variable length of simpler space elements.
 
-For example usage of spaces, see their `documentation </api/spaces>`_ along with `utility functions </api/spaces/utils>`_.
+For example usage of spaces, see their :doc:`documentation </api/spaces>` along with :doc:`utility functions </api/spaces/utils>`.
 ```
 
 Let's look at some examples:

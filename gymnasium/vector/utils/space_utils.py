@@ -128,7 +128,7 @@ def _batch_space_tuple(space: Tuple, n: int = 1) -> Tuple:
 @batch_space.register(Dict)
 def _batch_space_dict(space: Dict, n: int = 1) -> Dict:
     return Dict(
-        {key: batch_space(subspace, n=n) for key, subspace in space.items()},
+        [(key, batch_space(subspace, n=n)) for key, subspace in space.items()],
         seed=deepcopy(space.np_random),
         sort_keys=space.sort_keys,
     )
@@ -282,10 +282,10 @@ def _batch_differing_spaces_dict(spaces: _PySequence[Dict]) -> Dict:
         )
 
     return Dict(
-        {
-            key: batch_differing_spaces([space[key] for space in spaces])
+        [
+            (key, batch_differing_spaces([space[key] for space in spaces]))
             for key in spaces[0].keys()
-        },
+        ],
         seed=deepcopy(spaces[0].np_random),
         sort_keys=spaces[0].sort_keys,
     )
@@ -389,7 +389,7 @@ def _iterate_dict(space: Dict, items: Mapping[str, Any]) -> Iterator[dict[str, A
         strict=True,
     )
     for item in zip(*values, strict=True):
-        yield {key: value for key, value in zip(keys, item, strict=True)}
+        yield dict(zip(keys, item, strict=True))
 
 
 @singledispatch
@@ -567,14 +567,14 @@ def _create_empty_array_sequence(
             create_empty_array(space.feature_space, n=1, fn=fn) for _ in range(n)
         )
     else:
-        return tuple(tuple() for _ in range(n))
+        return tuple(() for _ in range(n))
 
 
 @create_empty_array.register(OneOf)
 def _create_empty_array_oneof(
     space: OneOf, n: int = 1, fn: Callable = np.zeros
 ) -> tuple[tuple[()], ...]:
-    return tuple(tuple() for _ in range(n))
+    return tuple(() for _ in range(n))
 
 
 @create_empty_array.register(Space)

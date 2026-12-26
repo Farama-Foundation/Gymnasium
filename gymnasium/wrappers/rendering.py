@@ -9,7 +9,6 @@
 
 from __future__ import annotations
 
-import gc
 import os
 from collections.abc import Callable
 from copy import deepcopy
@@ -21,6 +20,7 @@ import gymnasium as gym
 from gymnasium import error, logger
 from gymnasium.core import ActType, ObsType, RenderFrame
 from gymnasium.error import DependencyNotInstalled, InvalidProbability
+from gymnasium.utils import seeding
 
 __all__ = [
     "RenderCollection",
@@ -247,7 +247,6 @@ class RecordVideo(
         name_prefix: str = "rl-video",
         fps: int | None = None,
         disable_logger: bool = True,
-        gc_trigger: Callable[[int], bool] | None = lambda episode: True,
     ):
         """Wrapper records videos of rollouts.
 
@@ -262,7 +261,6 @@ class RecordVideo(
             fps (int): The frame per second in the video. Provides a custom video fps for environment, if ``None`` then
                 the environment metadata ``render_fps`` key is used if it exists, otherwise a default value of 30 is used.
             disable_logger (bool): Whether to disable moviepy logger or not, default it is disabled
-            gc_trigger: Function that accepts an integer and returns ``True`` iff garbage collection should be performed after this episode
         """
         gym.utils.RecordConstructorArgs.__init__(
             self,
@@ -273,7 +271,6 @@ class RecordVideo(
             name_prefix=name_prefix,
             fps=fps,
             disable_logger=disable_logger,
-            gc_trigger=gc_trigger,
         )
         gym.Wrapper.__init__(self, env)
 
@@ -291,7 +288,6 @@ class RecordVideo(
         self.episode_trigger = episode_trigger
         self.step_trigger = step_trigger
         self.disable_logger = disable_logger
-        self.gc_trigger = gc_trigger
 
         self.video_folder = os.path.abspath(video_folder)
         if os.path.isdir(self.video_folder):
@@ -425,13 +421,11 @@ class RecordVideo(
             clip.write_videofile(path, logger=moviepy_logger)
             del clip
 
-        del self.recorded_frames
-        self.recorded_frames = []
+        # MoviePy <= 2.2.1 clips contain a reference cycle, keeping their frames alive until garbage collected.
+        # The clip shares this list, so emptying it, rather than replacing it, frees the frames immediately.
+        self.recorded_frames.clear()
         self.recording = False
         self._video_name = None
-
-        if self.gc_trigger and self.gc_trigger(self.episode_id):
-            gc.collect()
 
     def __del__(self):
         """Warn the user in case last video wasn't saved."""
@@ -600,6 +594,8 @@ class AddWhiteNoise(
     If used with ``render_mode="rgb_array"`` and ``AddRenderObservation``, it will
     make observations noisy.
     The environment may also become partially-observable, turning the MDP into a POMDP.
+    The noise comes from the wrapper's own generator, which is reseeded when ``reset``
+    is given a seed, so rendering does not change the environment's random draws.
 
     Example - Every pixel will be replaced by white noise with probability 0.5:
         >>> env = gym.make("LunarLander-v3", render_mode="rgb_array")
@@ -636,6 +632,15 @@ class AddWhiteNoise(
 
         self.probability_of_noise_per_pixel = probability_of_noise_per_pixel
         self.is_noise_grayscale = is_noise_grayscale
+        self._noise_rng, _ = seeding.np_random()
+
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[ObsType, dict[str, Any]]:
+        """Reset the base environment and, if a seed is given, reseed the noise generator."""
+        if seed is not None:
+            self._noise_rng, _ = seeding.np_random(seed)
+        return super().reset(seed=seed, options=options)
 
     def render(self) -> np.ndarray:
         """Compute the render frames as specified by render_mode attribute during initialization of the environment, then add white noise."""
@@ -643,17 +648,17 @@ class AddWhiteNoise(
 
         if self.is_noise_grayscale:
             noise = (
-                self.np_random.integers(
+                self._noise_rng.integers(
                     (0, 0, 0),
                     255 * np.array([0.2989, 0.5870, 0.1140]),
                     size=render_out.shape,
                     dtype=np.uint8,
                 )
-                .sum(-1, keepdims=True)
+                .sum(-1, keepdims=True, dtype=np.uint8)
                 .repeat(3, -1)
             )
         else:
-            noise = self.np_random.integers(
+            noise = self._noise_rng.integers(
                 0,
                 255,
                 size=render_out.shape,
@@ -661,7 +666,7 @@ class AddWhiteNoise(
             )
 
         mask = (
-            self.np_random.random(render_out.shape[0:2])
+            self._noise_rng.random(render_out.shape[0:2])
             < self.probability_of_noise_per_pixel
         )
 
@@ -678,6 +683,8 @@ class ObstructView(
     The number of patches depends on how many pixels we want to obstruct.
     Depending on the size of the patches, the environment may become
     partially-observable, turning the MDP into a POMDP.
+    The noise comes from the wrapper's own generator, which is reseeded when ``reset``
+    is given a seed, so rendering does not change the environment's random draws.
 
     Example - Obstruct 50% of the pixels with patches of size 50x50 pixels:
         >>> env = gym.make("LunarLander-v3", render_mode="rgb_array")
@@ -723,6 +730,15 @@ class ObstructView(
         self.obstruction_centers_ratio = obstructed_pixels_ratio / obstruction_width**2
         self.obstruction_width = obstruction_width
         self.is_noise_grayscale = is_noise_grayscale
+        self._noise_rng, _ = seeding.np_random()
+
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[ObsType, dict[str, Any]]:
+        """Reset the base environment and, if a seed is given, reseed the noise generator."""
+        if seed is not None:
+            self._noise_rng, _ = seeding.np_random(seed)
+        return super().reset(seed=seed, options=options)
 
     def render(self) -> RenderFrame:
         """Compute the render frames as specified by render_mode attribute during initialization of the environment, then add white noise patches."""
@@ -731,7 +747,7 @@ class ObstructView(
         render_shape = render_out.shape
         n_pixels = render_shape[0] * render_shape[1]
         n_obstructions = int(n_pixels * self.obstruction_centers_ratio)
-        centers = self.np_random.integers(0, n_pixels, n_obstructions)
+        centers = self._noise_rng.integers(0, n_pixels, n_obstructions)
         centers = np.unravel_index(centers, (render_shape[0], render_shape[1]))
         mask = np.zeros((render_shape[0], render_shape[1]), dtype=bool)
         low = self.obstruction_width // 2
@@ -744,17 +760,17 @@ class ObstructView(
 
         if self.is_noise_grayscale:
             noise = (
-                self.np_random.integers(
+                self._noise_rng.integers(
                     (0, 0, 0),
                     255 * np.array([0.2989, 0.5870, 0.1140]),
                     size=render_out.shape,
                     dtype=np.uint8,
                 )
-                .sum(-1, keepdims=True)
+                .sum(-1, keepdims=True, dtype=np.uint8)
                 .repeat(3, -1)
             )
         else:
-            noise = self.np_random.integers(
+            noise = self._noise_rng.integers(
                 0,
                 255,
                 size=render_out.shape,

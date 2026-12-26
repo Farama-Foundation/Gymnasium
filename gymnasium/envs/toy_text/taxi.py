@@ -184,7 +184,7 @@ class TaxiEnv(Env):
     * v0: Initial version release
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["human", "ansi", "rgb_array"],
         "render_fps": 4,
     }

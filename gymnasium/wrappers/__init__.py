@@ -55,7 +55,7 @@ The wrappers in this module are for single environments, :class:`gymnasium.Env`.
 have their own :doc:`vector wrappers </api/vector/wrappers>` in ``gymnasium.wrappers.vector`` that operate on the batched data, for example, :class:`gymnasium.wrappers.vector.NormalizeObservation`.
 Alternatively, single-environment wrappers can be applied to each sub-environment with the ``wrappers`` argument of :func:`gymnasium.make_vec`.
 
-If you'd like to implement your own custom wrapper, check out `the corresponding tutorial <../../tutorials/gymnasium_basics/implementing_custom_wrappers>`_.
+If you'd like to implement your own custom wrapper, check out :doc:`the corresponding tutorial </tutorials/gymnasium_basics/implementing_custom_wrappers>`.
 """
 
 # pyright: reportUnsupportedDunderAll=false

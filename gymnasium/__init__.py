@@ -28,7 +28,7 @@ import sys
 os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "hide"
 
 # necessary for `envs.__init__` which registers all gymnasium environments and loads plugins
-from gymnasium import envs  # noqa: E402
+from gymnasium import envs
 
 
 __all__ = [

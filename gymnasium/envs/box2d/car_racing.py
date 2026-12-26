@@ -1,6 +1,7 @@
 __credits__ = ["Andrea PIERRÉ"]
 
 import math
+from typing import Any
 
 import numpy as np
 
@@ -215,7 +216,7 @@ class CarRacing(gym.Env, EzPickle):
     Created by Oleg Klimov
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": [
             "human",
             "rgb_array",
@@ -453,8 +454,8 @@ class CarRacing(gym.Env, EzPickle):
 
         # Create tiles
         for i in range(len(track)):
-            alpha1, beta1, x1, y1 = track[i]
-            alpha2, beta2, x2, y2 = track[i - 1]
+            _alpha1, beta1, x1, y1 = track[i]
+            _alpha2, beta2, x2, y2 = track[i - 1]
             road1_l = (
                 x1 - TRACK_WIDTH * math.cos(beta1),
                 y1 - TRACK_WIDTH * math.sin(beta1),
