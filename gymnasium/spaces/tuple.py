@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
-import sys
 import typing
 from collections.abc import Iterable
-from typing import Any, overload
+from typing import Any, TypeVarTuple, overload
 
 import numpy as np
 
 from gymnasium.spaces.space import Space
-
-if sys.version_info >= (3, 11):
-    from typing import TypeVarTuple, Unpack
-else:
-    from typing_extensions import TypeVarTuple, Unpack
-
 
 _SpacesT = TypeVarTuple("_SpacesT")
 
@@ -23,7 +16,7 @@ _SpacesT = TypeVarTuple("_SpacesT")
 class Tuple(
     Space[tuple[Any, ...]],
     typing.Sequence[Space[Any]],
-    typing.Generic[Unpack[_SpacesT]],
+    typing.Generic[*_SpacesT],
 ):
     """A tuple (more precisely: the cartesian product) of :class:`Space` instances.
 
@@ -36,12 +29,12 @@ class Tuple(
         (np.int64(0), array([-0.3991573 ,  0.21649833], dtype=float32))
     """
 
-    spaces: tuple[Unpack[_SpacesT]]
+    spaces: tuple[*_SpacesT]
 
     @overload
     def __init__(
         self,
-        spaces: tuple[Unpack[_SpacesT]],
+        spaces: tuple[*_SpacesT],
         seed: int | typing.Sequence[int] | np.random.Generator | None = None,
     ): ...
 
