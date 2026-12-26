@@ -301,3 +301,20 @@ def test_array_conversion_ansi_render(target_xp):
         expected = env.render()
         assert isinstance(expected, str) and "S" in expected
         assert wrapped_env.render() == expected
+
+
+@pytest.mark.parametrize("target_xp", installed_modules)
+def test_array_conversion_rgb_array_render(target_xp):
+    """Frames stay NumPy arrays, so that a rendering wrapper can be applied afterwards."""
+    import numpy as np
+
+    with gymnasium.make("CartPole-v1", render_mode="rgb_array") as env:
+        wrapped_env = ArrayConversion(env, env_xp=np, target_xp=target_xp)
+        wrapped_env.reset(seed=123)
+        frame = wrapped_env.render()
+        assert isinstance(frame, np.ndarray)
+        assert np.array_equal(frame, env.render())
+
+        human_env = gymnasium.wrappers.HumanRendering(wrapped_env)
+        human_env.reset(seed=123)
+        human_env.close()

@@ -278,8 +278,8 @@ class ArrayConversion(gym.Wrapper, gym.utils.RecordConstructorArgs):
         )
 
     def render(self) -> RenderFrame | list[RenderFrame] | None:
-        """Returns the rendered frames as an xp Array."""
-        return array_conversion(self.env.render(), self._target_xp, self._target_device)
+        """Returns the rendered frames as NumPy arrays, which `Env.render` users such as `RecordVideo` expect."""
+        return array_conversion(self.env.render(), xp=module_namespace(np))
 
     def __getstate__(self):
         """Returns the object pickle state with args and kwargs."""
