@@ -102,9 +102,9 @@ def test_check_can_jsonify():
     gym.register(id="test/TestEnv-v0", entry_point=no_entry_point)
     with pytest.raises(
         ValueError,
-        match="^Callable found in test/TestEnv-v0 for entry_point attribute "
-        "with value=<.*>. Currently, Gymnasium does not support "
-        "serialising callables.$",
+        match=r"^Callable found in test/TestEnv-v0 for entry_point attribute "
+        r"with value=<.*>. Currently, Gymnasium does not support "
+        r"serialising callables.$",
     ):
         gym.spec("test/TestEnv-v0").to_json()
     del gym.registry["test/TestEnv-v0"]

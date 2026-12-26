@@ -1,30 +1,35 @@
-[![Python](https://img.shields.io/pypi/pyversions/gymnasium.svg)](https://badge.fury.io/py/gymnasium)
-[![PyPI](https://badge.fury.io/py/gymnasium.svg)](https://badge.fury.io/py/gymnasium)
-[![arXiv](https://img.shields.io/badge/arXiv-2407.17032-b31b1b.svg)](https://arxiv.org/abs/2407.17032)
+[![Python](https://img.shields.io/pypi/pyversions/gymnasium.svg)](https://pypi.org/project/gymnasium/)
+[![PyPI version](https://img.shields.io/pypi/v/gymnasium.svg)](https://pypi.org/project/gymnasium/)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Farama-Foundation/Gymnasium/run-pytest.yml?branch=main&label=tests)](https://github.com/Farama-Foundation/Gymnasium/actions/workflows/run-pytest.yml)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/)
-[![License](https://img.shields.io/github/license/Farama-Foundation/Gymnasium)](https://github.com/Farama-Foundation/Gymnasium/blob/main/LICENSE)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 
 <p align="center">
-    <a href="https://gymnasium.farama.org/" target = "_blank">
-    <img src="https://raw.githubusercontent.com/Farama-Foundation/Gymnasium/main/gymnasium-text.png" width="500px" />
-</a>
-
+  <a href="https://gymnasium.farama.org/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Farama-Foundation/Gymnasium/main/docs/_static/img/gymnasium-text-transparent-white.png">
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Farama-Foundation/Gymnasium/main/docs/_static/img/gymnasium-text-transparent.png">
+      <img alt="Gymnasium" src="https://raw.githubusercontent.com/Farama-Foundation/Gymnasium/main/docs/_static/img/gymnasium-text-transparent.png" width="500px">
+    </picture>
+  </a>
 </p>
 
-Gymnasium is an open source Python library for developing and comparing reinforcement learning algorithms by providing a standard API to communicate between learning algorithms and environments, as well as a standard set of environments compliant with that API. This is a fork of OpenAI's [Gym](https://github.com/openai/gym) library by its maintainers (OpenAI handed over maintenance a few years ago to an outside team), and is where future maintenance will occur going forward.
+Gymnasium provides a standard Python API for reinforcement learning environments. You can use the same training loop to compare agents across tasks, from balancing a pole to controlling a simulated robot. Gymnasium is the maintained fork of OpenAI’s [Gym](https://github.com/openai/gym).
 
-The documentation website is at [gymnasium.farama.org](https://gymnasium.farama.org), and we have a public discord server (which we also use to coordinate development work) that you can join here: https://discord.gg/bnJ6kubTg6
+[Documentation](https://gymnasium.farama.org/) · [PyPI](https://pypi.org/project/gymnasium/) · [arXiv](https://arxiv.org/abs/2407.17032) · [License](https://github.com/Farama-Foundation/Gymnasium/blob/main/LICENSE) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Farama-Foundation/Gymnasium/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
 
 ## Environments
 
 Gymnasium includes the following families of environments along with a wide variety of third-party environments
-* [Classic Control](https://gymnasium.farama.org/environments/classic_control/) - These are classic reinforcement learning based on real-world problems and physics.
-* [Box2D](https://gymnasium.farama.org/environments/box2d/) - These environments all involve toy games based around physics control, using box2d based physics and PyGame-based rendering
+* [Classic Control](https://gymnasium.farama.org/environments/classic_control/) - These are classic reinforcement learning tasks based on real-world problems and physics.
+* [Box2D](https://gymnasium.farama.org/environments/box2d/) - These games use Box2D for physics and Pygame for rendering.
 * [Toy Text](https://gymnasium.farama.org/environments/toy_text/) - These environments are designed to be extremely simple, with small discrete state and action spaces, and hence easy to learn. As a result, they are suitable for debugging implementations of reinforcement learning algorithms.
-* [MuJoCo](https://gymnasium.farama.org/environments/mujoco/) - A physics engine based environments with multi-joint control which are more complex than the Box2D environments.
-* [Atari](https://ale.farama.org/) - Emulator of Atari 2600 ROMs simulated that have a high range of complexity for agents to learn.
-* [Third-party](https://gymnasium.farama.org/environments/third_party_environments/) - A number of environments have been created that are compatible with the Gymnasium API. Be aware of the version that the software was created for and use the `apply_env_compatibility` in `gymnasium.make` if necessary.
+* [MuJoCo](https://gymnasium.farama.org/environments/mujoco/) - These environments use the MuJoCo physics engine to simulate multi-joint control tasks.
+* [Atari](https://ale.farama.org/) - The Arcade Learning Environment provides Atari 2600 games of varying difficulty.
+* [Third-party](https://gymnasium.farama.org/environments/third_party_environments/) - A number of environments have been created that are compatible with the Gymnasium API.
+  For environments using the OpenAI Gym v0.21 API, run `pip install "shimmy[gym-v21]"`, import `gymnasium`, and use `gymnasium.make("shimmy:GymV21Environment-v0", env_id="CartPole-v1")`.
+  For the OpenAI Gym v0.26 API, run `pip install "shimmy[gym-v26]"`, import `gymnasium`, and use `gymnasium.make("shimmy:GymV26Environment-v0", env_id="CartPole-v1")`.
+  Replace `CartPole-v1` with the ID of your Gym environment.
 
 ## Installation
 
@@ -32,11 +37,9 @@ To install the base Gymnasium library, use `pip install gymnasium`
 
 This does not include dependencies for all families of environments (there's a massive number, and some can be problematic to install on certain systems). You can install these dependencies for one family like `pip install "gymnasium[atari]"` or use `pip install "gymnasium[all]"` to install all dependencies.
 
-We support and test for Python 3.10, 3.11, 3.12, 3.13 and 3.14 on Linux and macOS. We will accept PRs related to Windows, but do not officially support it.
-
 ## API
 
-The Gymnasium API models environments as simple Python `env` classes. Creating environment instances and interacting with them is very simple- here's an example using the "CartPole-v1" environment:
+The Gymnasium API models environments as simple Python `env` classes. Creating environment instances and interacting with them is simple. Here's an example using the "CartPole-v1" environment:
 
 ```python
 import gymnasium as gym
@@ -75,13 +78,19 @@ If you are financially able to do so and would like to support the development o
 
 ## Citation
 
-You can cite Gymnasium using our related paper (https://arxiv.org/abs/2407.17032) as:
+You can cite Gymnasium using our [related paper](https://proceedings.neurips.cc/paper_files/paper/2025/hash/d7ff1795e8527f6443371c3933bdb52b-Abstract-Datasets_and_Benchmarks_Track.html) as:
 
 ```
-@article{towers2024gymnasium,
-  title={Gymnasium: A Standard Interface for Reinforcement Learning Environments},
-  author={Towers, Mark and Kwiatkowski, Ariel and Terry, Jordan and Balis, John U and De Cola, Gianluca and Deleu, Tristan and Goul{\~a}o, Manuel and Kallinteris, Andreas and Krimmel, Markus and KG, Arjun and others},
-  journal={arXiv preprint arXiv:2407.17032},
-  year={2024}
+@inproceedings{NEURIPS2025_d7ff1795,
+ author = {Towers, Mark and Kwiatkowski, Ariel and Balis, John and De Cola, Gianluca and Deleu, Tristan and Goul\~{a}o, Manuel and Andreas, Kallinteris and Krimmel, Markus and KG, Arjun and Perez-Vicente, Rodrigo and Terry, J and Pierr\'{e}, Andrea and Schulhoff, Sander and Tai, Jun Jet and Tan, Hannah and Younis, Omar G.},
+ booktitle = {Advances in Neural Information Processing Systems},
+ doi = {10.52202/085713-4916},
+ editor = {D. Belgrave and C. Zhang and H. Lin and R. Pascanu and P. Koniusz and M. Ghassemi and N. Chen},
+ pages = {},
+ publisher = {Curran Associates, Inc.},
+ title = {Gymnasium: A Standard Interface for Reinforcement Learning Environments},
+ url = {https://proceedings.neurips.cc/paper_files/paper/2025/file/d7ff1795e8527f6443371c3933bdb52b-Paper-Datasets_and_Benchmarks_Track.pdf},
+ volume = {38, Main Conference},
+ year = {2025}
 }
 ```

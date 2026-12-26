@@ -1,12 +1,15 @@
 """Test suite for RecordVideo wrapper."""
 
+import gc
 import os
 import shutil
+import weakref
 
 import numpy as np
 import pytest
 
 import gymnasium as gym
+from gymnasium.envs.registration import EnvSpec
 from gymnasium.wrappers import RecordVideo, RenderCollection
 
 
@@ -206,3 +209,35 @@ def test_incompatible_render_mode():
 
     # `__del__` on a wrapper whose `__init__` never reached `recorded_frames`.
     RecordVideo.__new__(RecordVideo).__del__()
+
+
+def test_frames_freed_after_recording(tmp_path):
+    """Tests that saving a video frees its frames without relying on the garbage collector."""
+    env = gym.make("CartPole-v1", render_mode="rgb_array")
+    env = RecordVideo(env, str(tmp_path), episode_trigger=lambda _: True)
+
+    gc.collect()
+    gc.disable()
+    try:
+        env.reset(seed=123)
+        env.step(env.action_space.sample())
+        frames = [weakref.ref(frame) for frame in env.recorded_frames]
+        assert len(frames) == 2
+
+        env.stop_recording()
+        assert all(frame() is None for frame in frames)
+    finally:
+        gc.enable()
+        env.close()
+
+
+def test_spec_json(tmp_path):
+    """Tests that a ``RecordVideo`` environment can be recreated from its spec serialised to json."""
+    env = RecordVideo(gym.make("CartPole-v1", render_mode="rgb_array"), str(tmp_path))
+
+    recreated_env = gym.make(EnvSpec.from_json(env.spec.to_json()))
+    assert isinstance(recreated_env, RecordVideo)
+    assert recreated_env.spec == env.spec
+
+    env.close()
+    recreated_env.close()

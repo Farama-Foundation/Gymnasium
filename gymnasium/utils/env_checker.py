@@ -16,6 +16,7 @@ These projects are covered by the MIT License.
 
 import inspect
 from copy import deepcopy
+from itertools import combinations
 from typing import Any
 
 import numpy as np
@@ -25,6 +26,7 @@ from gymnasium import logger, spaces
 from gymnasium.utils.passive_env_checker import (
     check_action_space,
     check_observation_space,
+    data_shares_objects,
     env_render_passive_checker,
     env_reset_passive_checker,
     env_step_passive_checker,
@@ -90,7 +92,7 @@ def check_reset_seed_determinism(env: gym.Env) -> None:
         and signature.parameters["kwargs"].kind is inspect.Parameter.VAR_KEYWORD
     ):
         try:
-            obs_1, info = env.reset(seed=123)
+            obs_1, _ = env.reset(seed=123)
             # Some environments reuse an internal observation buffer.  Keep a
             # snapshot before the next reset can mutate the object in place.
             obs_1 = deepcopy(obs_1)
@@ -102,19 +104,19 @@ def check_reset_seed_determinism(env: gym.Env) -> None:
             )
             seed_123_rng_1 = deepcopy(env.unwrapped._np_random)
 
-            obs_2, info = env.reset()
+            obs_2, _ = env.reset()
             obs_2 = deepcopy(obs_2)
             assert obs_2 in env.observation_space, (
                 "The observation returned by `env.reset()` is not within the observation space."
             )
 
-            obs_3, info = env.reset(seed=123)
+            obs_3, _ = env.reset(seed=123)
             assert obs_3 in env.observation_space, (
                 "The observation returned by `env.reset(seed=123)` is not within the observation space."
             )
             seed_123_rng_3 = deepcopy(env.unwrapped._np_random)
 
-            obs_4, info = env.reset()
+            obs_4, _ = env.reset()
             assert obs_4 in env.observation_space, (
                 "The observation returned by `env.reset()` is not within the observation space."
             )
@@ -141,7 +143,7 @@ def check_reset_seed_determinism(env: gym.Env) -> None:
                 "Most likely the environment reset function does not call `super().reset(seed=seed)` as the random generates are not same when the same seeds are passed to `env.reset`."
             )
 
-            obs_5, info = env.reset(seed=456)
+            obs_5, _info = env.reset(seed=456)
             assert obs_5 in env.observation_space, (
                 "The observation returned by `env.reset(seed=456)` is not within the observation space."
             )
@@ -228,7 +230,10 @@ def check_step_determinism(env: gym.Env, seed: int = 123) -> None:
     env.reset(seed=seed)
     obs_1, rew_1, term_1, trunc_1, info_1 = env.step(action)
 
-    assert orig_rng.bit_generator.state == seeded_rng.bit_generator.state, (
+    # A seeded reset can replace the environment's random number generator.
+    current_rng = env.unwrapped._np_random
+    assert current_rng is not None, "env.reset() should have initialized env._np_random"
+    assert current_rng.bit_generator.state == seeded_rng.bit_generator.state, (
         "The `.np_random` is not properly been updated after step."
     )
 
@@ -251,7 +256,8 @@ def check_step_determinism(env: gym.Env, seed: int = 123) -> None:
     assert data_equivalence(term_0, term_1, exact=True), (
         "Deterministic step termination are not equivalent for the same seed and action"
     )
-    assert trunc_0 is False and trunc_1 is False, (
+    # `truncated` may be a `np.bool_`, which `env_step_passive_checker` accepts, so compare with `==` rather than `is`
+    assert trunc_0 == False and trunc_1 == False, (  # noqa: E712
         "Environment truncates after 1 step, something has gone very wrong."
     )
 
@@ -263,6 +269,81 @@ def check_step_determinism(env: gym.Env, seed: int = 123) -> None:
         logger.warn(
             "Step info are not equal although similar given the same seed and action"
         )
+
+
+def check_returned_data_not_reused(env: gym.Env, seed: int = 123) -> None:
+    """Check that the environment returns new observation and info data on every call.
+
+    As this compares identity rather than value, an array or dictionary that an environment intends
+    to be constant must also be copied into each observation or info, as neither the user nor this
+    check can know that a later call will not modify it.
+
+    Raises:
+        AssertionError: Two calls returned observations or infos that share an object.
+    """
+    env.action_space.seed(seed)
+
+    calls = [("env.reset() (call 1)", env.reset(seed=seed))]
+    for _ in range(2):
+        obs, _, terminated, truncated, info = env.step(env.action_space.sample())
+        calls.append((f"env.step() (call {len(calls) + 1})", (obs, info)))
+
+        if terminated or truncated:
+            break
+    # `AutoresetMode.SAME_STEP` resets a sub-environment as it terminates or truncates
+    calls.append((f"env.reset() (call {len(calls) + 1})", env.reset(seed=seed)))
+
+    for (source_1, (obs_1, info_1)), (source_2, (obs_2, info_2)) in combinations(
+        calls, 2
+    ):
+        assert not data_shares_objects(obs_1, obs_2), (
+            f"The observations returned by `{source_1}` and `{source_2}` share an object, "
+            "therefore, modifying one will modify the other. Environments must return new "
+            "observation data on every call as users keep the data returned to them."
+        )
+        assert not data_shares_objects(info_1, info_2), (
+            f"The infos returned by `{source_1}` and `{source_2}` share an object, therefore, "
+            "modifying one will modify the other. Environments must return new info data on "
+            "every call as users keep the data returned to them."
+        )
+
+
+def _info_types_match(info_1: Any, info_2: Any) -> bool:
+    """Check that two info values have the same type, and for arrays, the same dtype and shape."""
+    if type(info_1) is not type(info_2):
+        return False
+    elif isinstance(info_1, dict):
+        return all(
+            _info_types_match(info_1[key], info_2[key])
+            for key in info_1.keys() & info_2.keys()
+        )
+    elif isinstance(info_1, np.ndarray):
+        return info_1.shape == info_2.shape and info_1.dtype == info_2.dtype
+    else:
+        return True
+
+
+def check_reset_step_info_types(env: gym.Env, seed: int = 123) -> None:
+    """Warns if `reset` and `step` return an info value with the same key and a different type.
+
+    Keys that only one of `reset` or `step` return are allowed, e.g., the reward terms of a step.
+
+    Args:
+        env: The environment to check
+        seed: The seed for the environment and action space
+    """
+    env.action_space.seed(seed)
+
+    _, reset_info = env.reset(seed=seed)
+    _, _, _, _, step_info = env.step(env.action_space.sample())
+
+    for key in reset_info.keys() & step_info.keys():
+        if not _info_types_match(reset_info[key], step_info[key]):
+            logger.warn(
+                f"`info[{key!r}]` has a different type, dtype or shape between `env.reset()` ({reset_info[key]!r}) "
+                f"and `env.step()` ({step_info[key]!r}). Vector environments may not be able to batch them together "
+                "when a sub-environment resets while others step."
+            )
 
 
 def check_reset_return_info_deprecation(env: gym.Env) -> None:
@@ -407,7 +488,14 @@ def check_env(
     if env.metadata.get("jax", False):
         env = gym.wrappers.JaxToNumpy(env)
     elif env.metadata.get("torch", False):
-        env = gym.wrappers.TorchToNumpy(env)
+        try:
+            import torch
+        except ImportError as e:
+            raise gym.error.DependencyNotInstalled(
+                'Torch is not installed, run `pip install "gymnasium[torch]"`'
+            ) from e
+
+        env = gym.wrappers.ArrayConversion(env, env_xp=torch, target_xp=np)
 
     # ============= Check the spaces (observation and action) ================
     if not hasattr(env, "action_space"):
@@ -437,6 +525,8 @@ def check_env(
 
     # ==== Check the step method ====
     check_step_determinism(env)
+    check_returned_data_not_reused(env)
+    check_reset_step_info_types(env)
 
     # ==== Check the render method and the declared render modes ====
     if not skip_render_check:
@@ -444,7 +534,13 @@ def check_env(
             env_render_passive_checker(env)
 
         if env.spec is not None:
-            for render_mode in env.metadata["render_modes"]:
+            render_modes = env.metadata.get("render_modes")
+            if render_modes is None:
+                logger.warn(
+                    "Not able to test alternative render modes due to `env.metadata['render_modes']` being None or not defined. Add `render_modes` to the environment metadata."
+                )
+                render_modes = []
+            for render_mode in render_modes:
                 new_env = env.spec.make(render_mode=render_mode)
                 new_env.reset()
                 env_render_passive_checker(new_env)

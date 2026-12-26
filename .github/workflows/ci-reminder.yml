@@ -1,0 +1,104 @@
+name: CI failure reminders
+
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+
+permissions:
+  checks: read
+  statuses: read
+  pull-requests: write
+
+concurrency: ci-failure-reminders
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Remind authors of unresolved failures after one hour
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          import datetime as dt
+          import json
+          import os
+          import time
+          import urllib.error
+          import urllib.request
+
+          # Only use repository metadata. Never check out or run PR code.
+          root = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}"
+          headers = {"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                     "Content-Type": "application/json"}
+          marker = "<!-- farama-ci-reminder -->"
+          cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=1)
+
+          def read(request, retry=None):
+              if retry is None:
+                  retry = isinstance(request, str) or request.get_method() == "GET"
+              for attempt in range(4):
+                  try:
+                      with urllib.request.urlopen(request, timeout=30) as response:
+                          return json.load(response)
+                  except (urllib.error.URLError, TimeoutError) as error:
+                      if not retry or attempt == 3:
+                          raise
+                      delay = 2 ** (attempt + 1)
+                      if isinstance(error, urllib.error.HTTPError):
+                          if error.code not in (429, 500, 502, 503, 504):
+                              raise
+                          retry_after = error.headers.get("Retry-After", "")
+                          if retry_after.isdigit():
+                              delay = max(delay, int(retry_after))
+                      print(f"::warning::Temporary API error; retrying in {delay}s")
+                      time.sleep(delay)
+
+          def api(path, body=None):
+              data = json.dumps(body).encode() if body else None
+              request = urllib.request.Request(root + path, data=data, headers=headers)
+              return read(request)
+
+          def pages(path, key=None):
+              separator = "&" if "?" in path else "?"
+              page = 1
+              while True:
+                  result = api(f"{path}{separator}per_page=100&page={page}")
+                  items = result[key] if key else result
+                  yield from items
+                  if len(items) < 100:
+                      return
+                  page += 1
+
+          def due(timestamp):
+              return timestamp and dt.datetime.fromisoformat(timestamp.replace("Z", "+00:00")) <= cutoff
+
+          def failing(sha):
+              for run in pages(f"/commits/{sha}/check-runs?filter=latest", "check_runs"):
+                  if run["conclusion"] in ("failure", "timed_out") and due(run["completed_at"]):
+                      return True
+              # Combined status returns only the latest result per legacy CI context.
+              return any(s["state"] in ("failure", "error") and due(s["updated_at"])
+                         for s in pages(f"/commits/{sha}/status", "statuses"))
+
+          def eligible(pr):
+              return pr["state"] == "open" and not pr["draft"] and pr["user"]["type"] == "User"
+
+          for pr in pages("/pulls?state=open"):
+              if not eligible(pr):
+                  continue
+              number = pr["number"]
+              sha = pr["head"]["sha"]
+              if not failing(sha):
+                  continue
+              comments = f"/issues/{number}/comments"
+              # One reminder per PR, even if multiple jobs or subsequent pushes fail.
+              if any(c["user"]["login"] == "github-actions[bot]" and marker in c["body"]
+                     for c in pages(comments)):
+                  continue
+              current = api(f"/pulls/{number}")
+              if eligible(current) and current["head"]["sha"] == sha and failing(sha):
+                  author = current["user"]["login"]
+                  api(comments, {"body": f"@{author} CI is failing. Please fix the failing checks.\n\n{marker}"})
+                  print(f"Reminded author of PR #{number}")

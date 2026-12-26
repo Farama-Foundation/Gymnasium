@@ -1,10 +1,13 @@
-sphinx
+sphinx>=9
+sphinx-copybutton>=0.5.2
 sphinx-autobuild
 myst-parser
 sphinx-gallery==0.14.0
-celshast
+celshast>=0.0.4
 moviepy
 pygame
 sphinx_github_changelog
 ale_py
 tabulate
+sphinx-sitemap>=2.6
+sphinx-markdown-builder>=0.6

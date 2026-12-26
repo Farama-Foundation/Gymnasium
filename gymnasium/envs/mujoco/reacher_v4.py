@@ -8,6 +8,8 @@ DEFAULT_CAMERA_CONFIG = {"trackbodyid": 0}
 
 
 class ReacherEnv(MujocoEnv, utils.EzPickle):
+    """`Reacher-v4`, kept for reproducibility. See `Reacher-v5` (:class:`gymnasium.envs.mujoco.reacher_v5.ReacherEnv`) for the documentation and the changes in `v5`."""
+
     metadata = {
         "render_modes": [
             "human",
@@ -47,7 +49,7 @@ class ReacherEnv(MujocoEnv, utils.EzPickle):
             reward,
             False,
             False,
-            dict(reward_dist=reward_dist, reward_ctrl=reward_ctrl),
+            {"reward_dist": reward_dist, "reward_ctrl": reward_ctrl},
         )
 
     def reset_model(self):

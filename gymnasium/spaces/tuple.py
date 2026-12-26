@@ -194,6 +194,8 @@ class Tuple(
 
     def to_jsonable(self, sample_n: Iterable[tuple[Any, ...]]) -> list[list[Any]]:
         """Convert a batch of samples from this space to a JSONable data type."""
+        # Each field traverses the batch, which may be a one-shot iterator.
+        sample_n = list(sample_n)
         # serialize as list-repr of tuple of vectors
         return [
             space.to_jsonable([sample[i] for sample in sample_n])
@@ -202,16 +204,15 @@ class Tuple(
 
     def from_jsonable(self, sample_n: list[list[Any]]) -> list[tuple[Any, ...]]:
         """Convert a JSONable data type to a batch of samples from this space."""
-        return [
-            sample
-            for sample in zip(
+        return list(
+            zip(
                 *[
                     space.from_jsonable(sample_n[i])
                     for i, space in enumerate(self.spaces)
                 ],
                 strict=True,
             )
-        ]
+        )
 
     @overload
     def __getitem__(self, index: int) -> Space[Any]: ...

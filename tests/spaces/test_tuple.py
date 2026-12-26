@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pytest
 from typing_extensions import assert_type
@@ -163,7 +165,8 @@ def test_invalid_sample_inputs():
 
     # Providing both mask and probability
     with pytest.raises(
-        ValueError, match="Only one of `mask` or `probability` can be provided."
+        ValueError,
+        match=re.escape("Only one of `mask` or `probability` can be provided,"),
     ):
         space.sample(mask=(None, None), probability=(0.5, 0.5))
 

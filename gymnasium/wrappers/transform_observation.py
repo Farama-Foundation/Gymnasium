@@ -60,9 +60,13 @@ class TransformObservation(
         >>> env.reset(seed=42)
         (array([ 0.0273956 , -0.00611216,  0.03585979,  0.0197368 ], dtype=float32), {})
         >>> env = gym.make("CartPole-v1")
-        >>> env = TransformObservation(env, lambda obs: obs + 0.1 * np.random.random(obs.shape), env.observation_space)
-        >>> env.reset(seed=42)
-        (array([0.08227695, 0.06540678, 0.09613613, 0.07422512]), {})
+        >>> space = env.observation_space
+        >>> noisy_space = gym.spaces.Box(space.low, space.high.astype(np.float64) + 0.1, dtype=np.float64)
+        >>> env = TransformObservation(env, lambda obs: obs + 0.1 * np.random.random(obs.shape), noisy_space)
+        >>> obs, info = env.reset(seed=42)
+        >>> obs
+        array([0.08227695, 0.06540678, 0.09613613, 0.07422512])
+        >>> assert env.observation_space.contains(obs)
 
     Change logs:
      * v0.15.4 - Initially added
@@ -187,12 +191,12 @@ class FilterObservation(
                 raise ValueError(f"Duplicate keys exist, filter_keys: {filter_keys}")
 
             if any(
-                0 < key and key >= len(env.observation_space) for key in filter_keys
+                key > 0 and key >= len(env.observation_space) for key in filter_keys
             ):
                 missing_index = [
                     key
                     for key in filter_keys
-                    if 0 < key and key >= len(env.observation_space)
+                    if key > 0 and key >= len(env.observation_space)
                 ]
                 raise ValueError(
                     "All the `filter_keys` must be included in the length of the observation space.\n"
@@ -438,9 +442,10 @@ class ResizeObservation(
         TransformObservation.__init__(
             self,
             env=env,
+            # OpenCV drops the channel dimension for single-channel images.
             func=lambda obs: cv2.resize(
                 obs, self.cv2_shape, interpolation=cv2.INTER_AREA
-            ),
+            ).reshape(new_observation_space.shape),
             observation_space=new_observation_space,
         )
 
@@ -451,7 +456,9 @@ class ReshapeObservation(
 ):
     """Reshapes Array based observations to a specified shape.
 
-    A vector version of the wrapper exists :class:`gymnasium.wrappers.vector.RescaleObservation`.
+    One element of the shape can be ``-1``, in which case its size is inferred from the original observation shape.
+
+    A vector version of the wrapper exists :class:`gymnasium.wrappers.vector.ReshapeObservation`.
 
     Example:
         >>> import gymnasium as gym
@@ -467,7 +474,7 @@ class ReshapeObservation(
      * v1.0.0 - Initially added
     """
 
-    def __init__(self, env: gym.Env[ObsType, ActType], shape: int | tuple[int, ...]):
+    def __init__(self, env: gym.Env[ObsType, ActType], shape: tuple[int, ...]):
         """Constructor for env with ``Box`` observation space that has a shape product equal to the new shape product.
 
         Args:
@@ -478,11 +485,6 @@ class ReshapeObservation(
             raise TypeError(
                 f"ReshapeObservation requires a Box observation space, got {type(env.observation_space)}"
             )
-        if np.prod(shape) != np.prod(env.observation_space.shape):
-            raise ValueError(
-                "ReshapeObservation requires the product of the new shape to match the original shape"
-            )
-
         if not isinstance(shape, tuple):
             raise TypeError(
                 f"ReshapeObservation requires shape to be a tuple, got {type(shape)}"
@@ -495,20 +497,42 @@ class ReshapeObservation(
             raise ValueError(
                 f"ReshapeObservation requires shape elements to be greater than 0 or -1, got {shape}"
             )
+        if shape.count(-1) > 1:
+            raise ValueError(
+                f"ReshapeObservation requires at most one shape element to be -1, got {shape}"
+            )
+
+        # Infer the size of a `-1` dimension from the original shape, as `np.reshape` does
+        original_size = int(np.prod(env.observation_space.shape))
+        new_shape = tuple(int(x) for x in shape)
+        if -1 in new_shape:
+            known_size = int(np.prod([x for x in new_shape if x != -1]))
+            if original_size % known_size == 0:
+                new_shape = tuple(
+                    original_size // known_size if x == -1 else x for x in new_shape
+                )
+            else:
+                raise ValueError(
+                    f"ReshapeObservation cannot infer the -1 dimension of the new shape, the original size ({original_size}) is not divisible by the product of the other dimensions ({known_size}), original shape: {env.observation_space.shape}, new shape: {shape}"
+                )
+        if int(np.prod(new_shape)) != original_size:
+            raise ValueError(
+                f"ReshapeObservation requires the product of the new shape to match the original shape, original shape: {env.observation_space.shape}, new shape: {shape}"
+            )
 
         new_observation_space = spaces.Box(
-            low=np.reshape(np.ravel(env.observation_space.low), shape),
-            high=np.reshape(np.ravel(env.observation_space.high), shape),
-            shape=shape,
+            low=np.reshape(np.ravel(env.observation_space.low), new_shape),
+            high=np.reshape(np.ravel(env.observation_space.high), new_shape),
+            shape=new_shape,
             dtype=env.observation_space.dtype,
         )
-        self.shape = shape
+        self.shape = new_shape
 
         gym.utils.RecordConstructorArgs.__init__(self, shape=shape)
         TransformObservation.__init__(
             self,
             env=env,
-            func=lambda obs: np.reshape(obs, shape),
+            func=lambda obs: np.reshape(obs, new_shape),
             observation_space=new_observation_space,
         )
 
@@ -586,7 +610,8 @@ class DtypeObservation(
 
         Args:
             env: The environment to wrap
-            dtype: The new dtype of the observation
+            dtype: The new dtype of the observation, as a NumPy scalar type,
+                dtype object, or string
         """
         if not isinstance(
             env.observation_space,
@@ -607,13 +632,15 @@ class DtypeObservation(
         elif isinstance(env.observation_space, spaces.Discrete):
             new_observation_space = spaces.Box(
                 low=env.observation_space.start,
-                high=env.observation_space.start + env.observation_space.n,
+                high=env.observation_space.start + env.observation_space.n - 1,
                 shape=(),
                 dtype=self.dtype,
             )
         elif isinstance(env.observation_space, spaces.MultiDiscrete):
             new_observation_space = spaces.MultiDiscrete(
-                env.observation_space.nvec, dtype=dtype
+                env.observation_space.nvec,
+                dtype=dtype,
+                start=env.observation_space.start,
             )
         elif isinstance(env.observation_space, spaces.MultiBinary):
             new_observation_space = spaces.Box(
@@ -627,11 +654,12 @@ class DtypeObservation(
                 "DtypeObservation is only compatible with value / array-based observations."
             )
 
-        gym.utils.RecordConstructorArgs.__init__(self, dtype=dtype)
+        # Records the dtype's string form (keeping byte order), as NumPy types are not json serialisable for `EnvSpec.to_json`
+        gym.utils.RecordConstructorArgs.__init__(self, dtype=str(np.dtype(dtype)))
         TransformObservation.__init__(
             self,
             env=env,
-            func=lambda obs: dtype(obs),
+            func=lambda obs: new_observation_space.dtype.type(obs),
             observation_space=new_observation_space,
         )
 
@@ -700,7 +728,9 @@ class AddRenderObservation(
                 observation dictionary will contain both the original
                 observations and the pixel observations.
             render_key: Optional custom string specifying the pixel key. Defaults to "pixels"
-            obs_key: Optional custom string specifying the obs key. Defaults to "state"
+            obs_key: Optional custom string specifying the obs key. Defaults to "state".
+                Must differ from ``render_key`` when ``render_only=False`` and the
+                original observation space is not a :class:`spaces.Dict`.
         """
         gym.utils.RecordConstructorArgs.__init__(
             self,
@@ -743,6 +773,10 @@ class AddRenderObservation(
                 observation_space=obs_space,
             )
         else:
+            if render_key == obs_key:
+                raise ValueError(
+                    f"AddRenderObservation render_key and obs_key must be different, got {render_key!r} for both"
+                )
             obs_space = spaces.Dict(
                 {obs_key: env.observation_space, render_key: pixel_space}
             )
@@ -781,9 +815,9 @@ class DiscretizeObservation(
           -0.         -0.       ], [ 2.5        2.5       10.        10.         6.2831855 10.
           1.         1.       ], (8,), float32)
         >>> obs, _ = env.reset(seed=42)
-        >>> obs
-        array([ 0.00229702,  1.4181306 ,  0.2326471 ,  0.3204666 , -0.00265488,
-               -0.05269805,  0.        ,  0.        ], dtype=float32)
+        >>> obs.round(3)
+        array([ 0.002,  1.418,  0.233,  0.32 , -0.003, -0.053,  0.   ,  0.   ],
+              dtype=float32)
         >>> env = DiscretizeObservation(env, bins=3)
         >>> env.observation_space
         Discrete(6561)
@@ -798,9 +832,9 @@ class DiscretizeObservation(
           -0.         -0.       ], [ 2.5        2.5       10.        10.         6.2831855 10.
           1.         1.       ], (8,), float32)
         >>> obs, _ = env.reset(seed=42)
-        >>> obs
-        array([ 0.00229702,  1.4181306 ,  0.2326471 ,  0.3204666 , -0.00265488,
-               -0.05269805,  0.        ,  0.        ], dtype=float32)
+        >>> obs.round(3)
+        array([ 0.002,  1.418,  0.233,  0.32 , -0.003, -0.053,  0.   ,  0.   ],
+              dtype=float32)
         >>> env = DiscretizeObservation(env, bins=3, multidiscrete=True)
         >>> env.observation_space
         MultiDiscrete([3 3 3 3 3 3 3 3])
@@ -827,9 +861,9 @@ class DiscretizeObservation(
                 "DiscretizeObservation is only compatible with Box continuous observations."
             )
 
-        self.low = env.observation_space.low
-        self.high = env.observation_space.high
-        self.n_dims = self.low.shape[0]
+        self.low = np.ravel(env.observation_space.low)
+        self.high = np.ravel(env.observation_space.high)
+        self.n_dims = int(self.low.size)
 
         if np.any(np.isinf(self.low)) or np.any(np.isinf(self.high)):
             raise ValueError(
@@ -864,12 +898,8 @@ class DiscretizeObservation(
 
     def observation(self, observation):
         """Discretizes the observation."""
-        # np.digitize returns len(bins) if the input exceeds the last edge.
-        # If an observation is exactly equal to the high bound, the resulting
-        # index could be out of range for the number of bins.
-        # Solution: clip to ensure 0 <= index < bins[i], and add a small margin
-        # to prevent precision issues.
-        clipped = np.clip(observation, self.low, self.high - 1e-8)
+        # Only internal bin edges are used, so the high bound maps to the last bin.
+        clipped = np.clip(np.ravel(observation), self.low, self.high)
         indices = [
             int(np.digitize(clipped[i], self.bin_edges[i])) for i in range(self.n_dims)
         ]
