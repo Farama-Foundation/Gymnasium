@@ -197,6 +197,18 @@ def test_out_of_bounds_error(low, high, dtype):
         Box(low=low, high=high, dtype=dtype)
 
 
+@pytest.mark.parametrize("dtype", [np.int32, np.int64, np.float32])
+def test_unsigned_array_bounds_with_wider_dtype(dtype):
+    """Unsigned array bounds must be accepted for a dtype with a negative minimum."""
+    low = np.zeros(2, dtype=np.uint8)
+    high = np.full(2, 255, dtype=np.uint8)
+
+    space = Box(low=low, high=high, dtype=dtype)
+
+    assert np.all(space.low == 0)
+    assert np.all(space.high == 255)
+
+
 @pytest.mark.parametrize(
     "low, high, dtype",
     [

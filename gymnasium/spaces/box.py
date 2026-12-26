@@ -279,11 +279,9 @@ class Box(Space[NDArray[_ScalarT_co]]):
             bounded_below = -np.inf < low
 
             neginf = np.isneginf(low)  # type: ignore[arg-type]
-            # mask -inf out first, so a -inf entry elsewhere can't hide an out-of-range
+            # exclude -inf explicitly, so a -inf entry elsewhere can't hide an out-of-range
             # finite entry behind this check
-            if low.dtype != self.dtype and np.any(
-                np.where(neginf, dtype_min, low) < dtype_min
-            ):
+            if low.dtype != self.dtype and np.any(~neginf & (low < dtype_min)):
                 raise ValueError(
                     f"Box low is out of bounds of the dtype range, low={low}, min dtype={dtype_min}"
                 )
@@ -352,11 +350,9 @@ class Box(Space[NDArray[_ScalarT_co]]):
             bounded_above = high < np.inf
 
             posinf = np.isposinf(high)  # type: ignore[arg-type]
-            # mask +inf out first, so a +inf entry elsewhere can't hide an out-of-range
+            # exclude +inf explicitly, so a +inf entry elsewhere can't hide an out-of-range
             # finite entry behind this check
-            if high.dtype != self.dtype and np.any(
-                dtype_max < np.where(posinf, dtype_max, high)
-            ):
+            if high.dtype != self.dtype and np.any(~posinf & (dtype_max < high)):
                 raise ValueError(
                     f"Box high is out of bounds of the dtype range, high={high}, max dtype={dtype_max}"
                 )
