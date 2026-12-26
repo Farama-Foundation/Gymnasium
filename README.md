@@ -1,9 +1,8 @@
 [![Python](https://img.shields.io/pypi/pyversions/gymnasium.svg)](https://pypi.org/project/gymnasium/)
-[![PyPI](https://badge.fury.io/py/gymnasium.svg)](https://badge.fury.io/py/gymnasium)
-[![arXiv](https://img.shields.io/badge/arXiv-2407.17032-b31b1b.svg)](https://arxiv.org/abs/2407.17032)
+[![PyPI version](https://img.shields.io/pypi/v/gymnasium.svg)](https://pypi.org/project/gymnasium/)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Farama-Foundation/Gymnasium/run-pytest.yml?branch=main&label=tests)](https://github.com/Farama-Foundation/Gymnasium/actions/workflows/run-pytest.yml)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://pre-commit.com/)
-[![License](https://img.shields.io/github/license/Farama-Foundation/Gymnasium)](https://github.com/Farama-Foundation/Gymnasium/blob/main/LICENSE)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-261230.svg)](https://github.com/astral-sh/ruff)
 
 <p align="center">
   <a href="https://gymnasium.farama.org/">
@@ -17,7 +16,7 @@
 
 Gymnasium provides a standard Python API for reinforcement learning environments. You can use the same training loop to compare agents across tasks, from balancing a pole to controlling a simulated robot. Gymnasium is the maintained fork of OpenAI’s [Gym](https://github.com/openai/gym).
 
-[Documentation](https://gymnasium.farama.org/) · [PyPI](https://pypi.org/project/gymnasium/) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Farama-Foundation/Gymnasium/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
+[Documentation](https://gymnasium.farama.org/) · [PyPI](https://pypi.org/project/gymnasium/) · [arXiv](https://arxiv.org/abs/2407.17032) · [License](https://github.com/Farama-Foundation/Gymnasium/blob/main/LICENSE) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/Farama-Foundation/Gymnasium/issues) · [Farama Discord](https://discord.gg/PfR7a79FpQ)
 
 ## Environments
 
