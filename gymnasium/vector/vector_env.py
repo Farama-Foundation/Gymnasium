@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Generic, cast
 
@@ -778,14 +779,16 @@ class VectorRewardWrapper(VectorWrapper[ObsType, ActType, ObsType, ActType, Arra
         """
         observations, rewards, terminations, truncations, infos = self.env.step(actions)
 
-        transformed_rewards = self.rewards(rewards)
         if self._autoreset_mode != AutoresetMode.NEXT_STEP:
-            return observations, transformed_rewards, terminations, truncations, infos
+            return observations, self.rewards(rewards), terminations, truncations, infos
 
         if np.any(self._prev_dones):
+            # Keep the reset rewards intact even if the transform updates its input in place.
             transformed_rewards = np.where(
-                self._prev_dones, rewards, transformed_rewards
+                self._prev_dones, rewards, self.rewards(deepcopy(rewards))
             )
+        else:
+            transformed_rewards = self.rewards(rewards)
         self._prev_dones = np.logical_or(terminations, truncations)
 
         return observations, transformed_rewards, terminations, truncations, infos
