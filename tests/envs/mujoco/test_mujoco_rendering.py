@@ -1,5 +1,6 @@
 import os
 import tempfile
+import warnings
 
 import glfw
 import mujoco
@@ -282,4 +283,91 @@ def test_mujoco_renderer_recovers_context(render_mode):
     finally:
         if other_context is not None:
             other_context.free()
+        env.close()
+
+
+@pytest.mark.parametrize("render_mode", ["rgb_array", "depth_array", "rgbd_tuple"])
+def test_closing_one_env_preserves_other_offscreen_rendering(render_mode: str):
+    """Closing one MuJoCo environment must not break rendering of other live environments."""
+    env1 = gymnasium.make("Hopper-v5", render_mode=render_mode, width=64, height=64)
+    env2 = gymnasium.make("Hopper-v5", render_mode=render_mode, width=64, height=64)
+    try:
+        env1.reset(seed=0)
+        env2.reset(seed=1)
+        expected = env1.render()
+        _ = env2.render()
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", glfw.GLFWError)
+            env2.close()
+            actual = env1.render()
+
+        if render_mode == "rgbd_tuple":
+            for image, reference in zip(actual, expected, strict=True):
+                np.testing.assert_array_equal(image, reference)
+        else:
+            np.testing.assert_array_equal(actual, expected)
+    finally:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", glfw.GLFWError)
+            env1.close()
+            env2.close()
+
+
+@pytest.mark.parametrize("close_action", ["close", "window_close", "escape"])
+def test_closing_human_viewer_preserves_other_envs(close_action: str):
+    """Closing a WindowViewer via close(), window close button, or Escape must not affect other viewers."""
+    offscreen_env = gymnasium.make(
+        "Hopper-v5", render_mode="rgb_array", width=64, height=64
+    )
+    human_env = gymnasium.make("Ant-v5", render_mode="human", width=160, height=120)
+    try:
+        offscreen_env.reset(seed=0)
+        expected = offscreen_env.render()
+        human_env.reset(seed=0)
+        viewer = human_env.unwrapped.mujoco_renderer.viewer
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", glfw.GLFWError)
+            if close_action == "close":
+                human_env.close()
+            elif close_action == "window_close":
+                viewer._paused = True
+                glfw.set_window_should_close(viewer.window, True)
+                human_env.render()
+                assert viewer.window is None
+                human_env.render()
+            elif close_action == "escape":
+                viewer._key_callback(viewer.window, glfw.KEY_ESCAPE, 0, glfw.RELEASE, 0)
+                human_env.render()
+                assert viewer.window is None
+                human_env.render()
+
+            actual = offscreen_env.render()
+
+        np.testing.assert_array_equal(actual, expected)
+    finally:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", glfw.GLFWError)
+            human_env.close()
+            offscreen_env.close()
+
+
+@pytest.mark.parametrize("render_mode", ["rgb_array", "depth_array", "rgbd_tuple"])
+def test_mujoco_renderer_recreates_viewer_after_close(render_mode: str):
+    """Rendering after env.close() recreates the viewer instead of reading from a freed context."""
+    env = gymnasium.make("Hopper-v5", render_mode=render_mode, width=64, height=64)
+    try:
+        env.reset(seed=0)
+        expected = env.render()
+        env.close()
+
+        env.reset(seed=0)
+        actual = env.render()
+        if render_mode == "rgbd_tuple":
+            for image, reference in zip(actual, expected, strict=True):
+                np.testing.assert_array_equal(image, reference)
+        else:
+            np.testing.assert_array_equal(actual, expected)
+    finally:
         env.close()
