@@ -75,7 +75,11 @@ def module_name_to_namespace(name: str) -> ModuleType:
 
 @functools.singledispatch
 def array_conversion(value: Any, xp: ModuleType, device: Device | None = None) -> Any:
-    """Convert a value into the specified xp module array type, preserving strings."""
+    """Convert a value into the specified xp module array type, preserving strings.
+
+    NumPy object arrays such as ``info["final_obs"]`` retain their shape and
+    container type while their elements are converted individually.
+    """
     raise Exception(
         f"No known conversion for ({type(value)}) to xp module ({xp}) registered. Report as issue on github."
     )
@@ -119,6 +123,14 @@ def _array_api_array_conversion(
     value: Array, xp: ModuleType, device: Device | None = None
 ) -> Array:
     """Convert an Array API compatible array to the specified xp module array type."""
+    if isinstance(value, np.ndarray) and value.dtype == object:
+        # Same-step autoreset packs final observations and None into an object
+        # array. DLPack can transfer the observations but not their container.
+        converted = np.empty_like(value)
+        for index, item in np.ndenumerate(value):
+            converted[index] = array_conversion(item, xp, device)
+        return converted
+
     device = device if not is_numpy_namespace(xp) else "cpu"
     try:
         return xp.from_dlpack(value, device=device)
