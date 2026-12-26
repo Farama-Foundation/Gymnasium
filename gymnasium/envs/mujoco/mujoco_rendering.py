@@ -346,7 +346,6 @@ class OffScreenViewer(BaseRender):
 
     def close(self):
         self.free()
-        glfw.terminate()
 
 
 class WindowViewer(BaseRender):
@@ -407,7 +406,8 @@ class WindowViewer(BaseRender):
         mujoco.mjr_setBuffer(mujoco.mjtFramebuffer.mjFB_WINDOW, self.con)
 
     def make_context_current(self):
-        glfw.make_context_current(self.window)
+        if self.window is not None:
+            glfw.make_context_current(self.window)
 
     def free(self):
         """
@@ -453,8 +453,8 @@ class WindowViewer(BaseRender):
             if self.window is None:
                 return
             elif glfw.window_should_close(self.window):
-                glfw.destroy_window(self.window)
-                glfw.terminate()
+                self.free()
+                return
             self.viewport.width, self.viewport.height = glfw.get_framebuffer_size(
                 self.window
             )
@@ -490,12 +490,14 @@ class WindowViewer(BaseRender):
 
             glfw.swap_buffers(self.window)
             glfw.poll_events()
+            if self.window is not None and glfw.window_should_close(self.window):
+                self.free()
             self._time_per_render = 0.9 * self._time_per_render + 0.1 * (
                 time.time() - render_start
             )
 
         if self._paused:
-            while self._paused:
+            while self._paused and self.window is not None:
                 update()
                 if self._advance_by_one_step:
                     self._advance_by_one_step = False
@@ -506,7 +508,7 @@ class WindowViewer(BaseRender):
             )
             if self._render_every_frame:
                 self._loop_count = 1
-            while self._loop_count > 0:
+            while self._loop_count > 0 and self.window is not None:
                 update()
                 self._loop_count -= 1
 
@@ -517,7 +519,6 @@ class WindowViewer(BaseRender):
 
     def close(self):
         self.free()
-        glfw.terminate()
 
     def _key_callback(self, window, key: int, scancode, action: int, mods):
         if action != glfw.RELEASE:
@@ -583,8 +584,7 @@ class WindowViewer(BaseRender):
         if key == glfw.KEY_ESCAPE:
             print("Pressed ESC")
             print("Quitting.")
-            glfw.destroy_window(self.window)
-            glfw.terminate()
+            glfw.set_window_should_close(self.window, True)
 
     def _move_camera(self, action: int, rel_dx: float, rel_dy: float) -> None:
         """Move the camera using the API for the installed MuJoCo version."""
@@ -866,3 +866,5 @@ class MujocoRenderer:
         """Close the OpenGL rendering contexts of all viewer modes"""
         for viewer in self._viewers.values():
             viewer.close()
+        self._viewers.clear()
+        self.viewer = None
