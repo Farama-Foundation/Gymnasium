@@ -76,20 +76,26 @@ class NormalizeObservation(
 
     single_observation_space: Box  # f32
     observation_space: Box  # f32
-    obs_rms: RunningMeanStd  # f32
+    obs_rms: RunningMeanStd  # f32 by default
     epsilon: float
     _update_running_mean: bool
 
     autoreset_mode: AutoresetMode
 
     def __init__(
-        self, env: VectorEnv[np.ndarray, ActType, ArrayType], epsilon: float = 1e-8
+        self,
+        env: VectorEnv[np.ndarray, ActType, ArrayType],
+        epsilon: float = 1e-8,
+        rms_dtype: type[np.floating] | np.dtype = np.float32,
     ) -> None:
         """This wrapper will normalize observations s.t. each coordinate is centered with unit variance.
 
         Args:
             env (Env): The environment to apply the wrapper
             epsilon: A stability parameter that is used when scaling the observations.
+            rms_dtype: The initial dtype of the running mean and variance in :attr:`obs_rms`. With ``np.float32`` observations,
+                ``np.float32`` statistics stop changing after many steps, and ``np.float64`` statistics keep the precision.
+                ``np.float64`` observations always give ``np.float64`` statistics.
 
         Raises:
             InvalidBound: If ``epsilon`` is not finite and strictly positive.
@@ -102,7 +108,10 @@ class NormalizeObservation(
                 f"`epsilon` should be strictly positive and finite. Received {epsilon}"
             )
 
-        gym.utils.RecordConstructorArgs.__init__(self, epsilon=epsilon)
+        # Records the dtype's string form, as NumPy types are not json serialisable for `EnvSpec.to_json`
+        gym.utils.RecordConstructorArgs.__init__(
+            self, epsilon=epsilon, rms_dtype=str(np.dtype(rms_dtype))
+        )
         # Skips `VectorObservationWrapper.__init__` as it rejects same-step autoreset, supported by `step` normalizing `info["final_obs"]`
         VectorWrapper.__init__(self, env)
 
@@ -130,7 +139,7 @@ class NormalizeObservation(
 
         self.obs_rms = RunningMeanStd(
             shape=self.single_observation_space.shape,
-            dtype=self.single_observation_space.dtype,
+            dtype=rms_dtype,
         )
         self.epsilon = epsilon
         self._update_running_mean = True
