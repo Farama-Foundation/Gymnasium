@@ -4,7 +4,7 @@ The exception is the data converter wrappers
  * Data conversion wrappers - `JaxToTorch`, `JaxToNumpy` and `NumpyToJax`
  * Normalizing wrappers - `NormalizeObservation` and `NormalizeReward`
  * Different implementations - `LambdaObservation`, `LambdaReward` and `LambdaAction`
- * Different random sources - `StickyAction`
+ * Different random sources - `StickyAction`, except for environments that don't use their `np_random` (see `test_sticky_action.py`)
 """
 
 from __future__ import annotations
