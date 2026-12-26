@@ -113,7 +113,7 @@ class CartPoleEnv(gym.Env[np.ndarray, int | np.ndarray]):
     * v0: Initial versions release.
     """
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["human", "rgb_array"],
         "render_fps": 50,
     }
@@ -357,7 +357,7 @@ class CartPoleEnv(gym.Env[np.ndarray, int | np.ndarray]):
 class CartPoleVectorEnv(
     VectorEnv[npt.NDArray[np.float32], npt.NDArray[np.integer[Any]], np.ndarray]
 ):
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["rgb_array"],
         "render_fps": 50,
         "autoreset_mode": AutoresetMode.NEXT_STEP,
@@ -370,6 +370,15 @@ class CartPoleVectorEnv(
         render_mode: str | None = None,
         sutton_barto_reward: bool = False,
     ):
+        """Initializes the vectorized CartPole environment.
+
+        Args:
+            num_envs: The number of sub-environments
+            max_episode_steps: The number of steps after which a sub-environment is truncated,
+                a non-positive value (e.g., ``-1``) disables the time limit
+            render_mode: The render mode, only ``"rgb_array"`` is supported
+            sutton_barto_reward: If to use the Sutton and Barto reward function
+        """
         self._sutton_barto_reward = sutton_barto_reward
 
         self.num_envs = num_envs
@@ -423,7 +432,7 @@ class CartPoleVectorEnv(
         self.steps_beyond_terminated = None
 
     def step(
-        self, action: npt.NDArray[np.integer[Any]]
+        self, actions: npt.NDArray[np.integer[Any]]
     ) -> tuple[
         npt.NDArray[np.float32],
         npt.NDArray[np.float32],
@@ -431,13 +440,13 @@ class CartPoleVectorEnv(
         npt.NDArray[np.bool_],
         dict[str, Any],
     ]:
-        assert self.action_space.contains(action), (
-            f"{action!r} ({type(action)}) invalid"
+        assert self.action_space.contains(actions), (
+            f"{actions!r} ({type(actions)}) invalid"
         )
         assert self.state is not None, "Call reset before using step method."
 
         x, x_dot, theta, theta_dot = self.state
-        force = np.sign(action - 0.5) * self.force_mag
+        force = np.sign(actions - 0.5) * self.force_mag
         costheta = np.cos(theta)
         sintheta = np.sin(theta)
 
@@ -474,7 +483,11 @@ class CartPoleVectorEnv(
 
         self.steps += 1
 
-        truncated = self.steps >= self.max_episode_steps
+        if self.max_episode_steps > 0:
+            truncated = self.steps >= self.max_episode_steps
+        else:
+            # A non-positive `max_episode_steps` (e.g., `gym.make_vec(..., max_episode_steps=-1)`) disables the time limit
+            truncated = np.zeros(self.num_envs, dtype=np.bool_)
 
         if self._sutton_barto_reward:
             reward = -np.array(terminated, dtype=np.float32)

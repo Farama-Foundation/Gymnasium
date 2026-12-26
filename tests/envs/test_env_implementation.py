@@ -93,7 +93,7 @@ def test_slippery_cliffwalking():
     for actions_dict in envs.P.values():
         for transitions in actions_dict.values():
             assert len(transitions) == 3
-            assert all([r[0] == 1 / 3 for r in transitions])
+            assert all(r[0] == 1 / 3 for r in transitions)
 
 
 def test_cliffwalking():
@@ -101,7 +101,7 @@ def test_cliffwalking():
     for actions_dict in env.P.values():
         for transitions in actions_dict.values():
             assert len(transitions) == 1
-            assert all([r[0] == 1.0 for r in transitions])
+            assert all(r[0] == 1.0 for r in transitions)
 
 
 @pytest.mark.parametrize("seed", range(5))
@@ -141,6 +141,45 @@ def test_bipedal_walker_hardcore_creation(seed: int):
 
     assert hc_terrains_color1_count > 0
     assert hc_terrains_color2_count > 0
+
+
+@pytest.mark.parametrize("env_id", ["BipedalWalker-v3", "BipedalWalkerHardcore-v3"])
+def test_bipedal_walker_reset_determinism(env_id: str):
+    """Test that resetting a reused BipedalWalker matches a fresh instance.
+
+    Regression test for Box2D b2World state leaking across resets
+    (https://github.com/Farama-Foundation/Gymnasium/issues/1943).
+    """
+    reused_env = gym.make(env_id, disable_env_checker=True)
+    try:
+        for seed in range(10):
+            rng = np.random.default_rng(1000 + seed)
+            actions = [
+                rng.uniform(-1.0, 1.0, size=(4,)).astype(np.float32) for _ in range(30)
+            ]
+
+            fresh_env = gym.make(env_id, disable_env_checker=True)
+            try:
+                fresh_obs, _ = fresh_env.reset(seed=seed)
+                reused_obs, _ = reused_env.reset(seed=seed)
+                assert np.array_equal(reused_obs, fresh_obs)
+
+                for step, action in enumerate(actions):
+                    f_obs, f_rew, f_term, f_trunc, _ = fresh_env.step(action)
+                    r_obs, r_rew, r_term, r_trunc, _ = reused_env.step(action)
+                    assert np.array_equal(r_obs, f_obs), (
+                        f"{env_id} seed={seed} step={step}: obs diverged"
+                    )
+                    assert r_rew == f_rew, (
+                        f"{env_id} seed={seed} step={step}: reward diverged"
+                    )
+                    assert r_term == f_term and r_trunc == f_trunc
+                    if f_term or f_trunc:
+                        break
+            finally:
+                fresh_env.close()
+    finally:
+        reused_env.close()
 
 
 @pytest.mark.parametrize("map_size", [5, 10, 16])
@@ -318,6 +357,42 @@ def test_cartpole_vector_equiv():
         assert np.all(env.unwrapped.state == envs.unwrapped.state[:, 0])
 
     env.close()
+    envs.close()
+
+
+@pytest.mark.parametrize("max_episode_steps", [-1, 0])
+def test_cartpole_vector_no_time_limit(max_episode_steps):
+    """Tests that a non-positive `max_episode_steps` disables the time limit like `gym.make(..., max_episode_steps=-1)`."""
+    envs = gym.make_vec(
+        "CartPole-v1",
+        num_envs=3,
+        vectorization_mode="vector_entry_point",
+        max_episode_steps=max_episode_steps,
+    )
+    envs.reset(seed=123)
+    envs.action_space.seed(123)
+    for _ in range(50):
+        _, _, _, truncated, _ = envs.step(envs.action_space.sample())
+        assert not np.any(truncated)
+    envs.close()
+
+
+def test_cartpole_vector_time_limit():
+    """Tests that the sub-environments are truncated after `max_episode_steps`."""
+    envs = gym.make_vec(
+        "CartPole-v1",
+        num_envs=2,
+        vectorization_mode="vector_entry_point",
+        max_episode_steps=3,
+    )
+    envs.reset(seed=123)
+    truncations = []
+    for _ in range(3):
+        # alternating actions to keep the pole balanced
+        _, _, terminated, truncated, _ = envs.step(np.array([0, 1]))
+        assert not np.any(terminated)
+        truncations.append(truncated.tolist())
+    assert truncations == [[False, False], [False, False], [True, True]]
     envs.close()
 
 

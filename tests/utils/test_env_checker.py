@@ -1,6 +1,7 @@
 """Tests that the `env_checker` runs as expects and all errors are possible."""
 
 import re
+import sys
 import warnings
 from collections.abc import Callable
 
@@ -16,6 +17,7 @@ from gymnasium.utils.env_checker import (
     check_reset_return_info_deprecation,
     check_reset_return_type,
     check_reset_seed_determinism,
+    check_reset_step_info_types,
     check_returned_data_not_reused,
     check_seed_deprecation,
     check_step_determinism,
@@ -170,7 +172,7 @@ def test_check_reset_seed_determinism_snapshots_reused_observations():
 
     with pytest.raises(
         AssertionError,
-        match="Using `env.reset\(seed=123\)` is non-deterministic as the observations are not equivalent.",
+        match=r"Using `env.reset\(seed=123\)` is non-deterministic as the observations are not equivalent.",
     ):
         check_reset_seed_determinism(env)
 
@@ -245,9 +247,11 @@ def test_check_reset_return_type(test, func: Callable, message: str):
         [
             UserWarning,
             _deprecated_return_info,
-            "`return_info` is deprecated as an optional argument to `reset`. `reset`"
-            "should now always return `obs, info` where `obs` is an observation, and `info` is a dictionary"
-            "containing additional information.",
+            (
+                "`return_info` is deprecated as an optional argument to `reset`. `reset`"
+                "should now always return `obs, info` where `obs` is an observation, and `info` is a dictionary"
+                "containing additional information."
+            ),
         ],
     ],
 )
@@ -480,6 +484,55 @@ def test_check_returned_data_not_reused_info():
         check_returned_data_not_reused(env)
 
 
+@pytest.mark.parametrize(
+    "reset_info, step_info, mismatched_key",
+    [
+        ({}, {}, None),
+        ({"x": 0.0}, {"x": 1.0}, None),
+        ({"x": np.zeros(2)}, {"x": np.ones(2)}, None),
+        # keys in only one of the infos are allowed, e.g., reward terms are only known after a step
+        ({"x": 0.0, "start": 1}, {"x": 1.0, "reward_ctrl": -0.1}, None),
+        ({"agent": {"hp": 1, "start": 1}}, {"agent": {"hp": 2, "hit": True}}, None),
+        # the elements of tuples and lists are not compared
+        ({"visited": []}, {"visited": [3]}, None),
+        ({"position": (1, 2)}, {"position": (0.5, 2)}, None),
+        # different types
+        ({"prob": 1}, {"prob": 0.5}, "prob"),
+        ({"x": 0.0}, {"x": np.float64(1)}, "x"),
+        ({"x": True}, {"x": np.True_}, "x"),
+        ({"x": [1, 2]}, {"x": np.zeros(2)}, "x"),
+        ({"last_action": None}, {"last_action": 1}, "last_action"),
+        ({"agent": None}, {"agent": {"hp": 1}}, "agent"),
+        # different array dtype or shape
+        ({"x": np.zeros(2, np.float32)}, {"x": np.zeros(2)}, "x"),
+        ({"x": np.zeros(2)}, {"x": np.zeros(3)}, "x"),
+        # nested values are reported with their top-level key
+        ({"agent": {"hp": 1}}, {"agent": {"hp": 0.5}}, "agent"),
+    ],
+)
+def test_check_reset_step_info_types(reset_info, step_info, mismatched_key):
+    """Tests that a warning is raised if `reset` and `step` return an info key with different types."""
+
+    def reset_func(self, seed=None, options=None):
+        super(GenericTestEnv, self).reset(seed=seed)
+        return self.observation_space.sample(), reset_info
+
+    def step_func(self, action):
+        return self.observation_space.sample(), 0.0, False, False, step_info
+
+    env = GenericTestEnv(reset_func=reset_func, step_func=step_func)
+    if mismatched_key is None:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            check_reset_step_info_types(env)
+    else:
+        with pytest.warns(
+            UserWarning,
+            match=re.escape(f"`info[{mismatched_key!r}]` has a different type"),
+        ):
+            check_reset_step_info_types(env)
+
+
 def test_check_returned_data_not_reused_immutable_info_value():
     """Returning the same immutable info value on every call is safe and must be allowed."""
     constant = ("unchanging", 3)
@@ -520,3 +573,65 @@ def test_check_env(env: gym.Env, error_type, message: str):
     """Tests the check_env function works as expected."""
     with pytest.raises(error_type, match=f"^{re.escape(message)}$"):
         check_env(env)
+
+
+def test_check_env_torch():
+    """Tests that check_env converts and checks PyTorch environments."""
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("array_api_compat")
+
+    class TorchEnv(gym.Env):
+        metadata = {"torch": True}
+
+        def __init__(self, action_space):
+            self.observation_space = spaces.Box(-1.0, 1.0, (2,), np.float32)
+            self.action_space = action_space
+
+        def reset(self, *, seed=None, options=None):
+            super().reset(seed=seed)
+            return torch.zeros(2), {"data": torch.ones(1)}
+
+        def step(self, action):
+            assert isinstance(action, torch.Tensor)
+            return (
+                torch.zeros(2),
+                torch.tensor(0.0),
+                torch.tensor(False),
+                torch.tensor(False),
+                {"data": torch.ones(1)},
+            )
+
+    for action_space in (
+        spaces.Discrete(2),
+        spaces.Box(-1.0, 1.0, (2,), np.float32),
+    ):
+        with warnings.catch_warnings(record=True) as caught_warnings:
+            check_env(TorchEnv(action_space), skip_render_check=True)
+        caught_warnings = [
+            warning
+            for warning in caught_warnings
+            if str(warning.message) not in CHECK_ENV_IGNORE_WARNINGS
+        ]
+        assert len(caught_warnings) == 0, [
+            warning.message for warning in caught_warnings
+        ]
+
+
+def test_check_env_torch_missing_dependency(monkeypatch):
+    """Tests that check_env raises DependencyNotInstalled when torch is unavailable."""
+    monkeypatch.setitem(sys.modules, "torch", None)
+
+    env = GenericTestEnv()
+    env.metadata = {**env.metadata, "torch": True}
+
+    with pytest.raises(gym.error.DependencyNotInstalled):
+        check_env(env)
+
+
+@pytest.mark.parametrize("metadata", [{}, {"render_modes": None}])
+def test_check_env_missing_render_modes(metadata):
+    """Tests that `check_env` warns, rather than raising a `KeyError`, when the render modes are not declared."""
+    with pytest.warns(
+        UserWarning, match=re.escape("Not able to test alternative render modes")
+    ):
+        check_env(GenericTestEnv(metadata=metadata))
