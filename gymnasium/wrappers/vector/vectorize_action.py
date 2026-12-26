@@ -177,14 +177,14 @@ class VectorizeTransformAction(
             actions: The actions to apply the function to
 
         Returns:
-            The updated actions using the wrapper func
+            The transformed actions
         """
         # The transformed actions are written into `self.out` rather than `actions` to avoid mutating the caller's actions
         actions_out = deepcopy(
             concatenate(
                 self.env.single_action_space,
                 tuple(
-                    self.wrapper.func(action)
+                    self.wrapper.action(action)
                     for action in iterate(self.action_space, actions)
                 ),
                 self.out,
@@ -276,4 +276,43 @@ class RescaleAction(
             transform_action.RescaleAction,
             min_action=min_action,
             max_action=max_action,
+        )
+
+
+class DiscretizeAction(
+    VectorizeTransformAction[ObsType, WrapperActType, ActType, ArrayType]
+):
+    """Discretizes each sub-environment's continuous Box action space.
+
+    Example:
+        >>> import gymnasium as gym
+        >>> import numpy as np
+        >>> envs = DiscretizeAction(gym.make_vec("Pendulum-v1", num_envs=2), bins=5)
+        >>> envs.single_action_space
+        Discrete(5)
+        >>> envs.action_space
+        MultiDiscrete([5 5])
+        >>> _ = envs.reset(seed=42)
+        >>> _ = envs.step(np.array([0, 4]))
+        >>> envs.close()
+    """
+
+    def __init__(
+        self,
+        env: VectorEnv[ObsType, ActType, ArrayType],
+        bins: int | tuple[int, ...],
+        multidiscrete: bool = False,
+    ) -> None:
+        """Creates a vector version of :class:`gymnasium.wrappers.DiscretizeAction`.
+
+        Args:
+            env: The vector environment to wrap.
+            bins: Number of bins for all action dimensions or one count per dimension.
+            multidiscrete: If True, use MultiDiscrete instead of Discrete for each sub-environment.
+        """
+        super().__init__(
+            env,
+            transform_action.DiscretizeAction,
+            bins=bins,
+            multidiscrete=multidiscrete,
         )

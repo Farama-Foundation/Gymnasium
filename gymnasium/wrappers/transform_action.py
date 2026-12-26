@@ -204,6 +204,8 @@ class DiscretizeAction(
 ):
     """Uniformly discretizes a continuous Box action space into a single Discrete space.
 
+    A vector version of the wrapper exists :class:`gymnasium.wrappers.vector.DiscretizeAction`.
+
     Example 1 - Discretize Pendulum action space:
         >>> env = gym.make("Pendulum-v1")
         >>> env.action_space
