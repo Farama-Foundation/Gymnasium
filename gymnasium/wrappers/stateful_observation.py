@@ -20,6 +20,7 @@ import gymnasium.spaces as spaces
 from gymnasium.core import ActType, ObsType, WrapperActType, WrapperObsType
 from gymnasium.error import InvalidBound
 from gymnasium.spaces import Box, Dict, Tuple
+from gymnasium.vector import AutoresetMode
 from gymnasium.vector.utils import batch_space, concatenate, create_empty_array
 from gymnasium.wrappers.utils import RunningMeanStd, create_zero_array
 
@@ -32,13 +33,20 @@ __all__ = [
 ]
 
 
+def _is_autoreset(mode: AutoresetMode, previous_done: bool, done: bool) -> bool:
+    """Return whether this step produced the initial observation of an episode."""
+    return (mode == AutoresetMode.NEXT_STEP and previous_done) or (
+        mode == AutoresetMode.SAME_STEP and done
+    )
+
+
 class DelayObservation(
     gym.ObservationWrapper[ObsType, ActType, ObsType], gym.utils.RecordConstructorArgs
 ):
     """Adds a delay to the returned observation from the environment.
 
     Before reaching the :attr:`delay` number of timesteps, returned observations is an array of zeros with
-    the same shape as the observation space.
+    the same shape as the observation space. The delay restarts on automatic resets.
 
     No vector version of the wrapper exists.
 
@@ -84,12 +92,28 @@ class DelayObservation(
 
         self.delay: Final[int] = int(delay)
         self.observation_queue: Final[deque] = deque()
+        self._autoreset_mode = env.metadata.get(
+            "autoreset_mode", AutoresetMode.DISABLED
+        )
+        self._autoreset_done = False
+
+    def step(
+        self, action: ActType
+    ) -> tuple[ObsType, SupportsFloat, bool, bool, dict[str, Any]]:
+        """Clear delayed observations before processing an automatic reset."""
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        done = terminated or truncated
+        if _is_autoreset(self._autoreset_mode, self._autoreset_done, done):
+            self.observation_queue.clear()
+        self._autoreset_done = done
+        return self.observation(obs), reward, terminated, truncated, info
 
     def reset(
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
     ) -> tuple[ObsType, dict[str, Any]]:
         """Resets the environment, clearing the observation queue."""
         self.observation_queue.clear()
+        self._autoreset_done = False
 
         return super().reset(seed=seed, options=options)
 
@@ -108,6 +132,8 @@ class TimeAwareObservation(
     gym.utils.RecordConstructorArgs,
 ):
     """Augment the observation with the number of time steps taken within an episode.
+
+    On an automatic reset, the initial observation has time zero.
 
     The :attr:`normalize_time` if ``True`` represents time as a normalized value between [0,1]
     otherwise if ``False``, the current timestep is an integer.
@@ -214,6 +240,10 @@ class TimeAwareObservation(
                 )
 
         self.timesteps: int = 0
+        self._autoreset_mode = env.metadata.get(
+            "autoreset_mode", AutoresetMode.DISABLED
+        )
+        self._autoreset_done = False
 
         # Find the normalized time space
         if self.normalize_time:
@@ -281,9 +311,14 @@ class TimeAwareObservation(
         Returns:
             The environment's step using the action with the next observation containing the timestep info
         """
-        self.timesteps += 1
-
-        return super().step(action)
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        done = terminated or truncated
+        if _is_autoreset(self._autoreset_mode, self._autoreset_done, done):
+            self.timesteps = 0
+        else:
+            self.timesteps += 1
+        self._autoreset_done = done
+        return self.observation(obs), reward, terminated, truncated, info
 
     def reset(
         self, *, seed: int | None = None, options: dict[str, Any] | None = None
@@ -298,6 +333,7 @@ class TimeAwareObservation(
             Resets the environment with the initial timestep info added the observation
         """
         self.timesteps = 0
+        self._autoreset_done = False
 
         return super().reset(seed=seed, options=options)
 
@@ -312,6 +348,8 @@ class FrameStackObservation(
     the most recent 4 observations. For environment 'Pendulum-v1', the original observation
     is an array with shape [3], so if we stack 4 observations, the processed observation
     has shape [4, 3].
+
+    Automatic resets use the same padding as explicit resets.
 
     Users have options for the padded observation used:
 
@@ -410,6 +448,10 @@ class FrameStackObservation(
 
         self.observation_space = batch_space(env.observation_space, n=stack_size)
         self.stack_size: Final[int] = stack_size
+        self._autoreset_mode = env.metadata.get(
+            "autoreset_mode", AutoresetMode.DISABLED
+        )
+        self._autoreset_done = False
         self.padding_type: Final[str] = padding_type
 
         self.obs_queue = deque(
@@ -429,6 +471,10 @@ class FrameStackObservation(
             Stacked observations, reward, terminated, truncated, and info from the environment
         """
         obs, reward, terminated, truncated, info = self.env.step(action)
+        done = terminated or truncated
+        if _is_autoreset(self._autoreset_mode, self._autoreset_done, done):
+            self._pad_stack(obs)
+        self._autoreset_done = done
         self.obs_queue.append(obs)
 
         updated_obs = deepcopy(
@@ -450,16 +496,21 @@ class FrameStackObservation(
         """
         obs, info = self.env.reset(seed=seed, options=options)
 
-        if self.padding_type == "reset":
-            self.padding_value = obs
-        for _ in range(self.stack_size - 1):
-            self.obs_queue.append(self.padding_value)
+        self._autoreset_done = False
+        self._pad_stack(obs)
         self.obs_queue.append(obs)
 
         updated_obs = deepcopy(
             concatenate(self.env.observation_space, self.obs_queue, self.stacked_obs)
         )
         return updated_obs, info
+
+    def _pad_stack(self, obs: ObsType) -> None:
+        """Pad the frame history for the start of an episode."""
+        if self.padding_type == "reset":
+            self.padding_value = obs
+        for _ in range(self.stack_size - 1):
+            self.obs_queue.append(self.padding_value)
 
 
 class NormalizeObservation(
