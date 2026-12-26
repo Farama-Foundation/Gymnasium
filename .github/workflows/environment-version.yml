@@ -1,0 +1,24 @@
+name: Environment version reminder
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft, labeled, unlabeled, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: environment-version-${{ github.event.number }}
+  cancel-in-progress: false
+
+jobs:
+  reminder:
+    if: >-
+      github.event.pull_request.user.type == 'User' &&
+      (github.event.action != 'edited' || github.event.changes.base != null) &&
+      ((github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+       github.event.label.name == 'no-version-bump-needed')
+    uses: Farama-Foundation/.github/.github/workflows/environment-version.yml@main
+    with:
+      watch: 'gymnasium/(envs/|wrappers/|experimental/wrappers/|vector/|spaces/|core\.py|utils/seeding\.py)'

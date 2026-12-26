@@ -62,7 +62,7 @@ class MultiBinary(Space[NDArray[np.int8]]):
     @property
     def shape(self) -> tuple[int, ...]:
         """Has stricter type than gym.Space - never None."""
-        return self._shape  # type: ignore
+        return self._shape
 
     @property
     def is_np_flattenable(self) -> Literal[True]:
@@ -127,7 +127,7 @@ class MultiBinary(Space[NDArray[np.int8]]):
                 f"All values of the sample probability should be between 0 and 1, actual values: {probability}"
             )
 
-            return (self.np_random.random(size=self.shape) <= probability).astype(
+            return (self.np_random.random(size=self.shape) < probability).astype(
                 self.dtype
             )
         else:

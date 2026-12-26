@@ -84,7 +84,49 @@ def test_reset_async_vector_env(shared_memory):
     assert observations.shape == (8,) + env.single_observation_space.shape
     assert observations.shape == env.observation_space.shape
     assert isinstance(infos, dict)
-    assert all([isinstance(info, dict) for info in infos])
+    assert all(isinstance(info, dict) for info in infos)
+
+
+@pytest.mark.parametrize("shared_memory", [True, False])
+@pytest.mark.parametrize("masked_reset", [True, False])
+def test_explicit_reset_clears_pending_autoreset(shared_memory, masked_reset):
+    """An explicit reset must let the next action run, including after a partial reset."""
+    env_fns = [
+        make_env("CartPole-v1", 0, max_episode_steps=1),
+        make_env("CartPole-v1", 1, max_episode_steps=3),
+    ]
+    envs = AsyncVectorEnv(
+        env_fns,
+        shared_memory=shared_memory,
+        autoreset_mode=AutoresetMode.NEXT_STEP,
+    )
+    references = [env_fn() for env_fn in env_fns]
+    try:
+        envs.reset(seed=[0, 1])
+        for reference, seed in zip(references, [0, 1], strict=True):
+            reference.reset(seed=seed)
+            reference.step(0)
+        _, _, _, truncated, _ = envs.step([0, 0])
+        np.testing.assert_array_equal(truncated, [True, False])
+
+        mask = np.array([True, not masked_reset])
+        options = {"reset_mask": mask.copy()} if masked_reset else None
+        envs.reset(seed=[42, 43], options=options)
+        for reference, seed, reset in zip(references, [42, 43], mask, strict=True):
+            if reset:
+                reference.reset(seed=seed)
+
+        actual = envs.step([1, 1])
+        expected = [reference.step(1) for reference in references]
+        for field in range(4):
+            np.testing.assert_array_equal(
+                actual[field], [result[field] for result in expected]
+            )
+        assert actual[4] == {}
+    finally:
+        envs.close()
+        for reference in references:
+            reference.close()
 
 
 def test_render_async_vector():
@@ -188,13 +230,41 @@ def test_set_attr_async_vector_env(shared_memory):
 
 
 @pytest.mark.parametrize("shared_memory", [True, False])
+def test_call_errors_keep_workers_running(shared_memory):
+    """Test that a failed `call`, `get_attr` or `set_attr` raises the error without shutting down the workers."""
+    env = AsyncVectorEnv(
+        [make_env("CartPole-v1", i) for i in range(2)], shared_memory=shared_memory
+    )
+    env.reset(seed=0)
+
+    with warnings.catch_warnings(record=True) as caught_warnings:
+        warnings.simplefilter("always")
+        with pytest.raises(AttributeError, match="has no attribute 'gravityy'"):
+            env.get_attr("gravityy")
+        with pytest.raises(ValueError, match="Trying to call function `reset`"):
+            env.call("reset")
+        with pytest.raises(AttributeError, match="has no setter"):
+            env.set_attr("unwrapped", None)
+
+    assert not any("Shutting it down" in str(w.message) for w in caught_warnings)
+
+    assert env.get_attr("gravity") == (9.8, 9.8)
+    env.set_attr("gravity", [9.81, 1.62])
+    assert env.get_attr("gravity") == (9.81, 1.62)
+    _, rewards, _, _, _ = env.step(np.array([0, 1]))
+    assert np.all(rewards == 1.0)
+
+    env.close()
+
+
+@pytest.mark.parametrize("shared_memory", [True, False])
 def test_copy_async_vector_env(shared_memory):
     """Test observations are a copy of the true observation with and without shared memory."""
     env_fns = [make_env("CartPole-v1", i) for i in range(8)]
 
     # TODO, these tests do nothing, understand the purpose of the tests and fix them
     env = AsyncVectorEnv(env_fns, shared_memory=shared_memory, copy=True)
-    observations, infos = env.reset()
+    observations, _infos = env.reset()
     observations[0] = 0
 
     env.close()
@@ -207,7 +277,7 @@ def test_no_copy_async_vector_env(shared_memory):
 
     # TODO, these tests do nothing, understand the purpose of the tests and fix them
     env = AsyncVectorEnv(env_fns, shared_memory=shared_memory, copy=False)
-    observations, infos = env.reset()
+    observations, _infos = env.reset()
     observations[0] = 0
 
     env.close()
@@ -235,7 +305,9 @@ def test_step_timeout_async_vector_env(shared_memory):
     with pytest.raises(TimeoutError):
         env.reset()
         env.step_async(np.array([0.1, 0.1, 0.3, 0.1]))
-        observations, rewards, terminations, truncations, _ = env.step_wait(timeout=0.1)
+        _observations, _rewards, _terminations, _truncations, _ = env.step_wait(
+            timeout=0.1
+        )
     env.close(terminate=True)
 
 
@@ -339,13 +411,13 @@ def test_custom_space_async_vector_env():
     env_fns = [make_custom_space_env(i) for i in range(4)]
 
     env = AsyncVectorEnv(env_fns, shared_memory=False)
-    reset_observations, reset_infos = env.reset()
+    reset_observations, _reset_infos = env.reset()
 
     assert isinstance(env.single_action_space, CustomSpace)
     assert isinstance(env.action_space, Tuple)
 
     actions = ("action-2", "action-3", "action-5", "action-7")
-    step_observations, rewards, terminations, truncations, _ = env.step(actions)
+    step_observations, _rewards, _terminations, _truncations, _ = env.step(actions)
 
     env.close()
 
@@ -662,7 +734,7 @@ def test_max_concurrency_releases_before_pipe_send():
     )
     try:
         envs.reset_async()
-        obs, info = envs.reset_wait(timeout=10)
+        obs, _info = envs.reset_wait(timeout=10)
         assert obs.shape == (4, 256, 256, 3)
     finally:
         envs.close(terminate=True)

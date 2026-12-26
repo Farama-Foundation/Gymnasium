@@ -505,7 +505,7 @@ def test_space_sample_mask(space: Space, mask, n_trials: int = 100):
         else:
             assert variance < scipy.stats.chi2.isf(ALPHA, df=degrees_of_freedom)
     else:
-        raise NotImplementedError()
+        raise NotImplementedError
 
 
 @pytest.mark.parametrize("space", TESTING_SPACES, ids=TESTING_SPACES_IDS)

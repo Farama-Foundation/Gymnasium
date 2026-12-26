@@ -108,7 +108,7 @@ class Dict(
         elif isinstance(spaces, Sequence):
             spaces_dict = dict(spaces)
         elif spaces is None:
-            spaces_dict = dict()
+            spaces_dict = {}
         else:
             raise TypeError(
                 f"Unexpected Dict space input, expecting dict, OrderedDict or Sequence, actual type: {type(spaces)}"
@@ -131,7 +131,7 @@ class Dict(
                 )
 
         # None for shape and dtype, since it'll require special handling
-        super().__init__(None, None, seed)  # type: ignore
+        super().__init__(None, None, seed)
 
     @property
     def is_np_flattenable(self) -> bool:
@@ -269,6 +269,8 @@ class Dict(
 
     def to_jsonable(self, sample_n: Iterable[dict[str, Any]]) -> dict[str, list[Any]]:
         """Convert a batch of samples from this space to a JSONable data type."""
+        # Each field traverses the batch, which may be a one-shot iterator.
+        sample_n = list(sample_n)
         # serialize as dict-repr of vectors
         return {
             key: space.to_jsonable([sample[key] for sample in sample_n])

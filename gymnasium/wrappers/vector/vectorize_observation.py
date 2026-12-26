@@ -11,7 +11,7 @@ import numpy as np
 from gymnasium import Space
 from gymnasium.core import ActType, Env, ObsType, WrapperObsType
 from gymnasium.logger import warn
-from gymnasium.vector import VectorEnv, VectorObservationWrapper
+from gymnasium.vector import VectorEnv, VectorObservationWrapper, VectorWrapper
 from gymnasium.vector.utils import batch_space, concatenate, create_empty_array, iterate
 from gymnasium.vector.vector_env import ArrayType, AutoresetMode
 from gymnasium.wrappers import transform_observation
@@ -40,18 +40,21 @@ class TransformObservation(
     Example - With observation transformation:
         >>> import gymnasium as gym
         >>> from gymnasium.spaces import Box
+        >>> from gymnasium.wrappers.vector import TransformObservation
         >>> def scale_and_shift(obs):
         ...     return (obs - 1.0) * 2.0
         ...
-        >>> import gymnasium as gym
         >>> envs = gym.make_vec("CartPole-v1", num_envs=3, vectorization_mode="sync")
-        >>> new_obs_space = Box(low=envs.observation_space.low, high=envs.observation_space.high)
-        >>> envs = TransformObservation(envs, func=scale_and_shift, observation_space=new_obs_space)
+        >>> space = envs.single_observation_space
+        >>> new_space = Box(low=scale_and_shift(space.low), high=scale_and_shift(space.high))
+        >>> envs = TransformObservation(envs, func=scale_and_shift, single_observation_space=new_space)
         >>> obs, info = envs.reset(seed=123)
         >>> obs
         array([[-1.9635296, -2.0892358, -2.055928 , -2.0631256],
                [-1.9429494, -1.9428282, -1.9061728, -1.9503881],
                [-1.9296501, -2.00127  , -2.0219676, -2.0640786]], dtype=float32)
+        >>> assert envs.observation_space.contains(obs)
+        >>> assert all(envs.single_observation_space.contains(o) for o in obs)
         >>> envs.close()
     """
 
@@ -173,7 +176,8 @@ class VectorizeTransformObservation(
             wrapper: The wrapper to vectorize
             **kwargs: Keyword argument for the wrapper
         """
-        super().__init__(env)
+        # Skips `VectorObservationWrapper.__init__` as it rejects same-step autoreset, supported by `step` transforming `info["final_obs"]`
+        VectorWrapper.__init__(self, env)
 
         if "autoreset_mode" not in env.metadata:
             warn(
@@ -277,7 +281,7 @@ class FilterObservation(
 
         Args:
             env: The vector environment to wrap
-            filter_keys: The subspaces to be included, use a list of strings or integers for ``Dict`` and ``Tuple`` spaces respectivesly
+            filter_keys: The subspaces to be included, use a list of strings or integers for ``Dict`` and ``Tuple`` spaces respectively
         """
         super().__init__(
             env, transform_observation.FilterObservation, filter_keys=filter_keys
@@ -392,7 +396,7 @@ class ReshapeObservation(
     """
 
     def __init__(
-        self, env: VectorEnv[ObsType, ActType, ArrayType], shape: int | tuple[int, ...]
+        self, env: VectorEnv[ObsType, ActType, ArrayType], shape: tuple[int, ...]
     ) -> None:
         """Constructor for env with Box observation space that has a shape product equal to the new shape product.
 
