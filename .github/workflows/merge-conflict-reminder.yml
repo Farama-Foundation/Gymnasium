@@ -12,7 +12,7 @@ concurrency: merge-conflict-reminders
 jobs:
   remind:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 9
     steps:
       - name: Remind authors of merge conflicts after an hour without PR activity
         shell: python

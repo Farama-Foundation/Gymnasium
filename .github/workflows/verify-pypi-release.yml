@@ -16,7 +16,7 @@ concurrency: verify-pypi-release
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 9
     steps:
       - name: Report missing distributions after two hours
         shell: python

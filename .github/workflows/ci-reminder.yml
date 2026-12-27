@@ -14,7 +14,7 @@ concurrency: ci-failure-reminders
 jobs:
   remind:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 9
     steps:
       - name: Remind authors of unresolved failures after one hour
         shell: python
