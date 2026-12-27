@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from os import path
-from typing import TYPE_CHECKING, NamedTuple, TypeAlias
+from typing import TYPE_CHECKING, Any, NamedTuple, TypeAlias
 
 import jax
 import jax.numpy as jnp
@@ -58,7 +58,7 @@ PRNGKeyType: TypeAlias = jax.Array
 
 
 def fell_off(player_position):
-    """Checks to see if the player_position means the player has fallen of the cliff."""
+    """Checks to see if the player_position means the player has fallen off the cliff."""
     return (
         (player_position[0] == 3)
         * (player_position[1] >= 1)
@@ -122,7 +122,7 @@ class CliffWalkingFunctional(
 
     ```python
     import gymnasium as gym
-    gym.make('tablular/CliffWalking-v0')
+    gym.make('tabular/CliffWalking-v0')
     ```
 
     ## References
@@ -139,7 +139,7 @@ class CliffWalkingFunctional(
         low=0, high=(12 * 4) - 1, shape=(1,), dtype=np.int32
     )  # A discrete state corresponds to each possible location
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["rgb_array"],
         "render_fps": 4,
         "autoreset_mode": AutoresetMode.NEXT_STEP,
@@ -343,7 +343,11 @@ class CliffWalkingFunctional(
 class CliffWalkingJaxEnv(FunctionalJaxEnv, EzPickle):
     """A Gymnasium Env wrapper for the functional cliffwalking env."""
 
-    metadata = {"render_modes": ["rgb_array"], "render_fps": 50, "jax": True}
+    metadata: dict[str, Any] = {
+        "render_modes": ["rgb_array"],
+        "render_fps": 50,
+        "jax": True,
+    }
 
     def __init__(self, render_mode: str | None = None, **kwargs):
         """Initializes Gym wrapper for cliffwalking functional env."""

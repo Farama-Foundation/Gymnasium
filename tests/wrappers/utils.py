@@ -13,7 +13,7 @@ NUM_ENVS = 3
 NUM_STEPS = 20
 
 
-def record_obs_reset(self: gym.Env, seed=None, options: dict = None):
+def record_obs_reset(self: gym.Env, seed=None, options: dict | None = None):
     """Records and uses an observation passed through options."""
     return options["obs"], {"obs": options["obs"]}
 

@@ -108,20 +108,20 @@ def test_specialized_wrappers(wrapper_str: str):
     # installed (i.e. jax and torch)
     if wrapper_str == "JaxToNumpy":
         jax = pytest.importorskip("jax")
-        from gymnasium.wrappers.vector import JaxToNumpy  # noqa: E402
+        from gymnasium.wrappers.vector import JaxToNumpy
 
         env_xp, target_xp = jax.numpy, np
         wrapper = JaxToNumpy
     elif wrapper_str == "JaxToTorch":
         jax = pytest.importorskip("jax")
         torch = pytest.importorskip("torch")
-        from gymnasium.wrappers.vector import JaxToTorch  # noqa: E402
+        from gymnasium.wrappers.vector import JaxToTorch
 
         env_xp, target_xp = jax.numpy, torch
         wrapper = JaxToTorch
     elif wrapper_str == "NumpyToTorch":
         torch = pytest.importorskip("torch")
-        from gymnasium.wrappers.vector import NumpyToTorch  # noqa: E402
+        from gymnasium.wrappers.vector import NumpyToTorch
 
         env_xp, target_xp = np, torch
         wrapper = NumpyToTorch
