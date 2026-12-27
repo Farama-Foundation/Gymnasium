@@ -2,6 +2,7 @@
 
 import copy
 import re
+from collections import OrderedDict
 from collections.abc import Iterable
 
 import numpy as np
@@ -24,7 +25,10 @@ from tests.vector.utils.utils import is_rng_equal
 
 @pytest.mark.parametrize("space", TESTING_SPACES, ids=TESTING_SPACES_IDS)
 @pytest.mark.parametrize("n", [1, 4], ids=[f"n={n}" for n in [1, 4]])
-def test_batch_space_concatenate_iterate_create_empty_array(space: Space, n: int):
+@pytest.mark.parametrize("use_iterator", [False, True], ids=["list", "iterator"])
+def test_batch_space_concatenate_iterate_create_empty_array(
+    space: Space, n: int, use_iterator: bool
+):
     """Test all space_utils functions using them together."""
     # Batch the space and create a sample
     batched_space = batch_space(space, n)
@@ -50,7 +54,8 @@ def test_batch_space_concatenate_iterate_create_empty_array(space: Space, n: int
     # Generate samples from the original space and concatenate using array into a single object
     space_samples = [space.sample() for _ in range(n)]
     assert all(item in space for item in space_samples)
-    concatenated_samples_array = concatenate(space, space_samples, array)
+    items = iter(space_samples) if use_iterator else space_samples
+    concatenated_samples_array = concatenate(space, items, array)
     # `concatenate` does not necessarily use the out object as the returned object
     # assert out is concatenated_samples_array
     assert concatenated_samples_array in batched_space
@@ -161,15 +166,24 @@ def test_custom_space():
     assert empty_array is None
 
 
-def test_batch_dict_preserves_key_order():
+@pytest.mark.parametrize(
+    "space",
+    [
+        Dict({"b": Discrete(2), "a": Discrete(3)}, sort_keys=False),
+        Dict(OrderedDict(b=Discrete(2), a=Discrete(3))),
+        Dict([("b", Discrete(2)), ("a", Discrete(3))]),
+        Dict(b=Discrete(2), a=Discrete(3)),
+    ],
+    ids=["unsorted-mapping", "ordered-dict", "pairs", "keywords"],
+)
+def test_batch_dict_preserves_key_order(space):
     """Tests that batching doesn't reorder Dict spaces."""
-    space = Dict({"b": Discrete(2), "a": Discrete(3)}, sort_keys=False)
-
-    assert list(batch_space(space, n=2).keys()) == ["b", "a"]
-    assert list(batch_differing_spaces([space, copy.deepcopy(space)]).keys()) == [
-        "b",
-        "a",
-    ]
+    for batched in (
+        batch_space(space, n=2),
+        batch_differing_spaces([space, copy.deepcopy(space)]),
+    ):
+        assert list(batched.keys()) == list(space.keys()) == ["b", "a"]
+        assert batched.sort_keys == space.sort_keys
 
 
 @pytest.mark.parametrize(
@@ -256,3 +270,60 @@ def test_batch_differing_discrete_spaces_dtype(spaces, expected_dtype):
     multi_discrete = batch_differing_spaces(spaces)
 
     assert multi_discrete.dtype == expected_dtype
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize(
+    "first, second, expected_dtype",
+    [
+        ((np.int8, -5, 3), (np.uint8, 200, 3), np.int16),
+        ((np.int8, 0, 3), (np.uint8, 0, 200), np.int16),
+        ((np.int16, -5, 3), (np.uint16, 60000, 3), np.int32),
+        ((np.int32, -5, 3), (np.uint32, 2**32 - 4, 3), np.int64),
+        ((np.int8, -5, 3), (np.uint16, 60000, 3), np.int32),
+        ((np.int64, -5, 3), (np.uint32, 2**32 - 4, 3), np.int64),
+        ((np.uint8, 200, 3), (np.uint16, 60000, 3), np.uint16),
+        ((np.uint64, 2**63 + 1, 3), (np.uint32, 5, 3), np.uint64),
+    ],
+    ids=[
+        "int8-uint8-starts",
+        "int8-uint8-counts",
+        "int16-uint16",
+        "int32-uint32",
+        "wider-unsigned",
+        "wider-signed",
+        "unsigned",
+        "large-uint64-start",
+    ],
+)
+def test_batch_differing_discrete_preserves_ranges(
+    first, second, expected_dtype, reverse
+):
+    """Promote integer dtypes without changing counts or starts in either input order."""
+    spaces = [
+        Discrete(n, start=start, dtype=dtype) for dtype, start, n in (first, second)
+    ]
+    if reverse:
+        spaces.reverse()
+    batched = batch_differing_spaces(spaces)
+
+    assert batched.dtype == expected_dtype
+    assert batched.nvec.tolist() == [int(space.n) for space in spaces]
+    assert batched.start.tolist() == [int(space.start) for space in spaces]
+    batched.seed(123)
+    for _ in range(10):
+        assert all(
+            space.contains(int(value))
+            for space, value in zip(spaces, batched.sample(), strict=True)
+        )
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("signed_dtype", [np.int8, np.int16, np.int32, np.int64])
+def test_batch_differing_discrete_rejects_float_promotion(signed_dtype, reverse):
+    """Reject dtypes without a common integer type, even if these particular values fit."""
+    spaces = [Discrete(3, dtype=signed_dtype), Discrete(3, dtype=np.uint64)]
+    if reverse:
+        spaces.reverse()
+    with pytest.raises(ValueError, match="common integer dtype"):
+        batch_differing_spaces(spaces)

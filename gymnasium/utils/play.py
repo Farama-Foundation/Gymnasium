@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections import deque
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING, Any, Generic, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, TypeAlias
 
 import numpy as np
+from typing_extensions import TypeVar
 
 import gymnasium as gym
 from gymnasium import Env, logger
@@ -30,18 +31,17 @@ except ImportError as e:
     ) from e
 
 try:
-    import matplotlib
-
-    matplotlib.use("TkAgg")
     import matplotlib.pyplot as plt
 except ImportError:
     logger.warn('matplotlib is not installed, run `pip install "gymnasium[other]"`')
-    matplotlib, plt = None, None
+    plt = None
 
 
 _ObsT_contra = TypeVar("_ObsT_contra", contravariant=True)
 _ActT_contra = TypeVar("_ActT_contra", contravariant=True)
-_ActionKey = TypeVar("_ActionKey", bound=tuple[str | int, ...] | str | int)
+_ActionKeyBound: TypeAlias = tuple[str | int, ...] | str | int
+# `ActType` has a default, so `_ActionKey` needs one to follow it in `play`'s signature
+_ActionKey = TypeVar("_ActionKey", bound=_ActionKeyBound, default=_ActionKeyBound)
 
 
 class MissingKeysToAction(Exception):
@@ -106,7 +106,7 @@ class PlayableGame:
             raise TypeError(
                 f"keys_to_action must be a dictionary, got {type(keys_to_action)}"
             )
-        relevant_keys = set(sum((list(k) for k in keys_to_action.keys()), []))
+        relevant_keys = {key for keys in keys_to_action for key in keys}
         return relevant_keys
 
     def _get_video_size(self, zoom: float | None = None) -> tuple[int, int]:
@@ -188,7 +188,7 @@ def play(
     # `dict` is invariant so we use a type variable as key type
     keys_to_action: dict[_ActionKey, ActType] | None = None,
     seed: int | None = None,
-    noop: ActType | int = 0,
+    noop: ActType | None = None,
     wait_on_player: bool = False,
 ) -> None:
     """Allows the user to play the environment using a keyboard.
@@ -239,9 +239,11 @@ def play(
                 ...    # ...
                 ... }
 
+            An empty key combination, ``()`` or ``""``, is the environment's own ``noop`` action.
             If ``None``, default ``key_to_action`` mapping for that environment is used, if provided.
         seed: Random seed used when resetting the environment. If None, no seed is used.
-        noop: The action used when no key input has been entered, or the entered key combination is unknown.
+        noop: The action used when no key is pressed, or the entered key combination is unknown. If ``None``,
+            the action of the empty key combination in ``keys_to_action`` is used, or ``0`` if there isn't one.
         wait_on_player: Play should wait for a user action
 
     Example:
@@ -302,10 +304,6 @@ def play(
 
     for key, action in keys_to_action.items():
         if isinstance(key, tuple):
-            if len(key) == 0:
-                raise ValueError(
-                    "Key combinations in keys_to_action tuples cannot be empty"
-                )
             if not all(isinstance(k, (str, int)) for k in key):
                 raise TypeError(
                     f"All keys in key combination tuple must be integers or strings, got {key}"
@@ -330,6 +328,11 @@ def play(
         )
         key_code_to_action[key_code] = action
 
+    # the empty key combination is the environment's own noop action
+    idle_action = key_code_to_action.pop((), 0)
+    if noop is None:
+        noop = idle_action
+
     game = PlayableGame(env, key_code_to_action, zoom)
 
     if fps is None:
@@ -345,7 +348,7 @@ def play(
     while game.running:
         if done:
             done = False
-            obs = env.reset(seed=seed)
+            obs, _ = env.reset(seed=seed)
         elif wait_on_player is False or len(game.pressed_keys) > 0:
             action = key_code_to_action.get(tuple(sorted(game.pressed_keys)), noop)
             prev_obs = obs
@@ -391,6 +394,9 @@ class PlayPlot(Generic[_ObsT_contra, _ActT_contra]):
 
     :class:`PlayPlot` provides the method :meth:`callback` which will pass its arguments along to that function
     and uses the returned values to update live plots of the metrics.
+
+    Live plotting requires an interactive Matplotlib backend. Matplotlib selects
+    the backend automatically unless it is configured by the caller.
 
     Typically, this :meth:`callback` will be used in conjunction with :func:`play` to see how the metrics evolve as you play::
 

@@ -20,6 +20,6 @@ WORKDIR /usr/local/gymnasium/
 
 # Specify the numpy version to cover both 1.x and 2.x
 # Test with PyTorch CPU build, since CUDA is not available in CI anyway
-RUN uv pip install --system .[all,testing] "numpy$NUMPY_VERSION" --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu
+RUN uv pip install --system .[all] --group test "numpy$NUMPY_VERSION" --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu
 
 ENTRYPOINT ["/usr/local/gymnasium/bin/docker_entrypoint"]
