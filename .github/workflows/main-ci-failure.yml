@@ -25,7 +25,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     concurrency: main-ci-issue
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 9
     steps:
       - name: Reconcile the main CI issue
         shell: python
@@ -57,12 +57,13 @@ jobs:
               request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}",
                                                method=method, headers=headers, data=data)
               # Only retry reads. A timed-out write may already have created an issue.
-              for attempt in range(4):
+              max_retries = 7
+              for attempt in range(max_retries + 1):
                   try:
                       with urllib.request.urlopen(request, timeout=30) as response:
                           return json.load(response)
                   except (urllib.error.URLError, TimeoutError) as error:
-                      if method != "GET" or attempt == 3:
+                      if method != "GET" or attempt == max_retries:
                           raise
                       delay = 2 ** (attempt + 1)
                       if isinstance(error, urllib.error.HTTPError):
