@@ -18,6 +18,11 @@ permissions:
   contents: read
   packages: read
 
+# A new push replaces the unfinished build of the same pull request or branch, but never a release
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
+
 jobs:
   build-wheels:
     permissions:

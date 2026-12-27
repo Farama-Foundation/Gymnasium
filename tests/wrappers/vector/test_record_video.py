@@ -13,6 +13,12 @@ from gymnasium.vector import AutoresetMode
 from gymnasium.wrappers.vector import RecordVideo
 
 
+@pytest.fixture(autouse=True)
+def run_in_tmp_path(tmp_path, monkeypatch):
+    """Write videos to a temporary directory, so tests running in parallel don't share a folder."""
+    monkeypatch.chdir(tmp_path)
+
+
 @pytest.mark.parametrize("autoreset_mode", list(gym.vector.AutoresetMode.__iter__()))
 def test_video_folder_and_filenames(
     autoreset_mode: gym.vector.AutoresetMode,

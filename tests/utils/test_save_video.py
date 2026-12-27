@@ -2,9 +2,16 @@ import os
 import shutil
 
 import numpy as np
+import pytest
 
 import gymnasium as gym
 from gymnasium.utils.save_video import capped_cubic_video_schedule, save_video
+
+
+@pytest.fixture(autouse=True)
+def run_in_tmp_path(tmp_path, monkeypatch):
+    """Write videos to a temporary directory, so tests running in parallel don't share a folder."""
+    monkeypatch.chdir(tmp_path)
 
 
 def test_record_video_using_default_trigger():

@@ -1,11 +1,20 @@
 """Test suite of HumanRendering wrapper."""
 
 import re
+from unittest.mock import Mock
 
 import pytest
 
 import gymnasium as gym
 from gymnasium.wrappers.vector import HumanRendering
+
+pygame = pytest.importorskip("pygame")
+
+
+@pytest.fixture(autouse=True)
+def no_frame_rate_limit(monkeypatch):
+    """Render as fast as possible, rather than waiting to match ``render_fps``."""
+    monkeypatch.setattr(pygame.time, "Clock", Mock)
 
 
 @pytest.mark.parametrize("env_id", ["CartPole-v1", "Ant-v4"])
