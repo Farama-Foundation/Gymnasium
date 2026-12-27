@@ -13,6 +13,8 @@ DEFAULT_CAMERA_CONFIG = {
 
 
 class HumanoidStandupEnv(MujocoEnv, utils.EzPickle):
+    """`HumanoidStandup-v4`, kept for reproducibility. See `HumanoidStandup-v5` (:class:`gymnasium.envs.mujoco.humanoidstandup_v5.HumanoidStandupEnv`) for the documentation and the changes in `v5`."""
+
     metadata = {
         "render_modes": [
             "human",
@@ -69,11 +71,11 @@ class HumanoidStandupEnv(MujocoEnv, utils.EzPickle):
             reward,
             False,
             False,
-            dict(
-                reward_linup=uph_cost,
-                reward_quadctrl=-quad_ctrl_cost,
-                reward_impact=-quad_impact_cost,
-            ),
+            {
+                "reward_linup": uph_cost,
+                "reward_quadctrl": -quad_ctrl_cost,
+                "reward_impact": -quad_impact_cost,
+            },
         )
 
     def reset_model(self):

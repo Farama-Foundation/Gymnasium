@@ -1,7 +1,7 @@
 """This module provides a Blackjack functional environment and Gymnasium environment wrapper BlackJackJaxEnv."""
 
 import math
-from typing import TYPE_CHECKING, NamedTuple, TypeAlias
+from typing import TYPE_CHECKING, Any, NamedTuple, TypeAlias
 
 import jax
 import jax.numpy as jnp
@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 
 PRNGKeyType: TypeAlias = jax.Array
-RenderStateType = tuple["pygame.Surface", str, int]  # type: ignore  # noqa: F821
+RenderStateType = tuple["pygame.Surface", str, int]
 
 
 deck = jnp.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10])
@@ -45,7 +45,7 @@ def cmp(a, b):
 
 
 def random_card(key):
-    """Draws a randowm card (with replacement)."""
+    """Draws a random card (with replacement)."""
     key = random.split(key)[0]
     choice = random.choice(key, deck, shape=(1,))
 
@@ -69,7 +69,7 @@ def draw_card(key, hand, index):
 
 
 def usable_ace(hand):
-    """Checks to se if a hand has a usable ace."""
+    """Checks to see if a hand has a usable ace."""
     return jnp.logical_and(jnp.any(hand == 1), jnp.sum(hand) + 10 <= 21)
 
 
@@ -240,7 +240,7 @@ class BlackjackFunctional(
         low=np.array([1, 1, 0]), high=np.array([32, 11, 1]), shape=(3,), dtype=np.int32
     )
 
-    metadata = {
+    metadata: dict[str, Any] = {
         "render_modes": ["rgb_array"],
         "render_fps": 4,
         "autoreseet-mode": AutoresetMode.NEXT_STEP,
@@ -281,7 +281,7 @@ class BlackjackFunctional(
         rng: PRNGKeyType,
         params: BlackJackParams | type[BlackJackParams] = BlackJackParams,
     ) -> EnvState:
-        """Blackjack initial observataion function."""
+        """Blackjack initial observation function."""
         player_hand = jnp.zeros(21)
         dealer_hand = jnp.zeros(21)
         player_hand, rng = draw_hand(rng, player_hand)
@@ -440,7 +440,11 @@ class BlackjackFunctional(
 class BlackJackJaxEnv(FunctionalJaxEnv, EzPickle):
     """A Gymnasium Env wrapper for the functional blackjack env."""
 
-    metadata = {"render_modes": ["rgb_array"], "render_fps": 50, "jax": True}
+    metadata: dict[str, Any] = {
+        "render_modes": ["rgb_array"],
+        "render_fps": 50,
+        "jax": True,
+    }
 
     def __init__(self, render_mode: str | None = None, **kwargs):
         """Initializes Gym wrapper for blackjack functional env."""

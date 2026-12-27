@@ -103,7 +103,7 @@ class Car:
             (-WHEEL_W, -WHEEL_R),
         ]
         for wx, wy in WHEELPOS:
-            front_k = 1.0 if wy > 0 else 1.0
+            front_k = 1.0
             w = self.world.CreateDynamicBody(
                 position=(init_x + wx * SIZE, init_y + wy * SIZE),
                 angle=init_angle,

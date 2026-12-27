@@ -28,10 +28,9 @@ def test_time_limit_wrapper(double_wrap):
     env.reset()
     terminated, truncated = False, False
     n_steps = 0
-    info = {}
     while not (terminated or truncated):
         n_steps += 1
-        _, _, terminated, truncated, info = env.step(env.action_space.sample())
+        _, _, terminated, truncated, _info = env.step(env.action_space.sample())
 
     assert n_steps == max_episode_length
     assert truncated

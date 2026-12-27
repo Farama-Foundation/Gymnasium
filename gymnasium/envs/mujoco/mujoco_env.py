@@ -1,4 +1,4 @@
-from os import path
+from os import PathLike, fspath, path
 
 import numpy as np
 from numpy.typing import NDArray
@@ -18,9 +18,10 @@ except ImportError as e:
 DEFAULT_SIZE = 480
 
 
-def expand_model_path(model_path: str) -> str:
+def expand_model_path(model_path: str | PathLike[str]) -> str:
     """Expands the `model_path` to a full path if it starts with '~' or '.' or '/'."""
-    if model_path.startswith(".") or model_path.startswith("/"):
+    model_path = fspath(model_path)
+    if model_path.startswith((".", "/")):
         fullpath = model_path
     elif model_path.startswith("~"):
         fullpath = path.expanduser(model_path)
@@ -34,6 +35,12 @@ def expand_model_path(model_path: str) -> str:
 
 class MujocoEnv(gym.Env):
     """Superclass for MuJoCo based environments."""
+
+    # After `mj_step`, MuJoCo leaves position-derived quantities (`xpos`, `xipos`, `site_xpos`, ...)
+    # from before the final integration, so they lag `qpos` (google-deepmind/mujoco#889).
+    # When True, `mj_kinematics` is run after stepping so they match `qpos`.
+    # This is False by default so the behaviour of `v4` and of third-party subclasses is unchanged.
+    _sync_kinematics_after_step: bool = False
 
     def __init__(
         self,
@@ -63,9 +70,9 @@ class MujocoEnv(gym.Env):
                 way as `width`.
             camera_id: The camera ID used.
             camera_name: The name of the camera used (can not be used in conjunction with `camera_id`).
-            default_camera_config: configuration for rendering camera.
+            default_camera_config: configuration for rendering camera, a dictionary of `mujoco.MjvCamera` attribute values (e.g. `{"distance": 4.0}`).
             max_geom: max number of rendered geometries.
-            visual_options: render flag options.
+            visual_options: render flag options, a dictionary mapping `mujoco.mjtVisFlag` flags to booleans.
 
         Raises:
             OSError: when the `model_path` does not exist.
@@ -153,6 +160,10 @@ class MujocoEnv(gym.Env):
         # unless there's a force sensor in the model.
         # See https://github.com/openai/gym/issues/1541
         mujoco.mj_rnePostConstraint(self.model, self.data)
+
+        # Done after `mj_rnePostConstraint` so the contact forces (`cfrc_ext`) are unchanged.
+        if self._sync_kinematics_after_step:
+            mujoco.mj_kinematics(self.model, self.data)
 
     def render(self):
         """

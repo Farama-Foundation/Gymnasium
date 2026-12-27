@@ -77,8 +77,9 @@ class CountingRGBEnv(gym.Env):
             and self.frame.shape[-1] == 3
         ):
             self.frame[..., 0] = 20 + self.steps * 20
-            self.frame[..., 1] = np.arange(self.frame.shape[1])
-            self.frame[..., 2] = np.arange(self.frame.shape[0])[:, None]
+            # Use distinct color blocks so orientation survives lossy video encoding.
+            self.frame[..., 1] = np.arange(self.frame.shape[1]) // 8 * 64
+            self.frame[..., 2] = np.arange(self.frame.shape[0])[:, None] // 8 * 64
         return self.frame.copy() if self.copy_frames else self.frame
 
     def close(self):
