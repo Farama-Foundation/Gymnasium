@@ -24,8 +24,6 @@ from collections.abc import Iterable, Mapping
 from types import ModuleType, NoneType
 from typing import Any, SupportsFloat
 
-import numpy as np
-
 import gymnasium as gym
 from gymnasium.core import RenderFrame, WrapperActType, WrapperObsType
 from gymnasium.error import DependencyNotInstalled
@@ -37,16 +35,11 @@ try:
         is_numpy_namespace,
         to_device,
     )
-    from packaging.version import Version
 
 except ImportError as e:
     raise DependencyNotInstalled(
         'Array API packages are not installed therefore cannot call `array_conversion`, run `pip install "gymnasium[array-api]"`'
     ) from e
-
-
-if Version(np.__version__) < Version("1.22.0"):
-    raise DependencyNotInstalled("Array API functionality requires numpy >= 1.22")
 
 
 __all__ = ["ArrayConversion", "array_conversion"]
