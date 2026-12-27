@@ -39,12 +39,13 @@ jobs:
           def read(request, retry=None):
               if retry is None:
                   retry = isinstance(request, str) or request.get_method() == "GET"
-              for attempt in range(4):
+              max_retries = 7
+              for attempt in range(max_retries + 1):
                   try:
                       with urllib.request.urlopen(request, timeout=30) as response:
                           return json.load(response)
                   except (urllib.error.URLError, TimeoutError) as error:
-                      if not retry or attempt == 3:
+                      if not retry or attempt == max_retries:
                           raise
                       delay = 2 ** (attempt + 1)
                       if isinstance(error, urllib.error.HTTPError):
