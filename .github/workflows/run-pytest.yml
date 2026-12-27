@@ -48,7 +48,8 @@ jobs:
         # The CPU build of PyTorch is enough, as CUDA is not available in CI
         run: uv pip install --torch-backend cpu ".[all]" --group test "numpy${{ matrix.numpy-version }}"
       - name: Run tests
-        run: xvfb-run -a -s "-screen 0 1024x768x24" pytest -n auto
+        # `auto` only counts the physical cores, which is half of the CPUs available
+        run: xvfb-run -a -s "-screen 0 1024x768x24" pytest -n logical
       - name: Run doctests
         run: xvfb-run -a -s "-screen 0 1024x768x24" pytest --doctest-modules gymnasium/
 
