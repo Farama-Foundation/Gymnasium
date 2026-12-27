@@ -4,6 +4,8 @@ title: Vector
 
 # Vectorize
 
+For an introduction to vector environments, see the [Training with Vector Environments](../tutorials/gymnasium_basics/vector_environments) tutorial.
+
 ```{toctree}
 :hidden:
 vector/wrappers

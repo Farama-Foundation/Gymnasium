@@ -19,6 +19,9 @@ What the tutorials cover
   environment, and where to find the function-based and vector wrappers.
 - **Handling time limits** - the difference between ``terminated`` and ``truncated``, why
   bootstrapping should stop only on ``terminated``, and how this works with vector environments.
+- **Training with vector environments** - convert the Blackjack Q-learning agent to vector
+  environments, covering batched steps, autoreset and episode statistics, and measure when
+  ``AsyncVectorEnv`` is faster than ``SyncVectorEnv``.
 - **Load custom quadruped robot environments** - pass an MJCF or URDF model to a MuJoCo environment
   with the ``xml_file`` argument, then tune its simulation, termination, reward and observation
   parameters, and its starting pose.
@@ -32,12 +35,14 @@ The tutorials require Python 3.11 or newer with ``gymnasium`` installed:
 
     pip install gymnasium
 
-Three of the tutorials also use optional dependencies:
+Four of the tutorials also use optional dependencies:
 
 - ``pip install copier "gymnasium[classic-control]"`` for *Make your own custom environment*, which
   walks through the Copier template and renders the example environment with ``pygame``.
 - ``pip install "gymnasium[mujoco]"`` for *Implementing custom wrappers*, which wraps
   ``Reacher-v5``.
+- ``pip install "gymnasium[box2d]" matplotlib`` for *Training with vector environments*, which times
+  ``CarRacing-v3`` and plots the training returns.
 - ``pip install "gymnasium[mujoco]"`` for *Load custom quadruped robot environments*, which wraps
   ``Ant-v5``.
 
