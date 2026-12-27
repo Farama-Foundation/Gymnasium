@@ -1,12 +1,11 @@
-<div class="versions_menu">
-    <div class="versions_menu__header">
+<div class="versions_menu" hidden>
+    <button class="versions_menu__header" type="button" aria-expanded="false" aria-controls="versions-list">
         <span id="versions_menu-current-version"></span>
         <i class="icon"><svg>
                 <use href="#svg-arrow-right"></use>
             </svg></i>
-        <!-- Current Version -->
-    </div>
-    <div class="versions_menu__content">
+    </button>
+    <div class="versions_menu__content" id="versions-list" hidden>
         <span>Versions</span>
         <ul class="versions_menu__list">
             <!-- Versions list -->
@@ -16,7 +15,8 @@
         .versions_menu {
             position: fixed;
             bottom: 0;
-            right: 30px;
+            right: min(30px, 4vw);
+            width: min(200px, 60vw);
             font-family: var(--font-stack, -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji);
             border: 1px solid var(--color-background-border, #eeebee);
             border-radius: 8px 8px 0 0;
@@ -26,11 +26,21 @@
 
         .versions_menu__header {
             display: flex;
+            align-items: center;
+            border: 0;
+            width: 100%;
+            min-height: 44px;
+            font: inherit;
+            color: inherit;
             padding: 10px 12px;
             font-size: 14px;
             border-bottom: 1px solid var(--color-background-border, #eeebee);
             background-color: var(--color-background-secondary, #f8f9fb);
             cursor: pointer;
+        }
+
+        .versions_menu__header:focus-visible {
+            outline-offset: -3px;
         }
 
         .versions_menu__header:hover {
@@ -46,21 +56,16 @@
             transform: rotate(-90deg);
         }
 
-        .versions_menu.active .versions_menu__header svg {
+        .versions_menu__header[aria-expanded="true"] svg {
             transform: rotate(90deg);
         }
 
         .versions_menu__content {
-            width: 200px;
-            max-height: 0;
-            transition: max-height 0.5s ease-in-out;
+            max-height: min(300px, 65vh);
+            overflow: auto;
+            overscroll-behavior: contain;
             background-color: var(--color-background-primary, #fff);
             box-sizing: border-box;
-        }
-
-        .versions_menu.active .versions_menu__content {
-            max-height: 300px;
-            overflow: auto;
         }
 
         .versions_menu__content span {
@@ -85,9 +90,13 @@
             display: block;
             padding: 6px 10px;
             font-size: 14px;
-            color: var(--color-content-foreground, "#000");
+            color: var(--color-content-foreground, #000);
             text-decoration: none;
             cursor: pointer;
+        }
+
+        .versions_menu__list a[aria-current] {
+            font-weight: bold;
         }
 
         .versions_menu__list li:hover {
@@ -95,129 +104,73 @@
         }
 
         @media screen and (max-width: 400px) {
-            .versions_menu__content {
-                width: 140px;
+            .versions_menu {
+                width: min(160px, 80vw);
             }
         }
     </style>
     <script>
-        const githubUser = versioningConfig.githubUser;
-        const repo = versioningConfig.githubRepo;
+        // This fragment is also loaded by archived builds. Keep its behavior
+        // self-contained and do not depend on the installed theme bundle.
+        (async () => {
+            const { githubUser, githubRepo } = versioningConfig;
+            if (!githubUser || !githubRepo) return;
+            const menu = document.querySelector(".versions_menu");
+            const button = menu.querySelector("button");
+            const content = menu.querySelector(".versions_menu__content");
+            const list = menu.querySelector("ul");
+            const response = await fetch(`https://api.github.com/repos/${githubUser}/${githubRepo}/git/trees/gh-pages`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const { tree } = await response.json();
+            const folders = tree.filter(entry => entry.type === "tree").map(entry => entry.path);
+            const release = /^v?\d+(?:\.\d+)+(?:[-.]?[a-z][\w.-]*)?$/i;
+            const stable = /^v?\d+(?:\.\d+)+$/i;
+            const versions = folders.filter(name => release.test(name));
+            // Stable releases precede prereleases. Compare components numerically.
+            const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+            versions.sort((a, b) => Number(stable.test(b)) - Number(stable.test(a))
+                || collator.compare(b.replace(/^v/i, ""), a.replace(/^v/i, "")));
+            const latest = versions[0];
+            if (folders.includes("main")) versions.unshift("main");
+            if (!versions.length) return;
 
-        const menuElem = document.querySelector(".versions_menu");
-        const headerElem = document.querySelector(".versions_menu__header");
-        const versionElemList = document.querySelector(".versions_menu__list");
-
-        headerElem.onclick = (e) => {
-            e.stopPropagation();
-            if (menuElem.classList.contains("active")) {
-                menuElem.classList.remove("active");
-            } else {
-                menuElem.classList.add("active");
+            const parts = location.pathname.split("/").slice(1);
+            const current = parts[0] === "main" || release.test(parts[0]) ? parts.shift() : latest;
+            if (!current) return;
+            // Stay on this origin even if the incoming path has repeated slashes.
+            const path = "/" + parts.join("/").replace(/^\/+/, "") + location.search + location.hash;
+            const label = version => version === "main" ? "main (unstable)"
+                : version === latest ? `${version} (latest)` : version;
+            for (const version of versions) {
+                const link = document.createElement("a");
+                link.textContent = label(version);
+                link.href = (version === latest ? "" : "/" + version) + path;
+                if (version === current) link.setAttribute("aria-current", "page");
+                const item = document.createElement("li");
+                item.append(link);
+                list.append(item);
             }
-        }
-
-        document.addEventListener("click", () => {
-            menuElem.classList.remove("active");
-        });
-
-        const sortVersions = (a, b) => {
-            // Remove 'v' prefix if present
-            const innerA = a.replace(/^v/i, "");
-            const innerB = b.replace(/^v/i, "");
-
-            // Handle alphabetic versions (like 'alpha', 'beta', etc.)
-            if (innerA.match(/[a-z]/) && !innerB.match(/[a-z]/)) return 1;
-            if (!innerA.match(/[a-z]/) && innerB.match(/[a-z]/)) return -1;
-
-            // Split versions into components (e.g., "2.1.0" -> ["2", "1", "0"])
-            const partsA = innerA.split(".");
-            const partsB = innerB.split(".");
-
-            // Compare each version component numerically
-            for (let i = 0; i < Math.max(partsA.length, partsB.length); i++) {
-                // Missing parts are treated as 0
-                const numA = parseInt(partsA[i] || "0", 10);
-                const numB = parseInt(partsB[i] || "0", 10);
-
-                if (numA > numB) return -1; // Higher version comes first
-                if (numA < numB) return 1;  // Lower version comes later
+            button.querySelector("span").textContent = label(current);
+            button.setAttribute("aria-label", `Documentation version: ${label(current)}`);
+            function setOpen(open) {
+                content.hidden = !open;
+                button.setAttribute("aria-expanded", String(open));
             }
-
-            // Versions are identical
-            return 0;
-        }
-
-        if ((githubUser !== null && githubUser !== "") || (repo !== null && repo !== "")) {
-            const basePath = "";
-            const mainBranchName = "main"
-            const apiUrl = `https://api.github.com/repos/${githubUser}/${repo}/git/trees/gh-pages`;
-            const versionRegex = new RegExp(/[vV]?\d+\.\d+(\.?\d+)*/);
-            fetch(apiUrl).then(response => {
-                if (response.status !== 200) {
-                    console.warn("Unable to load repository tree, the repository must be public", response);
-                    return;
+            button.addEventListener("click", () => setOpen(content.hidden));
+            menu.addEventListener("keydown", event => {
+                if (event.key === "Escape" && !content.hidden) {
+                    setOpen(false);
+                    button.focus();
                 }
-                response.json().then(json => {
-                    const versions = json.tree.filter(v => versionRegex.test(v.path)).map(v => v.path);
-                    versions.sort(sortVersions);
-                    // verify if exists a directory with main version
-                    if (json.tree.filter(v => v.path == mainBranchName).length > 0) {
-                        versions.unshift(mainBranchName);
-                    }
-
-                    // Get current path
-                    let currentPath = document.location.href.split(document.location.origin)[1];
-                    let currentVersion = "";
-                    // https://domain.com/basePath/1.2.0/content/index.html -> /1.2.0/content/index.html
-                    if (basePath !== "") {
-                        currentPath = currentPath.split(basePath).slice(1).join("/");
-                    }
-                    // /v1.2.0/content/index.html -> /content/index.html
-                    if (versionRegex.test(currentPath.split("/")[1]) || currentPath.split("/")[1] === mainBranchName) {
-                        currentVersion = currentPath.split("/")[1];
-                        currentPath = "/" + currentPath.split("/").slice(2).join("/");
-                    }
-
-                    // Create versions list
-                    const listElems = [];
-                    let latestVersion = "";
-                    for (const version of versions) {
-                        const liElem = document.createElement("li");
-                        const aElem = document.createElement("a");
-
-                        if (version === mainBranchName) {
-                            aElem.textContent = version + " (unstable)";
-                        } else {
-                            if (latestVersion === "") {
-                                latestVersion = version;
-                                aElem.textContent = latestVersion + " (latest)";
-                            } else {
-                                aElem.textContent = version;
-                            }
-                        }
-
-                        aElem.href = version === latestVersion ?
-                            `${basePath}${currentPath}` :
-                            `${basePath}/${version}${currentPath}`;
-                        liElem.appendChild(aElem);
-                        listElems.push(liElem);
-                        versionElemList.appendChild(liElem);
-                    }
-
-                    // Set current version to menu header
-                    currentVersionStr = currentVersion || latestVersion;
-                    if (currentVersionStr === mainBranchName) {
-                        currentVersionStr = currentVersionStr + " (unstable)";
-                    } else if (currentVersionStr === latestVersion) {
-                        currentVersionStr = currentVersionStr + " (latest)";
-                    }
-                    document.getElementById("versions_menu-current-version").innerHTML = currentVersionStr;
-                });
             });
-        } else {
-            console.error("Invalid versioning configuration");
-        }
+            document.addEventListener("click", event => {
+                if (!menu.contains(event.target)) setOpen(false);
+            });
+            document.addEventListener("focusin", event => {
+                if (!menu.contains(event.target)) setOpen(false);
+            });
+            menu.hidden = false;
+        })().catch(error => console.warn("Unable to load documentation versions", error));
     </script>
     <script>
         (() => {
