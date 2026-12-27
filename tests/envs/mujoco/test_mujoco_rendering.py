@@ -199,6 +199,29 @@ def test_add_markers(model: mujoco.MjModel, data: mujoco.MjData, render_mode: st
     viewer.close()
 
 
+@pytest.mark.parametrize(
+    "render_mode", ["human", "rgb_array", "depth_array", "rgbd_tuple"]
+)
+def test_add_overlay(model: mujoco.MjModel, data: mujoco.MjData, render_mode: str):
+    """Test that overlays added via add_overlay are cleared after rendering."""
+    renderer = ExposedViewerRenderer(
+        model, data, width=DEFAULT_SIZE, height=DEFAULT_SIZE, max_geom=10
+    )
+    viewer = renderer.get_viewer(render_mode)
+    args = () if render_mode == "human" else (render_mode,)
+    try:
+        plain = viewer.render(*args)
+        viewer.add_overlay(mujoco.mjtGridPos.mjGRID_TOPLEFT, "step 0", "info")
+        viewer.render(*args)
+        assert len(viewer._overlays) == 0, "Overlays should be cleared after rendering."
+
+        if render_mode == "rgb_array":
+            after = viewer.render(*args)
+            np.testing.assert_array_equal(after, plain)
+    finally:
+        viewer.close()
+
+
 def test_capture_frame(
     model: mujoco.MjModel, data: mujoco.MjData, tmp_path, monkeypatch
 ):
