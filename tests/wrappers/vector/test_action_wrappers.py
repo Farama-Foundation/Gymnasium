@@ -3,16 +3,23 @@
 from __future__ import annotations
 
 import inspect
+import warnings
 from copy import deepcopy
+from functools import partial
 from typing import Any
 
 import numpy as np
 import pytest
 
 import gymnasium as gym
-from gymnasium.spaces import Box, Dict
+from gymnasium.spaces import Box, Dict, Discrete
 from gymnasium.utils.env_checker import data_equivalence
-from gymnasium.vector import AutoresetMode, SyncVectorEnv, VectorActionWrapper
+from gymnasium.vector import (
+    AsyncVectorEnv,
+    AutoresetMode,
+    SyncVectorEnv,
+    VectorActionWrapper,
+)
 from tests.testing_env import GenericTestEnv
 
 BOX_ACTION_SPACE = Box(-1, 1, shape=(3,), dtype=np.float32)
@@ -113,3 +120,83 @@ def test_actions_not_modified_in_place(
         )
 
     envs.close()
+
+
+@pytest.mark.parametrize("vector_env", [SyncVectorEnv, AsyncVectorEnv])
+@pytest.mark.parametrize(
+    "wrapper_name, kwargs, actions",
+    [
+        ("ClipAction", {}, np.array([[-9, 9], [-1.5, 9], [3, -9]], dtype=np.float32)),
+        (
+            "RescaleAction",
+            {"min_action": -1.0, "max_action": 1.0},
+            np.array([[-1, 1], [0.5, 1], [0, -1]], dtype=np.float32),
+        ),
+    ],
+)
+def test_different_action_bounds(vector_env, wrapper_name, kwargs, actions):
+    """Checks that the wrapper uses each sub-environment's own bounds with `action_mode="different"`."""
+
+    def step_func(self, action):
+        return self.observation_space.sample(), 0, False, False, {"action": action}
+
+    def make_env(limit: int) -> gym.Env:
+        return GenericTestEnv(
+            action_space=Box(-limit, limit, shape=(2,), dtype=np.float32),
+            step_func=step_func,
+        )
+
+    limits = (1, 2, 5)
+    env_fns = [partial(make_env, limit) for limit in limits]
+    wrapped_env_fns = [
+        lambda env_fn=env_fn: getattr(gym.wrappers, wrapper_name)(env_fn(), **kwargs)
+        for env_fn in env_fns
+    ]
+    # `VectorWrapper(VectorEnv)` should match `VectorEnv(Wrapper)`
+    envs = getattr(gym.wrappers.vector, wrapper_name)(
+        vector_env(env_fns, action_mode="different"), **kwargs
+    )
+    expected_envs = vector_env(wrapped_env_fns, action_mode="different")
+    assert envs.action_space == expected_envs.action_space
+    assert envs.single_action_space == expected_envs.single_action_space
+
+    envs.reset(seed=123)
+    expected_envs.reset(seed=123)
+    info = envs.step(actions)[-1]
+    expected_info = expected_envs.step(actions)[-1]
+    np.testing.assert_allclose(
+        np.stack(info["action"]), np.stack(expected_info["action"])
+    )
+    assert np.all(np.abs(np.stack(info["action"])).max(axis=1) <= limits)
+
+    envs.close()
+    expected_envs.close()
+
+
+def test_transform_action_different_action_bounds():
+    """Checks that `TransformAction` keeps the differing spaces, without warning, if no new space is given."""
+    envs = SyncVectorEnv(
+        [
+            lambda limit=limit: GenericTestEnv(action_space=Box(-limit, limit, (2,)))
+            for limit in (1, 2, 5)
+        ],
+        action_mode="different",
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        wrapped_envs = gym.wrappers.vector.TransformAction(envs, lambda x: x)
+    assert wrapped_envs.action_space == envs.action_space
+    wrapped_envs.close()
+
+
+def test_vectorize_transform_action_different_discrete_spaces():
+    """Checks that `VectorizeTransformAction` keeps the differing spaces if no new space is given."""
+    envs = SyncVectorEnv(
+        [lambda n=n: GenericTestEnv(action_space=Discrete(n)) for n in (2, 3, 5)],
+        action_mode="different",
+    )
+    wrapped_envs = gym.wrappers.vector.VectorizeTransformAction(
+        envs, gym.wrappers.TransformAction, func=lambda x: x, action_space=None
+    )
+    assert wrapped_envs.action_space == envs.action_space
+    wrapped_envs.close()

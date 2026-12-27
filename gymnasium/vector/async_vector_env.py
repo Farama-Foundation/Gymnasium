@@ -107,6 +107,7 @@ class AsyncVectorEnv(
     observation_mode: str | Space
     autoreset_mode: AutoresetMode
     max_concurrency: int | None
+    action_mode: str
     num_envs: int
     metadata: dict[str, Any]
     render_mode: str | None
@@ -137,6 +138,7 @@ class AsyncVectorEnv(
         observation_mode: str | Space = "same",
         autoreset_mode: str | AutoresetMode = AutoresetMode.NEXT_STEP,
         max_concurrency: int | None = None,
+        action_mode: str = "same",
     ) -> None:
         """Vectorized environment that runs multiple environments in parallel.
 
@@ -166,6 +168,10 @@ class AsyncVectorEnv(
                 CPU cores (e.g. for physics simulators such as MuJoCo). The limit applies only to ``reset``
                 and ``step``; every other call (:meth:`render`, :meth:`call`, :meth:`get_attr` and
                 :meth:`set_attr`) runs in all sub-environments simultaneously.
+            action_mode: Defines how environment action spaces should be batched. 'same' defines that there should be ``n`` copies of identical spaces.
+                'different' defines that the action spaces can have different parameters, e.g. the high/low values of a ``Box``, though requires the same shape and dtype.
+                ``single_action_space`` is then the action space of the first sub-environment.
+                The environments are created once in the main process to find their action spaces.
 
         Warnings:
             worker is an advanced mode option. It provides a high degree of flexibility and a high chance
@@ -175,6 +181,9 @@ class AsyncVectorEnv(
         Raises:
             RuntimeError: If the observation space of some sub-environment does not match observation_space
                 (or, by default, the observation space of the first sub-environment).
+            RuntimeError: If the action spaces of the sub-environments are not equivalent, or, with ``action_mode="different"``,
+                do not share a common shape and dtype.
+            ValueError: If ``action_mode`` is not ``"same"`` or ``"different"``.
             ValueError: If observation_space is a custom space (i.e. not a default space in Gym,
                 such as gymnasium.spaces.Box, gymnasium.spaces.Discrete, or gymnasium.spaces.Dict) and shared_memory is True.
             ValueError: If ``max_concurrency`` is not a positive integer, or if a custom ``worker`` does not
@@ -202,6 +211,11 @@ class AsyncVectorEnv(
                     f"`max_concurrency` must be a positive or None, got {max_concurrency}."
                 )
         self.max_concurrency = max_concurrency
+        if action_mode not in ("same", "different"):
+            raise ValueError(
+                f"Invalid `action_mode`, expected: 'same' or 'different', actual got {action_mode}"
+            )
+        self.action_mode = action_mode
 
         if worker is not None:
             # Checked here as, otherwise, the worker fails with a `TypeError` in the subprocess that the
@@ -227,7 +241,20 @@ class AsyncVectorEnv(
         self.render_mode = dummy_env.render_mode
 
         self.single_action_space = dummy_env.action_space
-        self.action_space = batch_space(self.single_action_space, self.num_envs)
+        if action_mode == "same":
+            self._env_action_spaces = [self.single_action_space] * self.num_envs
+            self.action_space = batch_space(self.single_action_space, self.num_envs)
+        else:
+            # As with `observation_mode="different"`, each environment has to be created to find its space
+            self._env_action_spaces = [env().action_space for env in self.env_fns]
+            for env_action_space in self._env_action_spaces:
+                if not is_space_dtype_shape_equiv(
+                    env_action_space, self.single_action_space
+                ):
+                    raise RuntimeError(
+                        f"AsyncVectorEnv(..., action_mode='different') however the sub-environments action spaces do not share a common shape and dtype, single_action_space={self.single_action_space}, sub-environment action_space={env_action_space}"
+                    )
+            self.action_space = batch_differing_spaces(self._env_action_spaces)
 
         if isinstance(observation_mode, tuple) and len(observation_mode) == 2:
             if not isinstance(observation_mode[0], Space) or not isinstance(
@@ -757,14 +784,16 @@ class AsyncVectorEnv(
     def _check_spaces(self):
         self._assert_is_running()
 
-        for pipe in self.parent_pipes:
+        for pipe, env_action_space in zip(
+            self.parent_pipes, self._env_action_spaces, strict=True
+        ):
             pipe.send(
                 (
                     "_check_spaces",
                     (
                         self.observation_mode,
                         self.single_observation_space,
-                        self.single_action_space,
+                        env_action_space,
                     ),
                 )
             )
@@ -786,10 +815,14 @@ class AsyncVectorEnv(
                 )
 
         if not all(same_action_spaces):
-            raise RuntimeError(
-                f"Some environments have an action space different from `{self.single_action_space}`. "
-                "In order to batch actions, the action spaces from all environments must be equal."
-            )
+            if self.action_mode == "same":
+                raise RuntimeError(
+                    f"AsyncVectorEnv(..., action_mode='same') however some of the sub-environments action spaces are not equivalent to `{self.single_action_space}`. If this is intentional, use `action_mode='different'` instead."
+                )
+            else:
+                raise RuntimeError(
+                    "AsyncVectorEnv(..., action_mode='different') however some of the `env_fns` created an environment with a different action space the second time they were called, so the actions cannot be batched."
+                )
 
     def _assert_is_running(self) -> None:
         if self.closed:
