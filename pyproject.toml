@@ -51,7 +51,7 @@ jax = [
     "gymnasium[array-api]",
 ]
 torch = ["torch >=1.13.0", "gymnasium[array-api]"]
-array-api = ["array-api-compat >=1.11.0", "packaging >=23.0"]
+array-api = ["array-api-compat >=1.11.0"]
 other = [
     "moviepy >=1.0.0",
     "matplotlib >=3.0",

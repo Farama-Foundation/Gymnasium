@@ -58,7 +58,6 @@ def test_renamed_wrappers(wrapper_name):
     "missing_module, wrapper_name",
     [
         ("array_api_compat", "gymnasium.wrappers.ArrayConversion"),
-        ("packaging", "gymnasium.wrappers.ArrayConversion"),
         ("array_api_compat", "gymnasium.wrappers.vector.ArrayConversion"),
         ("jax", "gymnasium.wrappers.JaxToNumpy"),
         ("jax", "gymnasium.wrappers.vector.JaxToNumpy"),
