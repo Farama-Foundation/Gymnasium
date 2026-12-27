@@ -120,7 +120,7 @@ def test_vmap(env_class):
 def test_equal_episode_length(vectorization_mode: str):
     """Tests that the number of steps in an episode is the same."""
 
-    env = gym.make_vec("phys2d/Pendulum-v0", 2, vectorization_mode=vectorization_mode)
+    env = gym.make_vec("phys2d/Pendulum-v1", 2, vectorization_mode=vectorization_mode)
     # By default, the total number of steps per episode is 200
 
     expected_dones = [199, 399, 599, 799, 999]
