@@ -16,12 +16,12 @@ jobs:
       matrix:
         # Keep the full Python matrix on non-PR runs.
         python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11","3.14"]' || '["3.11","3.12","3.13","3.14"]') }}
-        numpy-version: ['>=1.21,<2.0', '>=2.1']
+        numpy-version: ['==2.0.0', '>=2.1']
         exclude:
           - python-version: '3.13'
-            numpy-version: '>=1.21,<2.0'
+            numpy-version: '==2.0.0'
           - python-version: '3.14'
-            numpy-version: '>=1.21,<2.0'
+            numpy-version: '==2.0.0'
     steps:
       - uses: actions/checkout@v7
       - run: |
@@ -31,9 +31,7 @@ jobs:
             --tag gymnasium-all-docker .
       - name: Run tests
         run: docker run gymnasium-all-docker pytest tests/*
-      # NumPy 1.x and 2.x have different scalar reprs and floating-point promotion behaviour
-      - name: Run doctests for numpy >= 2.1
-        if: matrix.numpy-version == '>=2.1'
+      - name: Run doctests
         run: docker run gymnasium-all-docker pytest --doctest-modules gymnasium/
 
   build-necessary:

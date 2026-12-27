@@ -1,7 +1,7 @@
 # A Dockerfile that sets up a full Gymnasium install with test dependencies
 ARG PYTHON_VERSION
 FROM python:$PYTHON_VERSION
-ARG NUMPY_VERSION=">=1.21,<2.0"
+ARG NUMPY_VERSION=">=2.0"
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -18,7 +18,7 @@ RUN pip install uv
 COPY . /usr/local/gymnasium/
 WORKDIR /usr/local/gymnasium/
 
-# Specify the numpy version to cover both 1.x and 2.x
+# Test the minimum and newer NumPy releases.
 # Test with PyTorch CPU build, since CUDA is not available in CI anyway
 RUN uv pip install --system .[all] --group test "numpy$NUMPY_VERSION" --no-cache-dir --extra-index-url https://download.pytorch.org/whl/cpu
 
