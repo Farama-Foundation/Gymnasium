@@ -7,9 +7,6 @@ on:
 
   # Run tests only for modified tutorials in PRs, or for all tutorials if this workflow is modified
   pull_request:
-    paths:
-      - 'docs/tutorials/**/*.py'
-      - '.github/workflows/run-tutorial.yml'
 
   # Allow manual trigger
   workflow_dispatch:
