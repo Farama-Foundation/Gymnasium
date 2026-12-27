@@ -103,7 +103,11 @@ class FunctionalJaxEnv(gym.Env, Generic[StateType]):
 class FunctionalJaxVectorEnv(
     gym.vector.VectorEnv[ObsType, ActType, Any], Generic[ObsType, ActType, StateType]
 ):
-    """A vector env implementation for functional Jax envs."""
+    """A conversion layer for jax-based functional environments to a :class:`gymnasium.vector.VectorEnv`.
+
+    The functional environment's methods are vectorized with :func:`jax.vmap`, so all ``num_envs`` sub-environments
+    are stepped in a single call and the observations, rewards, terminations and truncations are jax arrays.
+    """
 
     state: StateType
     rng: PRNGKeyType
@@ -117,7 +121,16 @@ class FunctionalJaxVectorEnv(
         render_mode: str | None = None,
         spec: EnvSpec | None = None,
     ):
-        """Initialize the environment from a FuncEnv."""
+        """Initialize the environment from a FuncEnv.
+
+        Args:
+            func_env: The functional environment to vectorize
+            num_envs: The number of sub-environments
+            max_episode_steps: The number of steps after which a sub-environment is truncated, ``0`` for no time limit
+            metadata: The environment metadata, defaults to ``{"autoreset_mode": AutoresetMode.NEXT_STEP}``
+            render_mode: The render mode, only ``"rgb_array"`` is supported
+            spec: The environment spec
+        """
         super().__init__()
         if metadata is None:
             metadata = {"autoreset_mode": AutoresetMode.NEXT_STEP}
@@ -170,16 +183,16 @@ class FunctionalJaxVectorEnv(
 
         return obs, info
 
-    def step(self, action: ActType):
-        """Steps through the environment using the action."""
+    def step(self, actions: ActType):
+        """Steps through the environment using the actions."""
         self.steps += 1
 
         rng, self.rng = jrng.split(self.rng)
 
         rng = jrng.split(rng, self.num_envs)
 
-        next_state = self.func_env.transition(self.state, action, rng)
-        reward = self.func_env.reward(self.state, action, next_state, rng)
+        next_state = self.func_env.transition(self.state, actions, rng)
+        reward = self.func_env.reward(self.state, actions, next_state, rng)
 
         terminated = self.func_env.terminal(next_state, rng)
         truncated = (
@@ -188,7 +201,7 @@ class FunctionalJaxVectorEnv(
             else jnp.zeros_like(terminated)
         )
 
-        info = self.func_env.transition_info(self.state, action, next_state)
+        info = self.func_env.transition_info(self.state, actions, next_state)
 
         if jnp.any(self.prev_done):
             to_reset = jnp.where(self.prev_done)[0]

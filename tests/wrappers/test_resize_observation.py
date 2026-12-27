@@ -81,7 +81,7 @@ def test_resize_shapes(shape: tuple[int, int]):
         low=0, high=255, shape=shape + (3,), dtype=np.uint8
     )
 
-    obs, info = env.reset()
+    obs, _info = env.reset()
     assert obs in env.observation_space
     obs, _, _, _, _ = env.step(env.action_space.sample())
     assert obs in env.observation_space
