@@ -31,6 +31,26 @@ __all__ = [
 ]
 
 
+def _frame_to_numpy(frame: Any) -> Any:
+    """Converts a frame from any Array API framework to NumPy, returning anything else unchanged."""
+    if isinstance(frame, np.ndarray):
+        return frame
+
+    try:
+        from array_api_compat import is_array_api_obj
+
+        from gymnasium.wrappers.array_conversion import (
+            array_conversion,
+            module_namespace,
+        )
+    except ImportError:  # the array-api dependencies are optional
+        return frame
+
+    if not is_array_api_obj(frame):
+        return frame
+    return array_conversion(frame, xp=module_namespace(np))
+
+
 class RenderCollection(
     gym.Wrapper[ObsType, ActType, ObsType, ActType],
     Generic[ObsType, ActType],
@@ -330,12 +350,13 @@ class RecordVideo(
             self.render_history += frame
             frame = frame[-1]
 
+        frame = _frame_to_numpy(frame)
         if isinstance(frame, np.ndarray):
             self.recorded_frames.append(frame)
         else:
             self.stop_recording()
             logger.warn(
-                f"Recording stopped: expected type of frame returned by render to be a numpy array, got instead {type(frame)}."
+                f"Recording stopped: expected type of frame returned by render to be an array, got instead {type(frame)}."
             )
 
     def reset(
@@ -378,7 +399,7 @@ class RecordVideo(
         """Compute the render frames as specified by render_mode attribute during initialization of the environment."""
         render_out = super().render()
         if self.recording and isinstance(render_out, list):
-            self.recorded_frames += render_out
+            self.recorded_frames += [_frame_to_numpy(frame) for frame in render_out]
 
         if len(self.render_history) > 0:
             tmp_history = self.render_history
@@ -550,8 +571,9 @@ class HumanRendering(
         else:
             last_rgb_array = self.env.render()
 
+        last_rgb_array = _frame_to_numpy(last_rgb_array)
         assert isinstance(last_rgb_array, np.ndarray), (
-            f"Expected `env.render()` to return a numpy array, actually returned {type(last_rgb_array)}"
+            f"Expected `env.render()` to return an array, actually returned {type(last_rgb_array)}"
         )
 
         rgb_array = np.transpose(last_rgb_array, axes=(1, 0, 2))
