@@ -17,14 +17,6 @@ It then measures when running the sub-environments in parallel processes with
 Dependencies: ``pip install "gymnasium[box2d]" matplotlib``.
 """
 
-# %%
-# Creating a vector environment
-# -----------------------------
-#
-# ``gym.make_vec`` creates ``num_envs`` copies of a registered environment. There is nothing to add to the
-# environment itself: any ``gymnasium.Env``, including your own, can be used in a vector environment.
-#
-
 from __future__ import annotations
 
 import time
@@ -35,12 +27,20 @@ import numpy as np
 import gymnasium as gym
 from gymnasium.wrappers.vector import RecordEpisodeStatistics
 
-envs = gym.make_vec("Blackjack-v1", num_envs=4, vectorization_mode="sync", sab=True)
-
-# envs.single_action_space = Discrete(2)
-# envs.action_space        = MultiDiscrete([2 2 2 2])
-
 # %%
+# Creating a vector environment
+# -----------------------------
+#
+# ``gym.make_vec`` creates ``num_envs`` copies of a registered environment. There is nothing to add to the
+# environment itself: any ``gymnasium.Env``, including your own, can be used in a vector environment.
+#
+# .. code:: py
+#
+#   envs = gym.make_vec("Blackjack-v1", num_envs=4, vectorization_mode="sync", sab=True)
+#
+#   envs.single_action_space  # Discrete(2)
+#   envs.action_space         # MultiDiscrete([2 2 2 2])
+#
 # A vector environment has two versions of each space. ``single_action_space`` and ``single_observation_space`` are
 # the spaces of one sub-environment, and ``action_space`` and ``observation_space`` are the batched spaces, which
 # ``step`` takes and returns.
@@ -65,26 +65,49 @@ envs = gym.make_vec("Blackjack-v1", num_envs=4, vectorization_mode="sync", sab=T
 # Blackjack's observation is a tuple of the player's sum, the dealer's card and whether the player has a usable ace.
 # The batched observation is a tuple of three arrays, with one element for each sub-environment.
 #
-
-obs, info = envs.reset(seed=42)
-
-# obs = (array([15, 17, 14, 17]),
-#        array([ 2,  7,  9, 10]),
-#        array([0, 1, 0, 0]))
-
-# %%
 # ``step`` takes one action for each sub-environment. The rewards, terminations and truncations are arrays too.
-# Here, the first two players hit (1) and the last two stick (0).
+# In the first step below, the first two players hit (1) and the last two stick (0).
 #
 
-next_obs, rewards, terminations, truncations, infos = envs.step(np.array([1, 1, 0, 0]))
 
-# next_obs     = (array([25, 18, 14, 17]),
-#                 array([ 2,  7,  9, 10]),
-#                 array([0, 1, 0, 0]))
-# rewards      = array([-1.,  0., -1., -1.])
-# terminations = array([ True, False,  True,  True])
-# truncations  = array([False, False, False, False])
+def step_a_batch() -> None:
+    """Steps four Blackjack sub-environments twice and prints the results."""
+    envs = gym.make_vec("Blackjack-v1", num_envs=4, vectorization_mode="sync", sab=True)
+
+    obs, _ = envs.reset(seed=42)
+    print(f"Reset\n  obs:          {obs}")
+
+    obs, rewards, terminations, truncations, _ = envs.step(np.array([1, 1, 0, 0]))
+    print(f"First step\n  obs:          {obs}")
+    print(f"  rewards:      {rewards}")
+    print(f"  terminations: {terminations}")
+    print(f"  truncations:  {truncations}")
+
+    obs, rewards, terminations, _, _ = envs.step(np.array([1, 1, 1, 1]))
+    print(f"Second step\n  obs:          {obs}")
+    print(f"  rewards:      {rewards}")
+    print(f"  terminations: {terminations}")
+
+    envs.close()
+
+
+# %%
+# Calling it prints:
+#
+# .. code:: text
+#
+#   Reset
+#     obs:          (array([15, 17, 14, 17]), array([ 2,  7,  9, 10]), array([0, 1, 0, 0]))
+#   First step
+#     obs:          (array([25, 18, 14, 17]), array([ 2,  7,  9, 10]), array([0, 1, 0, 0]))
+#     rewards:      [-1.  0. -1. -1.]
+#     terminations: [ True False  True  True]
+#     truncations:  [False False False False]
+#   Second step
+#     obs:          (array([ 5, 12, 10, 15]), array([ 2,  7,  2, 10]), array([0, 0, 0, 0]))
+#     rewards:      [0. 0. 0. 0.]
+#     terminations: [False False False False]
+#
 
 # %%
 # Autoreset
@@ -94,19 +117,8 @@ next_obs, rewards, terminations, truncations, infos = envs.step(np.array([1, 1, 
 # sub-environment resets itself. By default, this happens on the step *after* its episode ends: that call to ``step``
 # ignores the sub-environment's action and returns the first observation of the new episode with a reward of 0.
 #
-
-obs, rewards, terminations, truncations, infos = envs.step(np.array([1, 1, 1, 1]))
-envs.close()
-
-# obs          = (array([ 5, 12, 10, 15]),
-#                 array([ 2,  7,  2, 10]),
-#                 array([0, 0, 0, 0]))
-# rewards      = array([0., 0., 0., 0.])
-# terminations = array([False, False, False, False])
-
-# %%
-# The first player went over 21 and the last two stuck, so their episodes ended on the previous step. Here, they were
-# reset and only the second player, whose episode was still running, was given a card.
+# In the output above, the first player went over 21 and the last two stuck, so their episodes ended on the first step.
+# On the second step, they were reset and only the second player, whose episode was still running, was given a card.
 #
 # This affects learning: going from the last observation of one episode to the first observation of the next is not a
 # real transition, and the agent must not learn from it. The training loop below keeps an ``autoreset`` array to skip
@@ -208,10 +220,10 @@ def plot_returns(envs: RecordEpisodeStatistics, rolling_length: int = 2_000) -> 
 # --------------
 #
 # ``SyncVectorEnv`` steps its sub-environments one after the other in the main process. ``AsyncVectorEnv`` gives each
-# its own process, so they can use several CPU cores, but actions and observations have to be sent between the
-# processes on every step. This is only worthwhile if stepping the environment takes longer than the communication.
+# its own process, so they can use several CPU cores, but on every step the actions and observations have to be passed
+# between the processes. This is only worthwhile if stepping the environment takes longer than the communication.
 #
-# To see this, we time two environments: ``Blackjack-v1``, which draws a card on each step, and ``CarRacing-v3``, which
+# To see this, we time two environments: ``Blackjack-v1``, which only draws cards, and ``CarRacing-v3``, which
 # simulates a car and draws a 96x96 image.
 #
 
@@ -245,6 +257,8 @@ def steps_per_second(
 #
 
 if __name__ == "__main__":
+    step_a_batch()
+
     # 30,000 steps of 8 sub-environments are around 100,000 episodes
     envs = gym.make_vec("Blackjack-v1", num_envs=8, vectorization_mode="sync", sab=True)
     envs = RecordEpisodeStatistics(envs, buffer_length=200_000)
@@ -265,7 +279,7 @@ if __name__ == "__main__":
             print(f"{env_id} {mode:>5}: {speed:>9,.0f} steps per second")
 
 # %%
-# This prints:
+# After the output of ``step_a_batch``, shown above, this prints:
 #
 # .. code:: text
 #
@@ -280,8 +294,8 @@ if __name__ == "__main__":
 # .. image:: /_static/img/tutorials/vector_environments_blackjack_returns.png
 #   :alt: The rolling average return rises from around -0.4 to around -0.05 over 100,000 episodes
 #
-# The speeds depend on your computer. Here, async is around four times slower for ``Blackjack-v1``, as sending the
-# actions and observations takes longer than drawing a card. For ``CarRacing-v3``, where each step takes a few
+# The speeds depend on your computer. Here, async is around four times slower for ``Blackjack-v1``, as passing the
+# actions and observations takes longer than drawing cards. For ``CarRacing-v3``, where each step takes a few
 # milliseconds, async with four sub-environments is almost three times faster.
 #
 # In general, start with ``SyncVectorEnv``, which is also easier to debug, and time both before using
