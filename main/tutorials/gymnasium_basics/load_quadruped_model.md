@@ -35,10 +35,10 @@ Familiarity with the **MJCF** file model format and the `MuJoCo` simulator is no
 
 ## Setup
 
-We will need `gymnasium>=1.0.0` with the MuJoCo extra:
+For this tutorial, install Gymnasium 1.1.0 or later with the MuJoCo extra:
 
 ```console
-pip install "gymnasium[mujoco]>=1.0.0"
+pip install "gymnasium[mujoco]>=1.1.0"
 ```
 
 <!-- GENERATED FROM PYTHON SOURCE LINES 38-43 -->
