@@ -200,6 +200,7 @@ tutorial_sorting = {
         "environment_creation",
         "implementing_custom_wrappers",
         "handling_time_limits",
+        "vector_environments",
         "load_quadruped_model",
         "*",
     ],
