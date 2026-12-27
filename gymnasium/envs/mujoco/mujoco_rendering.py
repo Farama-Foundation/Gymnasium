@@ -861,6 +861,9 @@ class MujocoRenderer:
                     getattr(self.viewer.cam, key)[:] = value
                 else:
                     setattr(self.viewer.cam, key, value)
+        if self.camera_id is not None and self.camera_id != -1:
+            self.viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FIXED
+            self.viewer.cam.fixedcamid = self.camera_id
 
     def close(self):
         """Close the OpenGL rendering contexts of all viewer modes"""
