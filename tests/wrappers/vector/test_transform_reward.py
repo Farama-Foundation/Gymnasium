@@ -27,6 +27,25 @@ def test_equivalence_with_wrapper(autoreset_mode: AutoresetMode, num_envs: int):
     )
 
 
+@pytest.mark.parametrize("num_envs", (1, 3))
+def test_in_place_transform_preserves_autoreset_rewards(num_envs: int):
+    """A per-step cost must not apply to the next-step reset of a sub-environment."""
+
+    def subtract_cost(rewards):
+        rewards -= 0.25
+        return rewards
+
+    check_vector_wrapper_equivalence(
+        AutoresetMode.NEXT_STEP,
+        num_envs,
+        "CartPole-v1",
+        wrappers.vector.TransformReward,
+        {"func": subtract_cost},
+        wrappers.TransformReward,
+        {"func": lambda reward: reward - 0.25},
+    )
+
+
 @pytest.mark.parametrize("xp_name", ["torch", "jax.numpy"])
 def test_next_step_autoreset_converted_rewards(
     xp_name: str,
