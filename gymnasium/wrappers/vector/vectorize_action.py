@@ -11,8 +11,15 @@ import numpy as np
 from gymnasium import Space
 from gymnasium.core import ActType, Env, ObsType, WrapperActType
 from gymnasium.logger import warn
+from gymnasium.spaces import Box
 from gymnasium.vector import VectorActionWrapper, VectorEnv
-from gymnasium.vector.utils import batch_space, concatenate, create_empty_array, iterate
+from gymnasium.vector.utils import (
+    batch_differing_spaces,
+    batch_space,
+    concatenate,
+    create_empty_array,
+    iterate,
+)
 from gymnasium.vector.vector_env import ArrayType
 from gymnasium.wrappers import transform_action
 
@@ -89,7 +96,10 @@ class TransformAction(VectorActionWrapper[ObsType, WrapperActType, ActType, Arra
             if single_action_space is not None:
                 self.single_action_space = single_action_space
             # TODO: We could compute single_action_space from the action_space if only the latter is provided and avoid the warning below.
-        if self.action_space != batch_space(self.single_action_space, self.num_envs):
+        # Without a new space, the environment's spaces are kept, which differ with `action_mode="different"`
+        if (
+            action_space is not None or single_action_space is not None
+        ) and self.action_space != batch_space(self.single_action_space, self.num_envs):
             warn(
                 f"For {env}, the action space and the batched single action space don't match as expected, action_space={env.action_space}, batched single_action_space={batch_space(self.single_action_space, self.num_envs)}"
             )
@@ -165,7 +175,34 @@ class VectorizeTransformAction(
 
         self.wrapper = wrapper(self._SingleEnv(self.env.single_action_space), **kwargs)
         self.single_action_space = self.wrapper.action_space
+
+        self._env_wrappers = [self.wrapper] * self.num_envs
         self.action_space = batch_space(self.single_action_space, self.num_envs)
+
+        single_space, batched_space = env.single_action_space, env.action_space
+        differing_spaces = batched_space != batch_space(single_space, self.num_envs)
+        if (
+            differing_spaces
+            and isinstance(single_space, Box)
+            and isinstance(batched_space, Box)
+            and batched_space.shape == (self.num_envs, *single_space.shape)
+        ):
+            # The sub-environments have different bounds, so each needs its own wrapper to use them
+            self._env_wrappers = [
+                wrapper(
+                    self._SingleEnv(
+                        Box(low, high, single_space.shape, single_space.dtype)
+                    ),
+                    **kwargs,
+                )
+                for low, high in zip(batched_space.low, batched_space.high, strict=True)
+            ]
+            self.action_space = batch_differing_spaces(
+                [env_wrapper.action_space for env_wrapper in self._env_wrappers]
+            )
+        elif differing_spaces and self.single_action_space is single_space:
+            # The wrapper doesn't change the action space
+            self.action_space = batched_space
 
         # ty doesn't support `@single_dispatch` yet
         self.out = create_empty_array(self.env.single_action_space, self.num_envs)  # ty:ignore[invalid-assignment]
@@ -184,8 +221,12 @@ class VectorizeTransformAction(
             concatenate(
                 self.env.single_action_space,
                 tuple(
-                    self.wrapper.func(action)
-                    for action in iterate(self.action_space, actions)
+                    env_wrapper.func(action)
+                    for env_wrapper, action in zip(
+                        self._env_wrappers,
+                        iterate(self.action_space, actions),
+                        strict=True,
+                    )
                 ),
                 self.out,
             )

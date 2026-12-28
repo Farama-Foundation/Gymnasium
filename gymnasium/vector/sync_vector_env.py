@@ -65,6 +65,7 @@ class SyncVectorEnv(VectorEnv[ObsType, ActType, np.ndarray], Generic[ObsType, Ac
     copy: bool
     observation_mode: str | tuple[Space, Space]
     autoreset_mode: AutoresetMode
+    action_mode: str
     envs: list[Env]
     num_envs: int
     metadata: dict[str, Any]
@@ -82,6 +83,7 @@ class SyncVectorEnv(VectorEnv[ObsType, ActType, np.ndarray], Generic[ObsType, Ac
         copy: bool = True,
         observation_mode: str | tuple[Space, Space] = "same",
         autoreset_mode: str | AutoresetMode = AutoresetMode.NEXT_STEP,
+        action_mode: str = "same",
     ) -> None:
         """Vectorized environment that serially runs multiple environments.
 
@@ -94,10 +96,16 @@ class SyncVectorEnv(VectorEnv[ObsType, ActType, np.ndarray], Generic[ObsType, Ac
             autoreset_mode: When sub-environments are reset after their episode ends, either an :class:`AutoresetMode`
                 or its string value (``"NextStep"``, ``"SameStep"`` or ``"Disabled"``), recorded in ``metadata["autoreset_mode"]``.
                 See https://gymnasium.farama.org/main/api/vector/autoreset/ for more information.
+            action_mode: Defines how environment action spaces should be batched. 'same' defines that there should be ``n`` copies of identical spaces.
+                'different' defines that the action spaces can have different parameters, e.g. the high/low values of a ``Box``, though requires the same shape and dtype.
+                ``single_action_space`` is then the action space of the first sub-environment.
 
         Raises:
             RuntimeError: If the observation space of some sub-environment does not match observation_space
                 (or, by default, the observation space of the first sub-environment).
+            RuntimeError: If the action spaces of the sub-environments are not equivalent, or, with ``action_mode="different"``,
+                do not share a common shape and dtype.
+            ValueError: If ``action_mode`` is not ``"same"`` or ``"different"``.
         """
         super().__init__()
 
@@ -109,6 +117,11 @@ class SyncVectorEnv(VectorEnv[ObsType, ActType, np.ndarray], Generic[ObsType, Ac
             if isinstance(autoreset_mode, AutoresetMode)
             else AutoresetMode(autoreset_mode)
         )
+        if action_mode not in ("same", "different"):
+            raise ValueError(
+                f"Invalid `action_mode`, expected: 'same' or 'different', actual got {action_mode}"
+            )
+        self.action_mode = action_mode
 
         # Initialise all sub-environments
         self.envs = [env_fn() for env_fn in env_fns]
@@ -122,7 +135,6 @@ class SyncVectorEnv(VectorEnv[ObsType, ActType, np.ndarray], Generic[ObsType, Ac
         self.render_mode = self.envs[0].render_mode
 
         self.single_action_space = self.envs[0].action_space
-        self.action_space = batch_space(self.single_action_space, self.num_envs)
 
         if isinstance(observation_mode, tuple) and len(observation_mode) == 2:
             if not isinstance(observation_mode[0], Space) or not isinstance(
@@ -163,10 +175,24 @@ class SyncVectorEnv(VectorEnv[ObsType, ActType, np.ndarray], Generic[ObsType, Ac
                         f"SyncVectorEnv(..., observation_mode='different' or custom space) however the sub-environments observation spaces do not share a common shape and dtype, single_observation_space={self.single_observation_space}, sub-environment observation space={env.observation_space}"
                     )
 
-            if env.action_space != self.single_action_space:
+            if action_mode == "same":
+                if env.action_space != self.single_action_space:
+                    raise RuntimeError(
+                        f"SyncVectorEnv(..., action_mode='same') however the sub-environments action spaces are not equivalent. single_action_space={self.single_action_space}, sub-environment action_space={env.action_space}. If this is intentional, use `action_mode='different'` instead."
+                    )
+            elif not is_space_dtype_shape_equiv(
+                env.action_space, self.single_action_space
+            ):
                 raise RuntimeError(
-                    f"Sub-environment action space doesn't make the `single_action_space`, action_space={env.action_space}, single_action_space={self.single_action_space}"
+                    f"SyncVectorEnv(..., action_mode='different') however the sub-environments action spaces do not share a common shape and dtype, single_action_space={self.single_action_space}, sub-environment action_space={env.action_space}"
                 )
+
+        if action_mode == "same":
+            self.action_space = batch_space(self.single_action_space, self.num_envs)
+        else:
+            self.action_space = batch_differing_spaces(
+                [env.action_space for env in self.envs]
+            )
 
         # Initialise attributes used in `step` and `reset`
         self._env_obs = [None for _ in range(self.num_envs)]
