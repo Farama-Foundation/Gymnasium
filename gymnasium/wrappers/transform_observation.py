@@ -794,6 +794,8 @@ class DiscretizeObservation(
 ):
     """Uniformly discretizes a continuous Box observation space into a single Discrete space.
 
+    A vector version of the wrapper exists :class:`gymnasium.wrappers.vector.DiscretizeObservation`.
+
     Example 1 - Discretize MountainCar observation space:
         >>> env = gym.make("MountainCar-v0")
         >>> env.observation_space

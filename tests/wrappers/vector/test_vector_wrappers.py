@@ -55,6 +55,12 @@ def custom_environments():
             },
         ),
         ("CarRacing-v3", "DtypeObservation", {"dtype": np.int32}),
+        ("Pendulum-v1", "DiscretizeObservation", {"bins": 10}),
+        (
+            "Pendulum-v1",
+            "DiscretizeObservation",
+            {"bins": (3, 5, 7), "multidiscrete": True},
+        ),
         # ("CartPole-v1", "RenderObservation", {}),  # not implemented
         # ("CartPole-v1", "TimeAwareObservation", {}),  # not implemented
         # ("CartPole-v1", "FrameStackObservation", {}),  # not implemented

@@ -227,7 +227,7 @@ class VectorizeTransformObservation(
             observations_out = concatenate(
                 self.single_observation_space,
                 tuple(
-                    self.wrapper.func(obs)
+                    self.wrapper.observation(obs)
                     for obs in iterate(self.observation_space, observations)
                 ),
                 observations,
@@ -237,7 +237,7 @@ class VectorizeTransformObservation(
                 concatenate(
                     self.single_observation_space,
                     tuple(
-                        self.wrapper.func(obs)
+                        self.wrapper.observation(obs)
                         for obs in iterate(self.env.observation_space, observations)
                     ),
                     self.out,
@@ -477,3 +477,61 @@ class DtypeObservation(
             dtype: The new dtype of the observation
         """
         super().__init__(env, transform_observation.DtypeObservation, dtype=dtype)
+
+
+class DiscretizeObservation(
+    VectorizeTransformObservation[WrapperObsType, ActType, ObsType, ArrayType]
+):
+    """Observation wrapper that uniformly discretizes a continuous Box observation space.
+
+    Example - Discretize the Pendulum observations to a single Discrete space:
+        >>> import gymnasium as gym
+        >>> envs = gym.make_vec("Pendulum-v1", num_envs=3, vectorization_mode="sync")
+        >>> obs, info = envs.reset(seed=123)
+        >>> obs
+        array([[ 0.4123625 ,  0.91101986, -0.89235795],
+               [-0.21969503,  0.9755686 ,  0.5717187 ],
+               [-0.59664255,  0.8025071 , -0.01270005]], dtype=float32)
+        >>> envs = DiscretizeObservation(envs, bins=10)
+        >>> envs.single_observation_space
+        Discrete(1000)
+        >>> envs.observation_space
+        MultiDiscrete([1000 1000 1000])
+        >>> obs, info = envs.reset(seed=123)
+        >>> obs
+        array([794, 395, 294])
+        >>> envs.close()
+
+    Example - Discretize the Pendulum observations to a MultiDiscrete space:
+        >>> import gymnasium as gym
+        >>> envs = gym.make_vec("Pendulum-v1", num_envs=3, vectorization_mode="sync")
+        >>> envs = DiscretizeObservation(envs, bins=(3, 5, 7), multidiscrete=True)
+        >>> envs.single_observation_space
+        MultiDiscrete([3 5 7])
+        >>> obs, info = envs.reset(seed=123)
+        >>> obs
+        array([[2, 4, 3],
+               [1, 4, 3],
+               [0, 4, 3]])
+        >>> envs.close()
+    """
+
+    def __init__(
+        self,
+        env: VectorEnv[ObsType, ActType, ArrayType],
+        bins: int | tuple[int, ...],
+        multidiscrete: bool = False,
+    ) -> None:
+        """Constructor for the discretize observation wrapper.
+
+        Args:
+            env: The vector environment to wrap
+            bins: The number of bins for every observation dimension, or a tuple with the number of bins per dimension
+            multidiscrete: If ``True``, each sub-environment uses a ``MultiDiscrete`` space instead of being flattened to ``Discrete``
+        """
+        super().__init__(
+            env,
+            transform_observation.DiscretizeObservation,
+            bins=bins,
+            multidiscrete=multidiscrete,
+        )
