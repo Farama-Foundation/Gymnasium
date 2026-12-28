@@ -141,6 +141,7 @@ def check_vector_wrapper_equivalence(
             (
                 gym.wrappers.vector.VectorizeTransformObservation,
                 gym.wrappers.vector.NormalizeObservation,
+                gym.wrappers.vector.DelayObservation,
             ),
         )
     ):
