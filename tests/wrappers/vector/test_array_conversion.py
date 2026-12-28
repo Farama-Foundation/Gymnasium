@@ -7,6 +7,7 @@ from functools import partial
 import numpy as np
 import pytest
 
+import gymnasium as gym
 from tests.testing_env import GenericTestVectorEnv
 
 array_api_compat = pytest.importorskip("array_api_compat")
@@ -100,6 +101,29 @@ def test_array_conversion_wrapper(env_xp, target_xp):
     # Check that the wrapped environment can render. This implicitly returns None and requires  a
     # None -> None conversion
     wrapped_env.render()
+
+
+@pytest.mark.parametrize("target_xp", installed_modules)
+def test_same_step_final_observations(target_xp):
+    """Convert the final observation only for the environment that reset."""
+    envs = gym.vector.SyncVectorEnv(
+        [
+            lambda: gym.make("CartPole-v1", max_episode_steps=1),
+            lambda: gym.make("CartPole-v1"),
+        ],
+        autoreset_mode=gym.vector.AutoresetMode.SAME_STEP,
+    )
+    envs = ArrayConversion(envs, env_xp=np, target_xp=target_xp)
+    try:
+        # Identical seeds and actions give us a reference for the truncated step.
+        envs.reset(seed=[123, 123])
+        obs, _, _, _, info = envs.step(target_xp.asarray([0, 0]))
+        assert info["_final_obs"][0] and not info["_final_obs"][1]
+        assert array_namespace(info["final_obs"][0]) is module_namespace(target_xp)
+        assert target_xp.all(info["final_obs"][0] == obs[1, ...])
+        assert info["final_obs"][1] is None
+    finally:
+        envs.close()
 
 
 @pytest.mark.parametrize("wrapper_str", ["JaxToNumpy", "JaxToTorch", "NumpyToTorch"])
