@@ -443,6 +443,8 @@ class TaxiEnv(Env):
         return mask
 
     def step(self, a):
+        # a 0-d array is a valid action but can't be used as a dictionary key
+        a = np.asarray(a).item()
         transitions = self.P[self.s][a]
         i = categorical_sample([t[0] for t in transitions], self.np_random)
         p, s, r, t = transitions[i]

@@ -7,6 +7,7 @@ from gymnasium.envs.box2d.lunar_lander import demo_heuristic_lander
 from gymnasium.envs.toy_text import CliffWalkingEnv
 from gymnasium.envs.toy_text.frozen_lake import generate_random_map
 from gymnasium.error import InvalidAction
+from gymnasium.utils.env_checker import data_equivalence
 
 
 def test_lunar_lander_heuristics():
@@ -415,3 +416,17 @@ def test_discrete_action_validation(env_id):
     discrete_action = discrete_env.action_space.sample()
     discrete_env.step(discrete_action)
     discrete_env.close()
+
+
+@pytest.mark.parametrize("env_id", ["FrozenLake-v1", "CliffWalking-v1", "Taxi-v4"])
+def test_toy_text_array_action(env_id):
+    """A 0-d array action, e.g. from a policy network's argmax, acts like the integer."""
+    env = gym.make(env_id, render_mode="ansi")
+    action = np.array(1)
+    assert env.action_space.contains(action)
+
+    env.reset(seed=123)
+    expected = (*env.step(1), env.render())
+    env.reset(seed=123)
+    assert data_equivalence((*env.step(action), env.render()), expected)
+    env.close()
