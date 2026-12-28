@@ -13,6 +13,12 @@ from gymnasium.envs.registration import EnvSpec
 from gymnasium.wrappers import RecordVideo, RenderCollection
 
 
+@pytest.fixture(autouse=True)
+def run_in_tmp_path(tmp_path, monkeypatch):
+    """Write videos to a temporary directory, so tests running in parallel don't share a folder."""
+    monkeypatch.chdir(tmp_path)
+
+
 def test_video_folder_and_filenames(
     video_folder="custom_video_folder", name_prefix="video-prefix"
 ):

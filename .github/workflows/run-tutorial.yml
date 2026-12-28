@@ -5,14 +5,26 @@ on:
   push:
     branches: [ main ]
 
-  # Run tests only for modified tutorials in PRs, or for all tutorials if this workflow is modified
+  # The tutorials rarely break without being changed, so other changes are only tested on main
   pull_request:
+    paths:
+      - 'docs/tutorials/**/*.py'
+      - '.github/workflows/run-tutorial.yml'
+      - 'pyproject.toml'
 
   # Allow manual trigger
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A new push replaces the unfinished run of the same pull request or branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_SYSTEM_PYTHON: 1
 
 jobs:
   test-tutorials:
@@ -35,6 +47,12 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
 
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: true
+        cache-dependency-glob: pyproject.toml
+        cache-suffix: tutorials-${{ matrix.tutorial-group }}
+
     - name: Install dependencies
       run: |
         sudo apt-get update
@@ -43,27 +61,18 @@ jobs:
     - name: Install Gymnasium basics tutorial requirements
       if: matrix.tutorial-group == 'gymnasium_basics'
       run: |
-        pip install ".[mujoco, box2d]"
+        uv pip install ".[mujoco, box2d]"
 
     - name: Install Training Agents tutorial requirements
       if: matrix.tutorial-group == 'training_agents'
       run: |
-        pip install ".[mujoco, toy_text, box2d]" torch seaborn matplotlib pandas tqdm
+        uv pip install --torch-backend cpu ".[mujoco, toy_text, box2d]" torch seaborn matplotlib pandas tqdm
 
     - name: Download the Unitree Go1 model for load_quadruped_model.py
       if: matrix.tutorial-group == 'gymnasium_basics'
       run: |
         git clone --depth 1 --filter=blob:none --sparse https://github.com/google-deepmind/mujoco_menagerie.git
         git -C mujoco_menagerie sparse-checkout set unitree_go1
-
-    - name: Get changed files
-      id: changed-files
-      uses: tj-actions/changed-files@v47
-      with:
-        files: |
-          docs/tutorials/**/*.py
-          .github/workflows/run-tutorial.yml
-      if: github.event_name == 'pull_request'
 
     - name: Patch tutorials
       run: |
@@ -94,25 +103,7 @@ jobs:
         echo "::group::Running tutorials in ${{ matrix.tutorial-group }}"
         mkdir -p test-results
 
-        # Determine which tutorials to test
-        changed_files="${{ steps.changed-files.outputs.all_changed_files }}"
-        if [[ "${{ github.event_name }}" == "pull_request" && " $changed_files " != *" .github/workflows/run-tutorial.yml "* ]]; then
-          # Get the list of modified tutorial files in this group
-          for file in $changed_files; do
-            if [[ $file == docs/tutorials/${{ matrix.tutorial-group }}/* && $file == *.py ]]; then
-              echo $file >> tutorial_files.txt
-            fi
-          done
-
-          # If no tutorials in this group were modified, skip this job
-          if [ ! -f tutorial_files.txt ] || [ ! -s tutorial_files.txt ]; then
-            echo "No tutorials modified in ${{ matrix.tutorial-group }} - skipping"
-            exit 0
-          fi
-        else
-          # Find all Python files in the tutorial group
-          find docs/tutorials/${{ matrix.tutorial-group }} -name "*.py" -type f | sort > tutorial_files.txt
-        fi
+        find docs/tutorials/${{ matrix.tutorial-group }} -name "*.py" -type f | sort > tutorial_files.txt
 
         # Initialize counters
         total=0

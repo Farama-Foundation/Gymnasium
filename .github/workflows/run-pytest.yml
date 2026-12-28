@@ -1,4 +1,5 @@
 name: Run PyTest
+
 on:
   pull_request:
   push:
@@ -8,45 +9,79 @@ on:
 permissions:
   contents: read # to fetch code (actions/checkout)
 
+# A new push replaces the unfinished run of the same pull request or branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_SYSTEM_PYTHON: 1
+
 jobs:
   build-all:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
-        # Keep the full Python matrix on non-PR runs.
-        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11","3.14"]' || '["3.11","3.12","3.13","3.14"]') }}
-        numpy-version: ['==2.0.0', '>=2.1']
-        exclude:
-          - python-version: '3.13'
-            numpy-version: '==2.0.0'
-          - python-version: '3.14'
+        # Pull requests test the oldest and newest supported versions, main tests every Python version
+        python-version: ${{ fromJSON(github.event_name == 'pull_request' && '["3.14"]' || '["3.11","3.12","3.13","3.14"]') }}
+        numpy-version: ['>=2.1']
+        include:
+          - python-version: '3.11'
             numpy-version: '==2.0.0'
     steps:
       - uses: actions/checkout@v7
-      - run: |
-          docker build -f bin/all-py.Dockerfile \
-            --build-arg PYTHON_VERSION="${{ matrix.python-version }}" \
-            --build-arg NUMPY_VERSION="${{ matrix.numpy-version }}" \
-            --tag gymnasium-all-docker .
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+          cache-suffix: all-${{ matrix.python-version }}-${{ matrix.numpy-version }}
+      - name: Install rendering libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y xvfb libegl1 libgl1-mesa-dev libglu1-mesa-dev libosmesa6-dev
+      - name: Install Gymnasium
+        # The CPU build of PyTorch is enough, as CUDA is not available in CI
+        run: uv pip install --torch-backend cpu ".[all]" --group test "numpy${{ matrix.numpy-version }}"
       - name: Run tests
-        run: docker run gymnasium-all-docker pytest tests/*
+        # `auto` only counts the physical cores, which is half of the CPUs available
+        run: xvfb-run -a -s "-screen 0 1024x768x24" pytest -n logical
       - name: Run doctests
-        run: docker run gymnasium-all-docker pytest --doctest-modules gymnasium/
+        run: xvfb-run -a -s "-screen 0 1024x768x24" pytest --doctest-modules gymnasium/
 
   build-necessary:
-    runs-on:
-      ubuntu-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         python-version: ['3.11', '3.15']
     steps:
       - uses: actions/checkout@v7
-      - run: |
-           docker build -f bin/necessary-py.Dockerfile \
-             --build-arg PYTHON_VERSION="${{ matrix.python-version }}" \
-             --tag gymnasium-necessary-docker .
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          allow-prereleases: true
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: pyproject.toml
+          cache-suffix: necessary-${{ matrix.python-version }}
+      - name: Install Gymnasium
+        run: uv pip install . --group test
       - name: Run tests
-        run: |
-           docker run gymnasium-necessary-docker pytest tests/test_core.py tests/envs/test_envs.py tests/spaces
+        run: pytest tests/test_core.py tests/envs/test_envs.py tests/spaces
+
+  # The check to require in the branch rules, as its name does not depend on the versions tested
+  tests-pass:
+    if: always()
+    needs: [build-all, build-necessary]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check that every test job passed
+        run: test "${{ needs.build-all.result }}" = success && test "${{ needs.build-necessary.result }}" = success

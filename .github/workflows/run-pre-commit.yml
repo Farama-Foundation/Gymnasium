@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read # to fetch code (actions/checkout)
 
+# A new push replaces the unfinished run of the same pull request or branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   pre-commit:
     runs-on: ubuntu-latest

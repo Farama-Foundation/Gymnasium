@@ -57,7 +57,7 @@ We use Sphinx-Gallery to build the tutorials inside the `docs/tutorials` directo
 
 To convert Jupyter Notebooks to the python tutorials you can use [this script](https://gist.github.com/mgoulao/f07f5f79f6cd9a721db8a34bba0a19a7).
 
-Tutorials are not executed during the documentation build (the `filename_pattern` option in `docs/conf.py` is disabled), so the rendered pages show the code without outputs or plots. Instead, the `Run Tutorials` workflow (`.github/workflows/run-tutorial.yml`) runs each modified tutorial on pull requests, with fewer training iterations.
+Tutorials are not executed during the documentation build (the `filename_pattern` option in `docs/conf.py` is disabled), so the rendered pages show the code without outputs or plots. Instead, the `Run Tutorials` workflow (`.github/workflows/run-tutorial.yml`) runs all the tutorials with fewer training iterations, on `main` and on pull requests that change a tutorial or `pyproject.toml`.
 
 ## Testing the Documentation
 

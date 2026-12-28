@@ -3,10 +3,6 @@
 import numpy as np
 import pytest
 
-pytest.skip(
-    "Github CI is running forever for the tests in this file.", allow_module_level=True
-)
-
 jax = pytest.importorskip("jax")
 import jax.numpy as jnp  # noqa: E402
 import jax.random as jrng  # noqa: E402
@@ -120,7 +116,14 @@ def test_vmap(env_class):
 def test_equal_episode_length(vectorization_mode: str):
     """Tests that the number of steps in an episode is the same."""
 
-    env = gym.make_vec("phys2d/Pendulum-v0", 2, vectorization_mode=vectorization_mode)
+    # JAX is multithreaded, so forking the worker processes (the Linux default before Python 3.14) deadlocks
+    vector_kwargs = {"context": "spawn"} if vectorization_mode == "async" else None
+    env = gym.make_vec(
+        "phys2d/Pendulum-v0",
+        2,
+        vectorization_mode=vectorization_mode,
+        vector_kwargs=vector_kwargs,
+    )
     # By default, the total number of steps per episode is 200
 
     expected_dones = [199, 399, 599, 799, 999]
@@ -143,3 +146,5 @@ def test_equal_episode_length(vectorization_mode: str):
 
         if done:
             env.step(actions)
+
+    env.close()
