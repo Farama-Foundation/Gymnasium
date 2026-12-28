@@ -57,6 +57,10 @@ VECTOR_ACTION_WRAPPERS: dict[str, list[tuple[dict[str, Any], gym.Space]]] = {
     ],
     "ClipAction": [({}, BOX_ACTION_SPACE)],
     "RescaleAction": [({"min_action": 0.0, "max_action": 2.0}, BOX_ACTION_SPACE)],
+    "StickyAction": [
+        ({"repeat_action_probability": 0.5}, BOX_ACTION_SPACE),
+        ({"repeat_action_probability": 0.5}, DICT_ACTION_SPACE),
+    ],
 }
 
 
