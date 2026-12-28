@@ -84,6 +84,7 @@ For next-step autoreset, reward wrappers return the reward of a sub-environment'
 .. autoclass:: gymnasium.wrappers.vector.TransformAction
 .. autoclass:: gymnasium.wrappers.vector.ClipAction
 .. autoclass:: gymnasium.wrappers.vector.RescaleAction
+.. autoclass:: gymnasium.wrappers.vector.DiscretizeAction
 ```
 
 ## Implemented reward wrappers
