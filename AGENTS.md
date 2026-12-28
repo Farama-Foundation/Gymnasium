@@ -102,3 +102,4 @@ cd docs && pip install -r requirements.txt && python _scripts/gen_mds.py && make
 - Google-style docstrings (enforced by ruff rule D).
 - Formatting and linting with ruff. Type checking with `ty` (not mypy); see `[tool.ty]` in `pyproject.toml`.
 - Environment IDs always end in a version (`CartPole-v1`). Any change that would affect reproducibility of RL experiments requires a new version.
+- Use version tags for external actions in `uses:`. Prefer floating tags such as `actions/checkout@v7` or `pypa/cibuildwheel@v4.3`. Use a full release tag when no floating tag is available. Avoid commit SHAs and branches.
