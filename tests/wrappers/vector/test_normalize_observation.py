@@ -279,3 +279,18 @@ def test_staggered_autoreset(
 
     vec_env.close()
     raw_env.close()
+
+
+@pytest.mark.parametrize(
+    "kwargs, dtype", [({}, np.float32), ({"rms_dtype": np.float64}, np.float64)]
+)
+def test_rms_dtype(kwargs, dtype):
+    """``rms_dtype`` sets the dtype of the statistics, the observations stay float32."""
+    vec_env = SyncVectorEnv([create_env, create_env])
+    vec_env = wrappers.vector.NormalizeObservation(vec_env, **kwargs)
+    vec_env.reset(seed=123)
+    obs, *_ = vec_env.step(vec_env.action_space.sample())
+
+    assert vec_env.obs_rms.mean.dtype == vec_env.obs_rms.var.dtype == dtype
+    assert obs.dtype == np.float32
+    vec_env.close()

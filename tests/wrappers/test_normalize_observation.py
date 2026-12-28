@@ -93,3 +93,26 @@ def test_invalid_epsilon_is_rejected(epsilon):
 @pytest.mark.parametrize("epsilon", [1e-8, 1e-4, 1.0])
 def test_positive_epsilon_is_accepted(epsilon):
     assert NormalizeObservation(GenericTestEnv(), epsilon=epsilon).epsilon == epsilon
+
+
+@pytest.mark.parametrize(
+    "kwargs, dtype", [({}, np.float32), ({"rms_dtype": np.float64}, np.float64)]
+)
+def test_rms_dtype(kwargs, dtype):
+    """``rms_dtype`` sets the statistics' dtype, only float64 still moves after many samples."""
+    env = GenericTestEnv(
+        observation_space=spaces.Box(-np.inf, np.inf, (1,), np.float32),
+        reset_func=lambda self, seed=None, options=None: (np.float32([100]), {}),
+        step_func=lambda self, action: (np.float32([101]), 0.0, False, False, {}),
+    )
+    env = NormalizeObservation(env, **kwargs)
+    assert env.obs_rms.mean.dtype == env.obs_rms.var.dtype == dtype
+
+    env.reset()
+    env.obs_rms.count = 1e9
+    prev_mean = env.obs_rms.mean.copy()
+    obs, *_ = env.step(env.action_space.sample())
+
+    assert obs.dtype == np.float32
+    assert np.all(env.obs_rms.mean > prev_mean) == (dtype == np.float64)
+    env.close()
