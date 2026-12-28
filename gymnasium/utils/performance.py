@@ -28,13 +28,15 @@ def benchmark_step(
         target_duration: the duration of the benchmark in seconds (note: it will go slightly over it).
         seed: seeds the environment and action sampled.
 
-    Returns: the average steps per second.
+    Returns:
+        The average steps per second. The measurement includes action sampling and any
+        resets performed during the benchmark.
     """
     steps = 0
     end = 0.0
     env.reset(seed=seed)
     env.action_space.sample()
-    start = time.time()
+    start = time.perf_counter()
 
     while True:
         steps += 1
@@ -44,7 +46,7 @@ def benchmark_step(
         if terminal or truncated:
             env.reset()
 
-        end = time.time()
+        end = time.perf_counter()
         if end - start > target_duration:
             break
 
@@ -66,7 +68,8 @@ def benchmark_vector_step(
         seed: Seed for the environment and action space.
 
     Returns:
-        The number of individual environment steps per second.
+        The number of individual environment steps per second. The measurement includes
+        action sampling and any resets performed during the benchmark.
     """
     env.action_space.seed(seed)
     # Some environments lazily initialize during their first reset.
@@ -78,7 +81,7 @@ def benchmark_vector_step(
 
     steps = 0
     end = 0.0
-    start = time.time()
+    start = time.perf_counter()
     autoreset_mode = env.metadata.get("autoreset_mode", AutoresetMode.NEXT_STEP)
     previous_done = np.zeros(env.num_envs, dtype=np.bool_)
 
@@ -96,7 +99,7 @@ def benchmark_vector_step(
             if np.any(done):
                 env.reset(options={"reset_mask": done})
 
-        end = time.time()
+        end = time.perf_counter()
         if end - start > target_duration:
             break
 
@@ -117,13 +120,13 @@ def benchmark_init(
     """
     inits = 0
     end = 0.0
-    start = time.time()
+    start = time.perf_counter()
     while True:
         inits += 1
         env = env_lambda()
         env.reset(seed=seed)
 
-        end = time.time()
+        end = time.perf_counter()
         if end - start > target_duration:
             break
     length = end - start
@@ -151,12 +154,12 @@ def benchmark_render(
 
     renders = 0
     end = 0.0
-    start = time.time()
+    start = time.perf_counter()
     while True:
         renders += 1
         env.render()
 
-        end = time.time()
+        end = time.perf_counter()
         if end - start > target_duration:
             break
     length = end - start

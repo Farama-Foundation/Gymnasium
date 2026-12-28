@@ -21,7 +21,7 @@ def test_benchmark_vector_step(autoreset_mode, expected_steps_per_second, monkey
         autoreset_mode=autoreset_mode,
     )
     timestamps = iter([0.0, 0.0, 1.0])
-    monkeypatch.setattr(performance.time, "time", lambda: next(timestamps))
+    monkeypatch.setattr(performance.time, "perf_counter", lambda: next(timestamps))
 
     try:
         assert (
@@ -32,9 +32,14 @@ def test_benchmark_vector_step(autoreset_mode, expected_steps_per_second, monkey
         env.close()
 
 
-def mock_time(monkeypatch):
+def mock_perf_counter(monkeypatch):
     timestamps = iter([0.0, 0.0, 1.0, 1.0])
-    monkeypatch.setattr(performance.time, "time", lambda: next(timestamps, 1.0))
+    monkeypatch.setattr(performance.time, "perf_counter", lambda: next(timestamps, 1.0))
+    monkeypatch.setattr(
+        performance.time,
+        "time",
+        Mock(side_effect=AssertionError("benchmark should use perf_counter")),
+    )
 
 
 @pytest.mark.parametrize(("terminated", "truncated"), [(True, False), (False, True)])
@@ -44,7 +49,7 @@ def test_benchmark_step_resets_finished_env(monkeypatch, terminated, truncated):
         (None, 0.0, False, False, {}),
         (None, 0.0, terminated, truncated, {}),
     ]
-    mock_time(monkeypatch)
+    mock_perf_counter(monkeypatch)
 
     assert performance.benchmark_step(env, target_duration=0, seed=123) == 2
     assert env.reset.call_args_list == [call(seed=123), call()]
@@ -54,7 +59,7 @@ def test_benchmark_step_resets_finished_env(monkeypatch, terminated, truncated):
 def test_benchmark_init(monkeypatch):
     envs = [Mock(), Mock()]
     env_lambda = Mock(side_effect=envs)
-    mock_time(monkeypatch)
+    mock_perf_counter(monkeypatch)
 
     assert performance.benchmark_init(env_lambda, target_duration=0, seed=123) == 2
     for env in envs:
@@ -63,7 +68,7 @@ def test_benchmark_init(monkeypatch):
 
 def test_benchmark_render(monkeypatch):
     env = Mock()
-    mock_time(monkeypatch)
+    mock_perf_counter(monkeypatch)
 
     assert performance.benchmark_render(env, target_duration=0, seed=123) == 2
     env.reset.assert_called_once_with(seed=123)
@@ -73,7 +78,7 @@ def test_benchmark_render(monkeypatch):
 def test_benchmark_render_with_registered_env(monkeypatch):
     """Environments with the `OrderEnforcing` wrapper must be reset before they can be rendered."""
     env = gym.make("CartPole-v1", render_mode="rgb_array")
-    mock_time(monkeypatch)
+    mock_perf_counter(monkeypatch)
 
     try:
         assert performance.benchmark_render(env, target_duration=0) == 2
