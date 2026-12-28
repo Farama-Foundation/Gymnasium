@@ -2,12 +2,17 @@ import pickle
 import re
 import warnings
 
+import numpy as np
 import pytest
 
 import gymnasium as gym
 from gymnasium.envs.registration import EnvSpec
 from gymnasium.utils.env_checker import check_env, data_equivalence
-from tests.envs.utils import all_testing_env_specs, all_testing_initialised_envs
+from tests.envs.utils import (
+    all_testing_env_specs,
+    all_testing_initialised_envs,
+    gym_testing_env_specs,
+)
 
 # This runs a smoketest on each official registered env. We may want
 # to try also running environments which are not officially registered envs.
@@ -175,3 +180,40 @@ def test_pickle_env(env: gym.Env):
 
     env.close()
     pickled_env.close()
+
+
+@pytest.mark.parametrize(
+    "env_id",
+    [
+        env.spec.id
+        for env in all_testing_initialised_envs
+        if env.spec in gym_testing_env_specs
+        and isinstance(env.action_space, gym.spaces.Discrete)
+    ],
+)
+def test_discrete_env_array_action(env_id: str):
+    """Check that an array action, e.g., from `NumpyToTorch`, gives the same step as the `int` action."""
+    env = gym.make(env_id)
+
+    for action in range(env.action_space.n):
+        env.reset(seed=SEED)
+        int_step = env.step(action)
+        env.reset(seed=SEED)
+        array_step = env.step(np.array(action))
+
+        assert data_equivalence(int_step, array_step, exact=True)
+
+    env.close()
+
+
+@pytest.mark.parametrize("env_id", ["FrozenLake-v1", "CliffWalking-v1", "Taxi-v4"])
+def test_toy_text_action_not_in_space(env_id: str):
+    """Check that 1.7 and `np.array([1])` still raise an error instead of being converted to 1."""
+    env = gym.make(env_id)
+    env.reset(seed=SEED)
+
+    for action in (1.7, np.array(1.7), np.array([1])):
+        with pytest.raises((KeyError, TypeError)):
+            env.step(action)
+
+    env.close()

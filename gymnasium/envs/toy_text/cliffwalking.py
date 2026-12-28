@@ -202,6 +202,9 @@ class CliffWalkingEnv(Env):
         return outcomes
 
     def step(self, a):
+        # Actions from `NumpyToTorch` or a policy can be arrays, which can't be dictionary keys
+        if isinstance(a, np.ndarray) and a.ndim == 0:
+            a = a.item()
         transitions = self.P[self.s][a]
         i = categorical_sample([t[0] for t in transitions], self.np_random)
         p, s, r, t = transitions[i]

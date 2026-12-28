@@ -249,6 +249,10 @@ For GridWorld, we need to:
         Returns:
             tuple: (observation, reward, terminated, truncated, info)
         """
+        # The action can be a NumPy array, which can't be a dictionary key
+        if isinstance(action, np.ndarray) and action.ndim == 0:
+            action = action.item()
+
         # Map the discrete action (0-3) to a movement direction
         direction = self._action_to_direction[action]
 
@@ -331,6 +335,8 @@ class GridWorldEnv(gym.Env):
         return self._get_obs(), self._get_info()
 
     def step(self, action):
+        if isinstance(action, np.ndarray) and action.ndim == 0:
+            action = action.item()
         direction = self._action_to_direction[action]
         self._agent_location = np.clip(
             self._agent_location + direction, 0, self.size - 1
