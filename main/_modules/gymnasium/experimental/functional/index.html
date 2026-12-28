@@ -464,7 +464,7 @@
 <span class="sd">     * reward: returns the reward for a given (state, action, next_state) tuple</span>
 <span class="sd">     * terminal: returns whether a given state is terminal</span>
 <span class="sd">     * state_info: optional, returns a dict of info about a given state</span>
-<span class="sd">     * step_info: optional, returns a dict of info about a given (state, action, next_state) tuple</span>
+<span class="sd">     * transition_info: optional, returns a dict of info about a given (state, action, next_state) tuple</span>
 
 <span class="sd">    The class-based structure serves the purpose of allowing environment constants to be defined in the class,</span>
 <span class="sd">    and then using them by name in the code itself.</span>
@@ -559,7 +559,7 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">reward</span> <span class="o">=</span> <span class="n">func</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">reward</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">terminal</span> <span class="o">=</span> <span class="n">func</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">terminal</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">state_info</span> <span class="o">=</span> <span class="n">func</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">state_info</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">step_info</span> <span class="o">=</span> <span class="n">func</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">transition_info</span><span class="p">)</span></div>
+        <span class="bp">self</span><span class="o">.</span><span class="n">transition_info</span> <span class="o">=</span> <span class="n">func</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">transition_info</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="FuncEnv.render_image">

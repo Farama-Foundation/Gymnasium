@@ -17,7 +17,7 @@ A functional env consists of the following functions (in this case, instance met
 > * reward: returns the reward for a given (state, action, next_state) tuple
 > * terminal: returns whether a given state is terminal
 > * state_info: optional, returns a dict of info about a given state
-> * step_info: optional, returns a dict of info about a given (state, action, next_state) tuple
+> * transition_info: optional, returns a dict of info about a given (state, action, next_state) tuple
 
 The class-based structure serves the purpose of allowing environment constants to be defined in the class,
 and then using them by name in the code itself.
