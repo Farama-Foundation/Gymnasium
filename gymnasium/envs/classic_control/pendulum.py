@@ -154,8 +154,8 @@ class PendulumEnv(gym.Env):
         else:
             # Note that if you use custom reset bounds, it may lead to out-of-bound
             # state/observations.
-            x = options.get("x_init") if "x_init" in options else DEFAULT_X
-            y = options.get("y_init") if "y_init" in options else DEFAULT_Y
+            x = options.get("x_init", DEFAULT_X)
+            y = options.get("y_init", DEFAULT_Y)
             x = utils.verify_number_and_cast(x)
             y = utils.verify_number_and_cast(y)
             high = np.array([x, y])
