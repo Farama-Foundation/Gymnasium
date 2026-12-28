@@ -627,7 +627,7 @@ dtype('float64')
   * **env** – The vector environment to wrap
   * **dtype** – The new dtype of the observation
 
-### *class* gymnasium.wrappers.vector.NormalizeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ndarray, [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], epsilon: float = 1e-8)
+### *class* gymnasium.wrappers.vector.NormalizeObservation(env: [VectorEnv](../vector.md#gymnasium.vector.VectorEnv)[ndarray, [ActType](../typing.md#gymnasium.core.ActType), [ArrayType](../typing.md#gymnasium.vector.vector_env.ArrayType)], epsilon: float = 1e-8, rms_dtype: type[floating] | dtype = np.float32)
 
 This wrapper will normalize observations s.t. each coordinate is centered with unit variance.
 
@@ -678,6 +678,9 @@ Example with the normalize observation wrapper:
 * **Parameters:**
   * **env** ([*Env*](../env.md#gymnasium.Env)) – The environment to apply the wrapper
   * **epsilon** – A stability parameter that is used when scaling the observations.
+  * **rms_dtype** – The initial dtype of the running mean and variance in `obs_rms`. With `np.float32` observations,
+    `np.float32` statistics stop changing after many steps, and `np.float64` statistics keep the precision.
+    `np.float64` observations always give `np.float64` statistics.
 * **Raises:**
   [**InvalidBound**](../utils.md#gymnasium.error.InvalidBound) – If `epsilon` is not finite and strictly positive.
 

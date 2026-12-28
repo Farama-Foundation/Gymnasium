@@ -505,20 +505,26 @@
 
     <span class="n">single_observation_space</span><span class="p">:</span> <span class="n">Box</span>  <span class="c1"># f32</span>
     <span class="n">observation_space</span><span class="p">:</span> <span class="n">Box</span>  <span class="c1"># f32</span>
-    <span class="n">obs_rms</span><span class="p">:</span> <span class="n">RunningMeanStd</span>  <span class="c1"># f32</span>
+    <span class="n">obs_rms</span><span class="p">:</span> <span class="n">RunningMeanStd</span>  <span class="c1"># f32 by default</span>
     <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span>
     <span class="n">_update_running_mean</span><span class="p">:</span> <span class="nb">bool</span>
 
     <span class="n">autoreset_mode</span><span class="p">:</span> <span class="n">AutoresetMode</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">env</span><span class="p">:</span> <span class="n">VectorEnv</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ActType</span><span class="p">,</span> <span class="n">ArrayType</span><span class="p">],</span> <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-8</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">env</span><span class="p">:</span> <span class="n">VectorEnv</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">ActType</span><span class="p">,</span> <span class="n">ArrayType</span><span class="p">],</span>
+        <span class="n">epsilon</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1e-8</span><span class="p">,</span>
+        <span class="n">rms_dtype</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">floating</span><span class="p">]</span> <span class="o">|</span> <span class="n">np</span><span class="o">.</span><span class="n">dtype</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""This wrapper will normalize observations s.t. each coordinate is centered with unit variance.</span>
 
 <span class="sd">        Args:</span>
 <span class="sd">            env (Env): The environment to apply the wrapper</span>
 <span class="sd">            epsilon: A stability parameter that is used when scaling the observations.</span>
+<span class="sd">            rms_dtype: The initial dtype of the running mean and variance in :attr:`obs_rms`. With ``np.float32`` observations,</span>
+<span class="sd">                ``np.float32`` statistics stop changing after many steps, and ``np.float64`` statistics keep the precision.</span>
+<span class="sd">                ``np.float64`` observations always give ``np.float64`` statistics.</span>
 
 <span class="sd">        Raises:</span>
 <span class="sd">            InvalidBound: If ``epsilon`` is not finite and strictly positive.</span>
@@ -531,7 +537,10 @@
                 <span class="sa">f</span><span class="s2">"`epsilon` should be strictly positive and finite. Received </span><span class="si">{</span><span class="n">epsilon</span><span class="si">}</span><span class="s2">"</span>
             <span class="p">)</span>
 
-        <span class="n">gym</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">RecordConstructorArgs</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">epsilon</span><span class="o">=</span><span class="n">epsilon</span><span class="p">)</span>
+        <span class="c1"># Records the dtype's string form, as NumPy types are not json serialisable for `EnvSpec.to_json`</span>
+        <span class="n">gym</span><span class="o">.</span><span class="n">utils</span><span class="o">.</span><span class="n">RecordConstructorArgs</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span>
+            <span class="bp">self</span><span class="p">,</span> <span class="n">epsilon</span><span class="o">=</span><span class="n">epsilon</span><span class="p">,</span> <span class="n">rms_dtype</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dtype</span><span class="p">(</span><span class="n">rms_dtype</span><span class="p">))</span>
+        <span class="p">)</span>
         <span class="c1"># Skips `VectorObservationWrapper.__init__` as it rejects same-step autoreset, supported by `step` normalizing `info["final_obs"]`</span>
         <span class="n">VectorWrapper</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
 
@@ -559,7 +568,7 @@
 
         <span class="bp">self</span><span class="o">.</span><span class="n">obs_rms</span> <span class="o">=</span> <span class="n">RunningMeanStd</span><span class="p">(</span>
             <span class="n">shape</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">single_observation_space</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span>
-            <span class="n">dtype</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">single_observation_space</span><span class="o">.</span><span class="n">dtype</span><span class="p">,</span>
+            <span class="n">dtype</span><span class="o">=</span><span class="n">rms_dtype</span><span class="p">,</span>
         <span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">epsilon</span> <span class="o">=</span> <span class="n">epsilon</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_update_running_mean</span> <span class="o">=</span> <span class="kc">True</span>

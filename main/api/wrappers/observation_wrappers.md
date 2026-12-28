@@ -319,7 +319,7 @@ Change logs:
   * **env** ([*Env*](../env.md#gymnasium.Env)) – The environment to apply the wrapper
   * **skip** – The number of frames to skip
 
-### *class* gymnasium.wrappers.NormalizeObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], epsilon: float = 1e-8)
+### *class* gymnasium.wrappers.NormalizeObservation(env: [Env](../env.md#gymnasium.Env)[[ObsType](../typing.md#gymnasium.core.ObsType), [ActType](../typing.md#gymnasium.core.ActType)], epsilon: float = 1e-8, rms_dtype: type[floating] | dtype = np.float32)
 
 Normalizes observations to be centered at the mean with unit variance.
 
@@ -360,10 +360,14 @@ Change logs:
 : * v0.21.0 - Initially add
   * v1.0.0 - Add update_running_mean attribute to allow disabling of updating the running mean / standard, particularly useful for evaluation time.
     : Casts all observations to np.float32 and sets the observation space with low/high of -np.inf and np.inf and dtype as np.float32
+  * v1.5.0 - Add rms_dtype argument for the dtype of the running mean and variance
 
 * **Parameters:**
   * **env** ([*Env*](../env.md#gymnasium.Env)) – The environment to apply the wrapper
   * **epsilon** – A stability parameter that is used when scaling the observations.
+  * **rms_dtype** – The initial dtype of the running mean and variance in `obs_rms`. With `np.float32` observations,
+    `np.float32` statistics stop changing after many steps, and `np.float64` statistics keep the precision.
+    `np.float64` observations always give `np.float64` statistics.
 * **Raises:**
   [**InvalidBound**](../utils.md#gymnasium.error.InvalidBound) – If `epsilon` is not finite and strictly positive.
 
