@@ -56,7 +56,7 @@ class PlayableGame:
     original_video_size: tuple[int, int]
     video_size: tuple[int, int]
     screen: Surface
-    pressed_keys: list[int]
+    pressed_keys: set[int]
     running: bool
 
     def __init__(
