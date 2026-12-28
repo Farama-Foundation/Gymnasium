@@ -5,6 +5,7 @@ import itertools
 import pickle
 from typing import Any, NamedTuple
 
+import numpy as np
 import pytest
 
 import gymnasium
@@ -14,7 +15,11 @@ array_api_extra = pytest.importorskip("array_api_extra")
 
 from array_api_compat import array_namespace, is_array_api_obj  # noqa: E402
 
-from gymnasium.wrappers import ArrayConversion  # noqa: E402
+from gymnasium.wrappers import (  # noqa: E402
+    ArrayConversion,
+    HumanRendering,
+    RecordVideo,
+)
 from gymnasium.wrappers.array_conversion import (  # noqa: E402
     array_conversion,
     module_namespace,
@@ -293,11 +298,59 @@ def test_array_conversion_string_options_and_info(env_xp, target_xp):
 @pytest.mark.parametrize("target_xp", installed_modules)
 def test_array_conversion_ansi_render(target_xp):
     """Keep a real environment's ANSI rendering instead of a generator repr."""
-    import numpy as np
-
     with gymnasium.make("FrozenLake-v1", render_mode="ansi") as env:
         wrapped_env = ArrayConversion(env, env_xp=np, target_xp=target_xp)
         wrapped_env.reset(seed=123)
         expected = env.render()
         assert isinstance(expected, str) and "S" in expected
         assert wrapped_env.render() == expected
+
+
+@pytest.mark.parametrize("target_xp", installed_modules)
+def test_array_conversion_rgb_array_render(target_xp):
+    """Frames are converted to the target framework, like observations."""
+    with gymnasium.make("CartPole-v1", render_mode="rgb_array") as env:
+        wrapped_env = ArrayConversion(env, env_xp=np, target_xp=target_xp)
+        wrapped_env.reset(seed=123)
+        frame = wrapped_env.render()
+        assert array_namespace(frame) is module_namespace(target_xp)
+        assert np.array_equal(array_conversion(frame, xp=np), env.render())
+
+
+@pytest.mark.parametrize("target_xp", installed_modules)
+@pytest.mark.parametrize("writeable", [True, False])
+def test_array_conversion_flipped_array(target_xp, writeable):
+    """Arrays with negative strides, such as MuJoCo's rendered frames, can be converted."""
+    value = np.arange(24, dtype=np.uint8).reshape(2, 4, 3)[::-1]
+    value.flags.writeable = writeable
+    converted = array_conversion(value, xp=module_namespace(target_xp))
+    assert array_namespace(converted) is module_namespace(target_xp)
+    assert np.array_equal(array_conversion(converted, xp=np), value)
+
+
+@pytest.mark.parametrize("target_xp", installed_modules)
+@pytest.mark.parametrize("render_mode", ["rgb_array", "rgb_array_list"])
+def test_array_conversion_rendering_wrappers(target_xp, render_mode, tmp_path):
+    """`RecordVideo` and `HumanRendering` accept frames of any framework."""
+    pytest.importorskip("moviepy")
+    pytest.importorskip("pygame")
+
+    env = gymnasium.make("CartPole-v1", render_mode=render_mode)
+    env = ArrayConversion(env, env_xp=np, target_xp=target_xp)
+    env = RecordVideo(env, str(tmp_path), episode_trigger=lambda _: True)
+    env.reset(seed=123)
+    env.step(target_xp.asarray(0))
+    assert len(env.recorded_frames) == 2
+    # In list mode, `RecordVideo.render` also records the frames that it returns
+    frames = env.render()
+    assert all(isinstance(frame, np.ndarray) for frame in env.recorded_frames)
+    frame = frames[-1] if render_mode == "rgb_array_list" else frames
+    assert array_namespace(frame) is module_namespace(target_xp)
+    env.close()
+    assert [path.name for path in tmp_path.iterdir()] == ["rl-video-episode-0.mp4"]
+
+    env = gymnasium.make("CartPole-v1", render_mode=render_mode)
+    env = HumanRendering(ArrayConversion(env, env_xp=np, target_xp=target_xp))
+    env.reset(seed=123)
+    env.step(target_xp.asarray(0))
+    env.close()

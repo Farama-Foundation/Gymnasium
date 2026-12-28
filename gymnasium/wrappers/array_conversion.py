@@ -113,6 +113,10 @@ def _array_api_array_conversion(
 ) -> Array:
     """Convert an Array API compatible array to the specified xp module array type."""
     device = device if not is_numpy_namespace(xp) else "cpu"
+    if isinstance(value, np.ndarray) and any(stride < 0 for stride in value.strides):
+        # Neither torch nor jax can import negative strides, which flipped arrays such as
+        # MuJoCo's rendered frames have
+        value = value.copy()
     try:
         return xp.from_dlpack(value, device=device)
     except TypeError:
@@ -271,7 +275,7 @@ class ArrayConversion(gym.Wrapper, gym.utils.RecordConstructorArgs):
         )
 
     def render(self) -> RenderFrame | list[RenderFrame] | None:
-        """Returns the rendered frames as an xp Array."""
+        """Returns the rendered frames as target xp arrays, leaving text and ``None`` unchanged."""
         return array_conversion(self.env.render(), self._target_xp, self._target_device)
 
     def __getstate__(self):

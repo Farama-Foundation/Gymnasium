@@ -16,6 +16,7 @@ from gymnasium.error import DependencyNotInstalled
 from gymnasium.logger import warn
 from gymnasium.vector import VectorEnv, VectorWrapper
 from gymnasium.vector.vector_env import ArrayType
+from gymnasium.wrappers.rendering import _frame_to_numpy
 
 if TYPE_CHECKING:
     import pygame
@@ -117,8 +118,9 @@ class HumanRendering(
 
         assert subenv_renders is not None
         assert len(subenv_renders) == self.num_envs
+        subenv_renders = [_frame_to_numpy(render) for render in subenv_renders]
         assert all(isinstance(render, np.ndarray) for render in subenv_renders), (
-            f"Expected `env.render()` to return a numpy array, actually returned {[type(render) for render in subenv_renders]}"
+            f"Expected `env.render()` to return arrays, actually returned {[type(render) for render in subenv_renders]}"
         )
 
         subenv_renders = np.array(subenv_renders, dtype=np.uint8)
@@ -410,6 +412,7 @@ class RecordVideo(
 
         if self.record_first_only:
             envs_frame = [envs_frame[0]]
+        envs_frame = [_frame_to_numpy(frame) for frame in envs_frame]
 
         if self.frame_cols == -1 or self.frame_rows == -1:
             n_frames = len(envs_frame)

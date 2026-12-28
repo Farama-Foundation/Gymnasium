@@ -6,7 +6,13 @@ from types import ModuleType
 from typing import Any
 
 import gymnasium as gym
-from gymnasium.core import ActType, ObsType, WrapperActType, WrapperObsType
+from gymnasium.core import (
+    ActType,
+    ObsType,
+    RenderFrame,
+    WrapperActType,
+    WrapperObsType,
+)
 from gymnasium.vector import VectorEnv, VectorWrapper
 from gymnasium.wrappers.array_conversion import (
     Device,
@@ -111,6 +117,12 @@ class ArrayConversion(
             self.env.reset(seed=seed, options=options),
             xp=self._target_xp,
             device=self._target_device,
+        )
+
+    def render(self) -> tuple[RenderFrame, ...] | None:
+        """Returns the rendered frames as target xp arrays, leaving text and ``None`` unchanged."""
+        return array_conversion(
+            self.env.render(), xp=self._target_xp, device=self._target_device
         )
 
     def __getstate__(self) -> dict[str, Any]:

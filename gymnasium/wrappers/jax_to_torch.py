@@ -53,7 +53,7 @@ class JaxToTorch(ArrayConversion):
     A vector version of the wrapper exists, :class:`gymnasium.wrappers.vector.JaxToTorch`.
 
     Note:
-        For ``rendered`` this is returned as a NumPy array not a pytorch Tensor.
+        Frames returned by ``render`` are also converted to PyTorch Tensors.
 
     Example:
         >>> import torch                                                # doctest: +SKIP

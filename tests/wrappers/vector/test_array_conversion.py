@@ -7,13 +7,21 @@ from functools import partial
 import numpy as np
 import pytest
 
+import gymnasium as gym
 from tests.testing_env import GenericTestVectorEnv
 
 array_api_compat = pytest.importorskip("array_api_compat")
 from array_api_compat import array_namespace  # noqa: E402
 
-from gymnasium.wrappers.array_conversion import module_namespace  # noqa: E402
-from gymnasium.wrappers.vector import ArrayConversion  # noqa: E402
+from gymnasium.wrappers.array_conversion import (  # noqa: E402
+    array_conversion,
+    module_namespace,
+)
+from gymnasium.wrappers.vector import (  # noqa: E402
+    ArrayConversion,
+    HumanRendering,
+    RecordVideo,
+)
 
 # Define available modules
 installed_modules = []
@@ -159,3 +167,41 @@ def test_specialized_wrappers(wrapper_str: str):
     # Check that the wrapped environment can render. This implicitly returns None and requires a
     # None -> None conversion
     wrapped_env.render()
+
+
+@pytest.mark.parametrize("target_xp", installed_modules)
+def test_array_conversion_render(target_xp):
+    """Each sub-environment's frame is converted to the target framework."""
+    envs = gym.make_vec("CartPole-v1", num_envs=2, render_mode="rgb_array")
+    wrapped_envs = ArrayConversion(envs, env_xp=np, target_xp=target_xp)
+    wrapped_envs.reset(seed=123)
+    frames = wrapped_envs.render()
+    assert len(frames) == 2
+    for frame, expected in zip(frames, envs.render(), strict=True):
+        assert array_namespace(frame) is module_namespace(target_xp)
+        assert np.array_equal(array_conversion(frame, xp=np), expected)
+    wrapped_envs.close()
+
+
+@pytest.mark.parametrize("target_xp", installed_modules)
+def test_array_conversion_rendering_wrappers(target_xp, tmp_path):
+    """`RecordVideo` and `HumanRendering` accept frames of any framework."""
+    pytest.importorskip("moviepy")
+    pytest.importorskip("pygame")
+    pytest.importorskip("cv2")
+
+    def make_envs():
+        envs = gym.make_vec("CartPole-v1", num_envs=2, render_mode="rgb_array")
+        return ArrayConversion(envs, env_xp=np, target_xp=target_xp)
+
+    envs = RecordVideo(make_envs(), str(tmp_path), episode_trigger=lambda _: True)
+    envs.reset(seed=123)
+    envs.step(target_xp.asarray([0, 1]))
+    assert len(envs.recorded_frames) == 2
+    envs.close()
+    assert [path.name for path in tmp_path.iterdir()] == ["rl-video-episode-0.mp4"]
+
+    envs = HumanRendering(make_envs())
+    envs.reset(seed=123)
+    envs.step(target_xp.asarray([0, 1]))
+    envs.close()
