@@ -15,6 +15,7 @@ from gymnasium.wrappers.vector.vectorize_action import (
     VectorizeTransformAction,
 )
 from gymnasium.wrappers.vector.vectorize_observation import (
+    AddRenderObservation,
     DtypeObservation,
     FilterObservation,
     FlattenObservation,
@@ -47,7 +48,7 @@ __all__ = [
     "RescaleObservation",
     "DtypeObservation",
     "NormalizeObservation",
-    # "RenderObservation",
+    "AddRenderObservation",
     # "TimeAwareObservation",
     # "FrameStackObservation",
     # "DelayObservation",

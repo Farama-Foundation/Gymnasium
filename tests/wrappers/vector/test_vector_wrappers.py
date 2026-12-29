@@ -30,10 +30,27 @@ def custom_environments():
             observation_space=Dict({"a": Box(0, 1), "b": Discrete(5)})
         ),
     )
+    # `check_vector_wrapper_equivalence` doesn't pass a render mode to `gym.make`
+    gym.register(
+        "RenderCartPole-v0",
+        "gymnasium.envs.classic_control.cartpole:CartPoleEnv",
+        kwargs={"render_mode": "rgb_array"},
+    )
+    gym.register(
+        "RenderDictObsEnv-v0",
+        lambda render_mode: wrappers.TransformObservation(
+            gym.make("CartPole-v1", render_mode=render_mode),
+            lambda obs: {"b": obs, "a": obs[:1]},
+            Dict({"b": Box(-np.inf, np.inf, (4,)), "a": Box(-np.inf, np.inf, (1,))}),
+        ),
+        kwargs={"render_mode": "rgb_array"},
+    )
 
     yield
 
     del gym.registry["DictObsEnv-v0"]
+    del gym.registry["RenderCartPole-v0"]
+    del gym.registry["RenderDictObsEnv-v0"]
 
 
 @pytest.mark.parametrize("autoreset_mode", list(AutoresetMode))
@@ -55,7 +72,9 @@ def custom_environments():
             },
         ),
         ("CarRacing-v3", "DtypeObservation", {"dtype": np.int32}),
-        # ("CartPole-v1", "RenderObservation", {}),  # not implemented
+        ("RenderCartPole-v0", "AddRenderObservation", {"render_only": True}),
+        ("RenderCartPole-v0", "AddRenderObservation", {"render_only": False}),
+        ("RenderDictObsEnv-v0", "AddRenderObservation", {"render_only": False}),
         # ("CartPole-v1", "TimeAwareObservation", {}),  # not implemented
         # ("CartPole-v1", "FrameStackObservation", {}),  # not implemented
         # ("CartPole-v1", "DelayObservation", {}),  # not implemented
