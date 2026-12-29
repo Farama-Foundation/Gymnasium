@@ -49,3 +49,4 @@ repos:
     rev: v0.0.54
     hooks:
       - id: ty
+        args: [--python=3.11]  # keep in sync with `tool.ty.environment.python-version`
