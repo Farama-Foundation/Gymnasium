@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from copy import deepcopy
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 
-from gymnasium import Space
+from gymnasium import Space, spaces
 from gymnasium.core import ActType, Env, ObsType, WrapperObsType
 from gymnasium.logger import warn
 from gymnasium.vector import VectorEnv, VectorObservationWrapper, VectorWrapper
@@ -477,3 +477,129 @@ class DtypeObservation(
             dtype: The new dtype of the observation
         """
         super().__init__(env, transform_observation.DtypeObservation, dtype=dtype)
+
+
+class AddRenderObservation(
+    VectorObservationWrapper[WrapperObsType, ActType, ObsType, ArrayType]
+):
+    """Includes the rendered frames of the sub-environments in the vector environment's observations.
+
+    Same-step autoreset is not supported, as the final frame of an episode can't be rendered once its sub-environment
+    has been reset. Instead, apply :class:`gymnasium.wrappers.AddRenderObservation` to each sub-environment.
+
+    Example - Replace the observations with the rendered images:
+        >>> import gymnasium as gym
+        >>> envs = gym.make_vec("CartPole-v1", num_envs=3, render_mode="rgb_array")
+        >>> envs = AddRenderObservation(envs, render_only=True)
+        >>> envs.single_observation_space
+        Box(0, 255, (400, 600, 3), uint8)
+        >>> obs, info = envs.reset(seed=123)
+        >>> obs.shape
+        (3, 400, 600, 3)
+        >>> envs.close()
+
+    Example - Add the rendered images to the original observations as a dictionary item:
+        >>> import gymnasium as gym
+        >>> envs = gym.make_vec("CartPole-v1", num_envs=3, render_mode="rgb_array")
+        >>> envs = AddRenderObservation(envs, render_only=False)
+        >>> obs, info = envs.reset(seed=123)
+        >>> obs["state"].shape
+        (3, 4)
+        >>> obs["pixels"].shape
+        (3, 400, 600, 3)
+        >>> envs.close()
+
+    Change logs:
+     * v1.5.0 - Initially added
+    """
+
+    def __init__(
+        self,
+        env: VectorEnv[ObsType, ActType, ArrayType],
+        render_only: bool = True,
+        render_key: str = "pixels",
+        obs_key: str = "state",
+    ) -> None:
+        """Constructor for the add render observation wrapper.
+
+        Args:
+            env: The vector environment to wrap
+            render_only: If ``True`` (default), the original observations are discarded and only the rendered frames are returned.
+                If ``False``, the observations are a dictionary with both the original observations and the rendered frames.
+            render_key: The dictionary key of the rendered frames. Defaults to "pixels"
+            obs_key: The dictionary key of the original observations. Defaults to "state".
+                Must differ from ``render_key`` when ``render_only=False`` and the
+                original single observation space is not a :class:`spaces.Dict`.
+        """
+        super().__init__(env)
+
+        if env.render_mode is None or env.render_mode == "human":
+            raise ValueError(
+                f"AddRenderObservation requires render_mode to be not None and not 'human', got {env.render_mode}"
+            )
+        env.reset()
+        frames = env.render()
+        if frames is None or not all(isinstance(frame, np.ndarray) for frame in frames):
+            raise TypeError(
+                "AddRenderObservation expects env.render() to return a numpy array for each sub-environment, "
+                f"got {None if frames is None else [type(frame) for frame in frames]}"
+            )
+
+        self.render_only = render_only
+        self.render_key = render_key
+        self.obs_key = obs_key
+
+        single_obs_space = env.single_observation_space
+        obs_space = env.observation_space
+        self._is_dict_obs = isinstance(single_obs_space, spaces.Dict)
+
+        frame_space = spaces.Box(
+            low=0, high=255, shape=np.shape(frames[0]), dtype=np.uint8
+        )
+        batched_frame_space = batch_space(frame_space, self.num_envs)
+
+        if render_only:
+            self.single_observation_space = frame_space
+            self.observation_space = batched_frame_space
+        elif isinstance(single_obs_space, spaces.Dict):
+            assert isinstance(obs_space, spaces.Dict)
+            if render_key in single_obs_space.spaces:
+                raise ValueError(
+                    f"AddRenderObservation render_key '{render_key}' already exists in the observation space"
+                )
+
+            self.single_observation_space = spaces.Dict(
+                {render_key: frame_space, **single_obs_space.spaces},
+                sort_keys=single_obs_space.sort_keys,
+            )
+            self.observation_space = spaces.Dict(
+                {render_key: batched_frame_space, **obs_space.spaces},
+                sort_keys=single_obs_space.sort_keys,
+            )
+        else:
+            if render_key == obs_key:
+                raise ValueError(
+                    f"AddRenderObservation render_key and obs_key must be different, got {render_key!r} for both"
+                )
+
+            self.single_observation_space = spaces.Dict(
+                {obs_key: single_obs_space, render_key: frame_space}
+            )
+            self.observation_space = spaces.Dict(
+                {obs_key: obs_space, render_key: batched_frame_space}
+            )
+
+    def observations(self, observations: ObsType) -> WrapperObsType:
+        """Replaces the observations with the rendered frames, or adds the frames to the observations."""
+        frames = np.stack(cast("Sequence[np.ndarray]", self.env.render()))
+
+        if self.render_only:
+            new_observations = frames
+        elif self._is_dict_obs:
+            new_observations = {
+                self.render_key: frames,
+                **cast("dict[str, Any]", observations),
+            }
+        else:
+            new_observations = {self.obs_key: observations, self.render_key: frames}
+        return cast("WrapperObsType", new_observations)

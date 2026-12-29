@@ -673,7 +673,7 @@ class AddRenderObservation(
     Notes:
        This was previously called ``PixelObservationWrapper``.
 
-    No vector version of the wrapper exists.
+    A vector version of the wrapper exists :class:`gymnasium.wrappers.vector.AddRenderObservation`.
 
     Example - Replace the observation with the rendered image:
         >>> env = gym.make("CartPole-v1", render_mode="rgb_array")
