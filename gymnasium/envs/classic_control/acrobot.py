@@ -228,7 +228,7 @@ class AcrobotEnv(Env):
 
         # Now, augment the state with our force action so it can be passed to
         # _dsdt
-        s_augmented = np.append(s, torque)
+        s_augmented = np.concatenate((s, [torque]), dtype=np.float64)
 
         ns = rk4(self._dsdt, s_augmented, [0, self.dt])
 
