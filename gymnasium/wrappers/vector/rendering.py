@@ -149,9 +149,6 @@ class HumanRendering(
                 self.screen_size[0] / (num_cols * subenv_size[0]),
                 self.screen_size[1] / (num_rows * subenv_size[1]),
             )
-            assert (
-                num_cols * subenv_size[0] * scaling_factor == self.screen_size[0]
-            ) or (num_rows * subenv_size[1] * scaling_factor == self.screen_size[1])
 
             self.num_rows: int = num_rows
             self.num_cols: int = num_cols

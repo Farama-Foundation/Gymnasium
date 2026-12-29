@@ -32,6 +32,17 @@ def test_num_envs_screen_size(env_id, num_envs, screen_size):
     envs.close()
 
 
+def test_screen_size_with_inexact_scaling():
+    """Test a screen size for which the scaled sub-environment size isn't exact in floating point."""
+    envs = gym.make_vec("HalfCheetah-v5", num_envs=4, render_mode="rgb_array")
+    envs = HumanRendering(envs, screen_size=(1000, 1000))
+
+    envs.reset()
+    assert (envs.num_rows, envs.num_cols) == (2, 2)
+    assert envs.scaled_subenv_size == (500, 500)
+    envs.close()
+
+
 def test_render_modes():
     envs = HumanRendering(
         gym.make_vec("CartPole-v1", num_envs=3, render_mode="rgb_array_list")
