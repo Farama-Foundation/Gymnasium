@@ -784,9 +784,11 @@ class VectorRewardWrapper(VectorWrapper[ObsType, ActType, ObsType, ActType, Arra
 
         if np.any(self._prev_dones):
             transformed_rewards = np.where(
-                self._prev_dones, rewards, transformed_rewards
+                self._prev_dones, cast(Any, rewards), cast(Any, transformed_rewards)
             )
-        self._prev_dones = np.logical_or(terminations, truncations)
+        self._prev_dones = np.logical_or(
+            cast(Any, terminations), cast(Any, truncations)
+        )
 
         return observations, transformed_rewards, terminations, truncations, infos
 
