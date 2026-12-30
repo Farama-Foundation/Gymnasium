@@ -172,3 +172,18 @@ def test_autoreset_observations(mode, max_steps, wrapper, kwargs):
             reset_after_done = False
     env.close()
     reference.close()
+
+
+@pytest.mark.parametrize(
+    "wrapper", [gym.wrappers.RepeatAction, gym.wrappers.MaxAndSkipObservation]
+)
+def test_autoreset_action_repetition(wrapper):
+    """The next-step reset must not repeat the action in the new episode."""
+    env = wrapper(Autoreset(gym.make("CartPole-v1", max_episode_steps=4)), 4)
+    reference = Autoreset(wrapper(gym.make("CartPole-v1", max_episode_steps=4), 4))
+    env.reset(seed=0)
+    reference.reset(seed=0)
+    for _ in range(3):
+        np.testing.assert_equal(env.step(1), reference.step(1))
+    env.close()
+    reference.close()

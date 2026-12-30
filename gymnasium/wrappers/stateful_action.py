@@ -9,6 +9,7 @@ import numpy as np
 import gymnasium as gym
 from gymnasium.core import ActType, ObsType, WrapperActType, WrapperObsType
 from gymnasium.error import InvalidBound, InvalidProbability
+from gymnasium.vector import AutoresetMode
 
 __all__ = ["StickyAction", "RepeatAction"]
 
@@ -158,6 +159,8 @@ class RepeatAction(
     reward together with the final observation. If the episode terminates or
     is truncated during repetition, the loop stops early.
 
+    With next-step autoreset, the call after the episode ends only resets the environment.
+
     No vector version of the wrapper exists.
 
     Example:
@@ -193,6 +196,14 @@ class RepeatAction(
         gym.Wrapper.__init__(self, env)
 
         self.num_repeats = num_repeats
+        self._autoreset_pending = False
+
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[WrapperObsType, dict[str, Any]]:
+        """Clear any pending autoreset on an explicit reset."""
+        self._autoreset_pending = False
+        return super().reset(seed=seed, options=options)
 
     def step(
         self, action: WrapperActType
@@ -209,6 +220,10 @@ class RepeatAction(
         Returns:
             The last observation, accumulated reward, terminated, truncated, and info.
         """
+        if self._autoreset_pending:
+            self._autoreset_pending = False
+            return self.env.step(action)
+
         total_reward = 0.0
         terminated = truncated = False
         info: dict[str, Any] = {}
@@ -216,5 +231,8 @@ class RepeatAction(
             obs, reward, terminated, truncated, info = self.env.step(action)
             total_reward += float(reward)
             if terminated or truncated:
+                self._autoreset_pending = (
+                    self.env.metadata.get("autoreset_mode") == AutoresetMode.NEXT_STEP
+                )
                 break
         return obs, total_reward, terminated, truncated, info

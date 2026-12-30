@@ -623,6 +623,8 @@ class MaxAndSkipObservation(
     is taken over the last two observations received during that call. If only
     one step is taken, that step's observation is returned unchanged.
 
+    With next-step autoreset, the call after the episode ends only resets the environment.
+
     No vector version of the wrapper exists.
 
     Note:
@@ -675,6 +677,14 @@ class MaxAndSkipObservation(
         self._obs_buffer = np.zeros(
             (2, *env.observation_space.shape), dtype=env.observation_space.dtype
         )
+        self._autoreset_pending = False
+
+    def reset(
+        self, *, seed: int | None = None, options: dict[str, Any] | None = None
+    ) -> tuple[WrapperObsType, dict[str, Any]]:
+        """Clear any pending autoreset on an explicit reset."""
+        self._autoreset_pending = False
+        return super().reset(seed=seed, options=options)
 
     def step(
         self, action: WrapperActType
@@ -688,6 +698,10 @@ class MaxAndSkipObservation(
         Returns:
             Max of the last two observations, reward, terminated, truncated, and info from the environment
         """
+        if self._autoreset_pending:
+            self._autoreset_pending = False
+            return self.env.step(action)
+
         total_reward = 0.0
         terminated = truncated = False
         info = {}
@@ -699,6 +713,9 @@ class MaxAndSkipObservation(
                 self._obs_buffer[1] = obs
             total_reward += float(reward)
             if terminated or truncated:
+                self._autoreset_pending = (
+                    self.env.metadata.get("autoreset_mode") == AutoresetMode.NEXT_STEP
+                )
                 break
         max_frame = np.max(self._obs_buffer, axis=0)
 
