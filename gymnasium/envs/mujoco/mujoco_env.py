@@ -36,9 +36,10 @@ def expand_model_path(model_path: str | PathLike[str]) -> str:
 class MujocoEnv(gym.Env):
     """Superclass for MuJoCo based environments."""
 
-    # After `mj_step`, MuJoCo leaves position-derived quantities (`xpos`, `xipos`, `site_xpos`, ...)
-    # from before the final integration, so they lag `qpos` (google-deepmind/mujoco#889).
-    # When True, `mj_kinematics` is run after stepping so they match `qpos`.
+    # After `mj_step`, MuJoCo leaves position- and velocity-derived quantities
+    # (`xpos`, `xipos`, `site_xpos`, `cinert`, `cvel`, `ten_length`, `ten_velocity`, ...)
+    # from before the final integration, so they lag `(qpos, qvel)` (google-deepmind/mujoco#889).
+    # When True, derived kinematics, inertia, tendon, and velocity fields are refreshed after stepping.
     # This is False by default so the behaviour of `v4` and of third-party subclasses is unchanged.
     _sync_kinematics_after_step: bool = False
 
@@ -164,6 +165,9 @@ class MujocoEnv(gym.Env):
         # Done after `mj_rnePostConstraint` so the contact forces (`cfrc_ext`) are unchanged.
         if self._sync_kinematics_after_step:
             mujoco.mj_kinematics(self.model, self.data)
+            mujoco.mj_comPos(self.model, self.data)
+            mujoco.mj_tendon(self.model, self.data)
+            mujoco.mj_fwdVelocity(self.model, self.data)
 
     def render(self):
         """

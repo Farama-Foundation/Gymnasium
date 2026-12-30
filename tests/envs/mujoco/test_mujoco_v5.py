@@ -836,3 +836,30 @@ def test_v4_does_not_sync_kinematics_after_step(env_name: str):
     env = gym.make(f"{env_name}-v4", disable_env_checker=True)
     assert env.unwrapped._sync_kinematics_after_step is False
     env.close()
+
+
+@pytest.mark.parametrize("env_name", ["Humanoid", "HumanoidStandup"])
+def test_derived_inertia_velocity_tendon_match_after_step(env_name: str):
+    """Derived inertia, velocity, and tendon fields must match post-step `(qpos, qvel)` (#1940)."""
+    fields = ("cinert", "cvel", "ten_length", "ten_velocity")
+    env = gym.make(f"{env_name}-v5", disable_env_checker=True)
+    u = env.unwrapped
+    env.reset(seed=0)
+    env.action_space.seed(0)
+    env.step(env.action_space.sample())
+
+    after_step = {f: getattr(u.data, f).copy() for f in fields}
+    qacc_warmstart = u.data.qacc_warmstart.copy()
+    mujoco.mj_fwdPosition(u.model, u.data)
+    mujoco.mj_fwdVelocity(u.model, u.data)
+    u.data.qacc_warmstart[:] = qacc_warmstart
+
+    for f in fields:
+        np.testing.assert_allclose(
+            after_step[f],
+            getattr(u.data, f),
+            rtol=0,
+            atol=1e-12,
+            err_msg=f"{env_name}-v5: stale {f} after step()",
+        )
+    env.close()
