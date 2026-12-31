@@ -134,6 +134,8 @@ def test_early_stop_and_reset_required(end, truncated):
         np.ones((3, 1), dtype=np.float64),
         np.array([[1], [2], [11]], dtype=np.float32),
         np.array([[1], [2], [np.nan]], dtype=np.float32),
+        np.ma.masked_invalid(np.array([[1], [2], [np.nan]], dtype=np.float32)),
+        np.ma.array([[1], [2], [3]], mask=[[False], [False], [True]], dtype=np.float32),
         np.ones((3, 1), dtype=object),
     ],
 )
@@ -146,6 +148,17 @@ def test_entire_chunk_validated_before_execution(action):
     assert not base.actions
     # Even invalid unused tail actions are rejected, but the caller can retry.
     env.step(np.zeros((3, 1), dtype=np.float32))
+
+
+def test_array_subclasses_preserve_inner_action_shape():
+    """Matrix rows must not add a leading dimension to an inner action."""
+    base = ChunkTestEnv()
+    env = ActionChunk(base, 3)
+    actions = np.array([[1], [2], [3]], dtype=np.float32)
+    for chunk in (actions.view(np.matrix), np.ma.array(actions, mask=False)):
+        env.reset()
+        env.step(chunk)
+        np.testing.assert_array_equal(base.actions, actions)
 
 
 @pytest.mark.parametrize(

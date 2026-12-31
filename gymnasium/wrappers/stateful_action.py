@@ -233,11 +233,11 @@ class ActionChunk(
     it does not implement a policy or change Gymnasium's scalar reward API.
 
     The action space has shape ``(chunk_size, *env.action_space.shape)``. The
-    entire NumPy action array is validated before executing any action. Execution
-    stops on termination or truncation and returns the last observation, the sum
-    of the executed rewards, and the last inner info dictionary. No reset occurs
-    inside a chunk. Call :meth:`reset` before the first chunk, after an episode
-    ends, or after an inner step fails.
+    entire NumPy action array is validated before executing any action. Masked
+    entries are rejected. Execution stops on termination or truncation and
+    returns the last observation, the sum of the executed rewards, and the last
+    inner info dictionary. No reset occurs inside a chunk. Call :meth:`reset`
+    before the first chunk, after an episode ends, or after an inner step fails.
 
     ``info[info_key]`` contains float64 ``rewards`` and boolean ``valid_mask``
     arrays of length ``chunk_size``, plus ``length`` (the executed step count).
@@ -348,9 +348,12 @@ class ActionChunk(
             )
         if not isinstance(action, np.ndarray):
             raise TypeError("ActionChunk actions must be NumPy arrays.")
-        if action not in self.action_space:
+        if np.ma.is_masked(action):
+            raise ValueError("Action chunks cannot contain masked values.")
+        # Validate the same plain array we index, even for ndarray subclasses.
+        actions = np.array(action, copy=True)
+        if actions not in self.action_space:
             raise ValueError(f"Action chunk must belong to {self.action_space}.")
-        actions = action.copy()
         rewards = np.zeros(self.chunk_size, dtype=np.float64)
         valid_mask = np.zeros(self.chunk_size, dtype=np.bool_)
         total_reward = 0.0
