@@ -330,6 +330,21 @@ def test_play_callback_receives_reset_observation():
     assert np.all(observations[0] == expected_obs)
 
 
+def test_play_wait_on_player_rgb_array_list():
+    """``wait_on_player`` keeps showing the current frame while ``rgb_array_list`` has no new frames."""
+
+    class QuitAfterReset(gym.Wrapper):
+        def reset(self, **kwargs):
+            # no key is pressed, so the player never steps: quit while waiting
+            pygame.init()
+            pygame.time.set_timer(QUIT, 300, loops=1)
+            return super().reset(**kwargs)
+
+    env = QuitAfterReset(gym.make("CartPole-v1", render_mode="rgb_array_list"))
+
+    play(env, keys_to_action=dummy_keys_to_action(), wait_on_player=True)
+
+
 @pytest.mark.parametrize(
     "noop, expected_actions", [(None, [1, 0, 1, 2, 1, 1]), (2, [2, 0, 1, 2, 2, 2])]
 )
