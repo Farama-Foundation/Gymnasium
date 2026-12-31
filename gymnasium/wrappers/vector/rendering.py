@@ -594,7 +594,8 @@ class AddWhiteNoise(
         """Reset the environment and reseed each reset sub-environment's noise generator."""
         # Reset first so invalid `seed` lengths or `reset_mask` values fail
         # before any noise generator is mutated.
-        result = super().reset(seed=seed, options=options)
+        # Sync/AsyncVectorEnv accept per-env seed lists; VectorWrapper types int | None.
+        result = super().reset(seed=cast("int | None", seed), options=options)
 
         if seed is not None:
             seeds = (
