@@ -11,6 +11,8 @@ wrapper in the page on the wrapper type
 
     * - Name
       - Description
+    * - :class:`ActionChunk`
+      - Execute a fixed-length sequence of distinct Box actions in one outer step.
     * - :class:`AddRenderObservation`
       - Includes the rendered observations in the environment's observations.
     * - :class:`AddWhiteNoise`

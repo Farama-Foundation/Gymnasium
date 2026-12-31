@@ -21,4 +21,5 @@ title: Action Wrappers
 .. autoclass:: gymnasium.wrappers.StickyAction
 .. autoclass:: gymnasium.wrappers.RepeatAction
 .. autoclass:: gymnasium.wrappers.DiscretizeAction
+.. autoclass:: gymnasium.wrappers.ActionChunk
 ```
