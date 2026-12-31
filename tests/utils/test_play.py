@@ -330,19 +330,24 @@ def test_play_callback_receives_reset_observation():
     assert np.all(observations[0] == expected_obs)
 
 
-def test_play_wait_on_player_rgb_array_list():
+def test_play_wait_on_player_rgb_array_list(monkeypatch):
     """``wait_on_player`` keeps showing the current frame while ``rgb_array_list`` has no new frames."""
+    flips = []
+    real_flip = pygame.display.flip
 
-    class QuitAfterReset(gym.Wrapper):
-        def reset(self, **kwargs):
-            # no key is pressed, so the player never steps: quit while waiting
-            pygame.init()
-            pygame.time.set_timer(QUIT, 300, loops=1)
-            return super().reset(**kwargs)
+    def flip_then_quit():
+        # no key is pressed, so the player never steps: quit after a few idle frames
+        real_flip()
+        flips.append(1)
+        if len(flips) == 5:
+            pygame.event.post(pygame.event.Event(QUIT))
 
-    env = QuitAfterReset(gym.make("CartPole-v1", render_mode="rgb_array_list"))
+    monkeypatch.setattr(pygame.display, "flip", flip_then_quit)
+    env = gym.make("CartPole-v1", render_mode="rgb_array_list")
 
     play(env, keys_to_action=dummy_keys_to_action(), wait_on_player=True)
+
+    assert len(flips) >= 5
 
 
 @pytest.mark.parametrize(
