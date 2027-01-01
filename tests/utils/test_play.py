@@ -330,6 +330,54 @@ def test_play_callback_receives_reset_observation():
     assert np.all(observations[0] == expected_obs)
 
 
+def test_play_wait_on_player_rgb_array_list(monkeypatch):
+    """``wait_on_player`` keeps showing the current frame while ``rgb_array_list`` has no new frames."""
+    flips = []
+    real_flip = pygame.display.flip
+
+    def flip_then_quit():
+        # no key is pressed, so the player never steps: quit after a few idle frames
+        real_flip()
+        flips.append(1)
+        if len(flips) == 5:
+            pygame.event.post(pygame.event.Event(QUIT))
+
+    monkeypatch.setattr(pygame.display, "flip", flip_then_quit)
+    env = gym.make("CartPole-v1", render_mode="rgb_array_list")
+
+    play(env, keys_to_action=dummy_keys_to_action(), wait_on_player=True)
+
+    assert len(flips) >= 5
+
+
+def test_play_wait_on_player_keeps_rendering_rgb_array(monkeypatch):
+    """``wait_on_player`` still renders idle frames in ``rgb_array`` mode, so effects such as LunarLander's exhaust fade out."""
+    flips = []
+    real_flip = pygame.display.flip
+
+    def flip_then_quit():
+        real_flip()
+        flips.append(1)
+        if len(flips) == 5:
+            pygame.event.post(pygame.event.Event(QUIT))
+
+    monkeypatch.setattr(pygame.display, "flip", flip_then_quit)
+    env = gym.make("CartPole-v1", render_mode="rgb_array")
+    renders = []
+    real_render = env.render
+
+    def counting_render():
+        renders.append(1)
+        return real_render()
+
+    monkeypatch.setattr(env, "render", counting_render)
+
+    play(env, keys_to_action=dummy_keys_to_action(), wait_on_player=True)
+
+    # one render per loop iteration, not only after the reset
+    assert len(renders) >= len(flips) >= 5
+
+
 @pytest.mark.parametrize(
     "noop, expected_actions", [(None, [1, 0, 1, 2, 1, 1]), (2, [2, 0, 1, 2, 2, 2])]
 )

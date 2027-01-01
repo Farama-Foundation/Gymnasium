@@ -343,6 +343,7 @@ def play(
             )
 
     done, obs = True, None
+    rendered = None
     clock = pygame.time.Clock()
 
     while game.running:
@@ -357,10 +358,14 @@ def play(
             if callback is not None:
                 callback(prev_obs, obs, action, rew, terminated, truncated, info)
         if obs is not None:
-            rendered = env.render()
-            if isinstance(rendered, list):
-                rendered = rendered[-1]
-            assert isinstance(rendered, np.ndarray)
+            frame = env.render()
+            if isinstance(frame, list):
+                # `rgb_array_list` has no new frame until the next reset or step: keep the last one
+                frame = frame[-1] if frame else None
+            if frame is not None:
+                assert isinstance(frame, np.ndarray)
+                rendered = frame
+        if rendered is not None:
             display_arr(
                 game.screen, rendered, transpose=transpose, video_size=game.video_size
             )
