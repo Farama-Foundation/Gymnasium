@@ -118,3 +118,60 @@ class TestVectorEnvObservationModes:
                 [create_env(space) for space in spaces],
                 observation_mode=observation_mode,
             )
+
+
+def test_async_vector_env_different_mode_closes_temporary_envs():
+    """Temporary environments inspected for observation_mode='different' are closed."""
+    created_envs = []
+
+    class TrackingEnv(GenericTestEnv):
+        def __init__(self, high: int):
+            super().__init__(observation_space=Box(low=0, high=high, shape=(2,)))
+            self.close_count = 0
+            created_envs.append(self)
+
+        def close(self, **kwargs):
+            self.close_count += 1
+            super().close(**kwargs)
+
+    num_envs = 3
+    envs = AsyncVectorEnv(
+        [partial(TrackingEnv, high=i + 1) for i in range(num_envs)],
+        observation_mode="different",
+    )
+    try:
+        # `num_envs` temporary environments for observation_space inspection + 1 dummy_env
+        assert len(created_envs) == num_envs + 1
+        assert all(env.close_count == 1 for env in created_envs)
+    finally:
+        envs.close()
+
+
+@pytest.mark.parametrize(
+    "observation_mode, expected_exc",
+    [
+        ("invalid", ValueError),
+        ((Box(low=0, high=1, shape=(2,)), "not-a-space"), TypeError),
+    ],
+)
+def test_async_vector_env_invalid_observation_mode_closes_dummy_env(
+    observation_mode, expected_exc
+):
+    """The dummy environment is closed when observation_mode validation raises."""
+    created_envs = []
+
+    class TrackingEnv(GenericTestEnv):
+        def __init__(self):
+            super().__init__(observation_space=Box(low=0, high=1, shape=(2,)))
+            self.close_count = 0
+            created_envs.append(self)
+
+        def close(self, **kwargs):
+            self.close_count += 1
+            super().close(**kwargs)
+
+    with pytest.raises(expected_exc):
+        AsyncVectorEnv([TrackingEnv], observation_mode=observation_mode)
+
+    assert len(created_envs) == 1
+    assert created_envs[0].close_count == 1

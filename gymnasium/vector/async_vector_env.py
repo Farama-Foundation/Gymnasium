@@ -229,34 +229,41 @@ class AsyncVectorEnv(
         self.single_action_space = dummy_env.action_space
         self.action_space = batch_space(self.single_action_space, self.num_envs)
 
-        if isinstance(observation_mode, tuple) and len(observation_mode) == 2:
-            if not isinstance(observation_mode[0], Space) or not isinstance(
-                observation_mode[1], Space
-            ):
-                raise TypeError(
-                    f"Expected both elements of observation_mode to be Spaces, got {type(observation_mode[0])} and {type(observation_mode[1])}"
-                )
-            self.observation_space, self.single_observation_space = observation_mode
-        else:
-            if observation_mode == "same":
-                self.single_observation_space = dummy_env.observation_space
-                self.observation_space = batch_space(
-                    self.single_observation_space, self.num_envs
-                )
-            elif observation_mode == "different":
-                # the environment is created and instantly destroy, might cause issues for some environment
-                # but I don't believe there is anything else we can do, for users with issues, pre-compute the spaces and use the custom option.
-                env_spaces = [env().observation_space for env in self.env_fns]
-
-                self.single_observation_space = env_spaces[0]
-                self.observation_space = batch_differing_spaces(env_spaces)
+        try:
+            if isinstance(observation_mode, tuple) and len(observation_mode) == 2:
+                if not isinstance(observation_mode[0], Space) or not isinstance(
+                    observation_mode[1], Space
+                ):
+                    raise TypeError(
+                        f"Expected both elements of observation_mode to be Spaces, got {type(observation_mode[0])} and {type(observation_mode[1])}"
+                    )
+                self.observation_space, self.single_observation_space = observation_mode
             else:
-                raise ValueError(
-                    f"Invalid `observation_mode`, expected: 'same' or 'different' or tuple of single and batch observation space, actual got {observation_mode}"
-                )
+                if observation_mode == "same":
+                    self.single_observation_space = dummy_env.observation_space
+                    self.observation_space = batch_space(
+                        self.single_observation_space, self.num_envs
+                    )
+                elif observation_mode == "different":
+                    # the environment is created and instantly destroyed, might cause issues for some environment
+                    # but I don't believe there is anything else we can do, for users with issues, pre-compute the spaces and use the custom option.
+                    env_spaces = []
+                    for env in self.env_fns:
+                        temp_env = env()
+                        try:
+                            env_spaces.append(temp_env.observation_space)
+                        finally:
+                            temp_env.close()
 
-        dummy_env.close()
-        del dummy_env
+                    self.single_observation_space = env_spaces[0]
+                    self.observation_space = batch_differing_spaces(env_spaces)
+                else:
+                    raise ValueError(
+                        f"Invalid `observation_mode`, expected: 'same' or 'different' or tuple of single and batch observation space, actual got {observation_mode}"
+                    )
+        finally:
+            dummy_env.close()
+            del dummy_env
 
         # Generate the multiprocessing context for the observation buffer
         ctx = multiprocessing.get_context(context)
