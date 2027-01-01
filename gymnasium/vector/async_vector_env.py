@@ -587,7 +587,7 @@ class AsyncVectorEnv(
         self.call_async(name, *args, **kwargs)
         return self.call_wait()
 
-    def render(self) -> tuple[RenderFrame, ...] | None:
+    def render(self) -> tuple[RenderFrame | list[RenderFrame], ...] | None:
         """Returns a list of rendered frames from the environments."""
         return self.call("render")
 
