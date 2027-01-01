@@ -6,7 +6,9 @@ from unittest.mock import Mock
 import pytest
 
 import gymnasium as gym
+from gymnasium.vector import SyncVectorEnv
 from gymnasium.wrappers.vector import HumanRendering
+from tests.testing_env import GenericTestEnv
 
 pygame = pytest.importorskip("pygame")
 
@@ -51,3 +53,23 @@ def test_render_modes():
         ),
     ):
         HumanRendering(envs)
+
+
+@pytest.mark.parametrize(
+    "metadata", [{"render_fps": 30}, {"render_fps": 30, "render_modes": None}]
+)
+def test_missing_or_none_render_modes(metadata):
+    base_envs = [
+        lambda m=dict(metadata): GenericTestEnv(metadata=m, render_mode="rgb_array")
+        for _ in range(2)
+    ]
+    envs = SyncVectorEnv(base_envs)
+    original_metadata = dict(envs.metadata)
+
+    wrapped_envs = HumanRendering(envs)
+    try:
+        assert wrapped_envs.render_mode == "human"
+        assert wrapped_envs.metadata["render_modes"] == ["human"]
+        assert envs.metadata == original_metadata
+    finally:
+        wrapped_envs.close()
