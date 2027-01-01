@@ -347,11 +347,9 @@ def play(
     clock = pygame.time.Clock()
 
     while game.running:
-        new_frame = False
         if done:
             done = False
             obs, _ = env.reset(seed=seed)
-            new_frame = True
         elif wait_on_player is False or len(game.pressed_keys) > 0:
             action = key_code_to_action.get(tuple(sorted(game.pressed_keys)), noop)
             prev_obs = obs
@@ -359,13 +357,14 @@ def play(
             done = terminated or truncated
             if callback is not None:
                 callback(prev_obs, obs, action, rew, terminated, truncated, info)
-            new_frame = True
-        if new_frame:
-            # only render after a reset or step: `rgb_array_list` renders are empty otherwise
-            rendered = env.render()
-            if isinstance(rendered, list):
-                rendered = rendered[-1]
-            assert isinstance(rendered, np.ndarray)
+        if obs is not None:
+            frame = env.render()
+            if isinstance(frame, list):
+                # `rgb_array_list` has no new frame until the next reset or step: keep the last one
+                frame = frame[-1] if frame else None
+            if frame is not None:
+                assert isinstance(frame, np.ndarray)
+                rendered = frame
         if rendered is not None:
             display_arr(
                 game.screen, rendered, transpose=transpose, video_size=game.video_size
