@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable, Sequence
 from copy import deepcopy
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -14,8 +14,10 @@ from gymnasium import error, logger
 from gymnasium.core import ActType, ObsType, RenderFrame
 from gymnasium.error import DependencyNotInstalled
 from gymnasium.logger import warn
+from gymnasium.utils import seeding
 from gymnasium.vector import VectorEnv, VectorWrapper
 from gymnasium.vector.vector_env import ArrayType
+from gymnasium.wrappers.rendering import _obstruct_view
 
 if TYPE_CHECKING:
     import pygame
@@ -533,3 +535,102 @@ class RecordVideo(
         # on top of the error that actually stopped construction.
         if getattr(self, "recorded_frames", None):
             logger.warn("Unable to save last video! Did you call close()?")
+
+
+class ObstructView(
+    VectorWrapper[ObsType, ActType, ObsType, ActType, ArrayType],
+    gym.utils.RecordConstructorArgs,
+):
+    """Randomly obstructs rendering with white noise patches for vector environments.
+
+    Each sub-environment has its own noise generator so rendering does not
+    advance the environment's random stream and matches wrapping each
+    sub-environment with :class:`gymnasium.wrappers.ObstructView`.
+    """
+
+    obstruction_centers_ratio: float
+    obstruction_width: int
+    is_noise_grayscale: bool
+    _noise_rngs: list[np.random.Generator]
+
+    def __init__(
+        self,
+        env: VectorEnv[ObsType, ActType, ArrayType],
+        obstructed_pixels_ratio: float,
+        obstruction_width: int,
+        is_noise_grayscale: bool = False,
+    ) -> None:
+        """Initialize the vector ObstructView wrapper.
+
+        Args:
+            env: The vector environment to wrap.
+            obstructed_pixels_ratio: The percentage of pixels obstructed with white noise, in ``[0, 1)``.
+            obstruction_width: The width of the obstruction patches, must be at least 1.
+            is_noise_grayscale: If ``True``, RGB noise is converted to grayscale.
+
+        Raises:
+            ValueError: If ``obstructed_pixels_ratio`` is outside ``[0, 1)`` or ``obstruction_width < 1``.
+        """
+        if not 0 <= obstructed_pixels_ratio < 1:
+            raise ValueError(
+                f"obstructed_pixels_ratio should be in the interval [0,1). Received {obstructed_pixels_ratio}"
+            )
+
+        if obstruction_width < 1:
+            raise ValueError(
+                f"obstruction_width should be larger or equal than 1. Received {obstruction_width}"
+            )
+
+        gym.utils.RecordConstructorArgs.__init__(
+            self,
+            obstructed_pixels_ratio=obstructed_pixels_ratio,
+            obstruction_width=obstruction_width,
+            is_noise_grayscale=is_noise_grayscale,
+        )
+        VectorWrapper.__init__(self, env)
+
+        self.obstruction_centers_ratio = obstructed_pixels_ratio / obstruction_width**2
+        self.obstruction_width = obstruction_width
+        self.is_noise_grayscale = is_noise_grayscale
+        self._noise_rngs = [seeding.np_random()[0] for _ in range(self.num_envs)]
+
+    def reset(
+        self,
+        *,
+        seed: int | list[int | None] | None = None,
+        options: dict[str, Any] | None = None,
+    ) -> tuple[ObsType, dict[str, Any]]:
+        """Reset the environment and reseed each reset sub-environment's noise generator."""
+        # Reset first so invalid `seed` lengths or `reset_mask` values fail
+        # before any noise generator is mutated.
+        result = super().reset(seed=cast("int | None", seed), options=options)
+
+        if seed is not None:
+            seeds = (
+                [seed + i for i in range(self.num_envs)]
+                if isinstance(seed, int)
+                else seed
+            )
+            reset_mask = None if options is None else options.get("reset_mask")
+            for i, sub_seed in enumerate(seeds):
+                if sub_seed is not None and (reset_mask is None or reset_mask[i]):
+                    self._noise_rngs[i], _ = seeding.np_random(sub_seed)
+
+        return result
+
+    def render(self) -> tuple[np.ndarray, ...]:
+        """Compute the render frames and add independent white noise patches to each frame."""
+        frames = super().render()
+        assert frames is not None
+        assert isinstance(frames, Sequence), type(frames)
+        assert len(frames) == self.num_envs
+        return tuple(
+            _obstruct_view(
+                cast(np.ndarray, frame),
+                rng,
+                self.obstruction_centers_ratio,
+                self.obstruction_width,
+                self.is_noise_grayscale,
+            )
+            for frame, rng in zip(frames, self._noise_rngs, strict=True)
+        )
