@@ -5,6 +5,7 @@ import pytest
 
 from gymnasium import spaces, wrappers
 from gymnasium.vector import AutoresetMode, SyncVectorEnv
+from gymnasium.vector.utils import batch_space
 from tests.testing_env import GenericTestEnv
 from tests.wrappers.vector.utils import check_vector_wrapper_equivalence
 
@@ -86,19 +87,28 @@ def test_warning_on_mismatched_single_observation_space(
     n_envs: int = 2,
 ):
     vec_env = SyncVectorEnv([create_env for _ in range(n_envs)])
+    batched_single_observation_space = batch_space(
+        vec_env.single_observation_space, n_envs
+    )
+    expected_observation_space = spaces.Box(
+        low=np.array([[0, -10, -5]] * n_envs, dtype=np.float32) + 100,
+        high=np.array([[10, -5, 10]] * n_envs, dtype=np.float32) + 100,
+    )
     # We only specify observation_space without single_observation_space, so single_observation_space inherits its value from the wrapped env which would not match. This mismatch should give us a warning.
     with pytest.warns(
         Warning,
         match=r"the observation space and the batched single observation space don't match as expected",
-    ):
+    ) as record:
         vec_env = wrappers.vector.TransformObservation(
             vec_env,
             func=lambda x: x + 100,
-            observation_space=spaces.Box(
-                low=np.array([[0, -10, -5]] * n_envs, dtype=np.float32) + 100,
-                high=np.array([[10, -5, 10]] * n_envs, dtype=np.float32) + 100,
-            ),
+            observation_space=expected_observation_space,
         )
+    message = str(record[0].message)
+    assert (
+        f"observation_space={vec_env.observation_space}, batched single_observation_space={batched_single_observation_space}"
+        in message
+    )
 
 
 @pytest.mark.parametrize("autoreset_mode", list(AutoresetMode))

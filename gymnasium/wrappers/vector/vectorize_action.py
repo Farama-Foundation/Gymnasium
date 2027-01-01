@@ -91,7 +91,7 @@ class TransformAction(VectorActionWrapper[ObsType, WrapperActType, ActType, Arra
             # TODO: We could compute single_action_space from the action_space if only the latter is provided and avoid the warning below.
         if self.action_space != batch_space(self.single_action_space, self.num_envs):
             warn(
-                f"For {env}, the action space and the batched single action space don't match as expected, action_space={env.action_space}, batched single_action_space={batch_space(self.single_action_space, self.num_envs)}"
+                f"For {env}, the action space and the batched single action space don't match as expected, action_space={self.action_space}, batched single_action_space={batch_space(self.single_action_space, self.num_envs)}"
             )
 
         self.func = func
