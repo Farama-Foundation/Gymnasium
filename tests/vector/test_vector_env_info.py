@@ -250,6 +250,55 @@ def test_vector_return_info(vectorizer):
     assert data_equivalence(step_info, step_expected_infos)
 
 
+@pytest.mark.parametrize(
+    "values",
+    [
+        ({"a": 1}, 1),
+        ({"a": 1}, 0.5),
+        ({"a": 1}, np.array([1, 2])),
+        ({"a": 1}, None),
+        ({"a": 1}, "text"),
+    ],
+)
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("nested", [False, True])
+def test_vector_add_info_mismatched_dict_and_non_dict(values, reverse, nested):
+    """Mixing dict and non-dict info values for the same key raises a ValueError in either order."""
+    if reverse:
+        values = values[::-1]
+
+    env = VectorEnv()
+    env.num_envs = len(values)
+
+    def make_info(val):
+        if nested:
+            return {"outer": {"inner": val}}
+        return {"metric": val}
+
+    expected_key = "'inner'" if nested else "'metric'"
+    vector_infos = env._add_info({}, make_info(values[0]), 0)
+    with pytest.raises(ValueError, match=expected_key):
+        env._add_info(vector_infos, make_info(values[1]), 1)
+
+
+@pytest.mark.parametrize("vectorizer", [AsyncVectorEnv, SyncVectorEnv])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_vector_env_mismatched_dict_and_non_dict_info(vectorizer, reverse):
+    """Sub-environments mixing dict and scalar info values raise a ValueError in vectorized envs."""
+    values = ({"score": 1}, 2) if not reverse else (2, {"score": 1})
+    vec_env = vectorizer(
+        [
+            lambda val=values[0]: ReturnInfoEnv(({"metric": val}, {"metric": val})),
+            lambda val=values[1]: ReturnInfoEnv(({"metric": val}, {"metric": val})),
+        ]
+    )
+    try:
+        with pytest.raises(ValueError, match="'metric'"):
+            vec_env.reset()
+    finally:
+        vec_env.close()
+
+
 class DifferentInfoKeysEnv(gym.Env):
     """Environment where ``reset`` and ``step`` share an info key and each return keys that the other doesn't."""
 

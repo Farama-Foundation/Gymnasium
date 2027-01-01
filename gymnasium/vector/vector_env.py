@@ -392,7 +392,22 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
                 array[env_num] = value
             # If value is a dictionary, then we apply the `_add_info` recursively.
             elif isinstance(value, dict):
-                array = self._add_info(vector_infos.get(key, {}), value, env_num)
+                existing = vector_infos.get(key)
+                if existing is not None and not isinstance(existing, dict):
+                    detail = (
+                        f"dtype={existing.dtype} and shape={existing.shape[1:]}"
+                        if isinstance(existing, np.ndarray)
+                        else f"type={type(existing).__name__}"
+                    )
+                    raise ValueError(
+                        f"Sub-environment {env_num} returned info {key!r} with "
+                        "type=dict, "
+                        f"but a previous sub-environment returned {detail}. "
+                        "All sub-environments must return consistent structures for the same info key."
+                    )
+                array = self._add_info(
+                    {} if existing is None else existing, value, env_num
+                )
             # Otherwise, we are a base case to group the data
             else:
                 # Numeric and array data is batched into an array of its dtype and shape, otherwise an object array
@@ -418,6 +433,13 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
                 #   as assigning a different dtype or shape would silently cast or broadcast the value
                 else:
                     array = vector_infos[key]
+                    if isinstance(array, dict):
+                        raise ValueError(
+                            f"Sub-environment {env_num} returned info {key!r} with "
+                            f"type={type(value).__name__}, "
+                            "but a previous sub-environment returned type=dict. "
+                            "All sub-environments must return consistent structures for the same info key."
+                        )
                     if array.dtype != np.object_ and (
                         value_dtype is None
                         or value_dtype != array.dtype
