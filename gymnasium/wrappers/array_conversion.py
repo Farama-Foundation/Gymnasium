@@ -24,6 +24,8 @@ from collections.abc import Iterable, Mapping
 from types import ModuleType, NoneType
 from typing import Any, SupportsFloat
 
+import numpy as np
+
 import gymnasium as gym
 from gymnasium.core import RenderFrame, WrapperActType, WrapperObsType
 from gymnasium.error import DependencyNotInstalled
@@ -80,6 +82,14 @@ def _number_array_conversion(
 ) -> Array:
     """Convert a python number (int, float, complex) to an Array API framework array."""
     return xp.asarray(value, device=device)
+
+
+@array_conversion.register(np.bool_)
+def _bool_array_conversion(
+    value: np.bool_, xp: ModuleType, device: Device | None = None
+) -> Array:
+    """Convert a NumPy boolean scalar to an Array API framework array."""
+    return xp.asarray(bool(value), device=device)
 
 
 @array_conversion.register(abc.Mapping)

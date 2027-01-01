@@ -102,6 +102,39 @@ def test_array_conversion_wrapper(env_xp, target_xp):
     wrapped_env.render()
 
 
+@pytest.mark.parametrize("env_xp, target_xp", installed_modules_combinations)
+def test_array_conversion_numpy_bool_info(env_xp, target_xp):
+    """Convert NumPy boolean scalars nested in vector environment info dicts."""
+    target_xp_compat = module_namespace(target_xp)
+
+    def _reset(self, seed=None, options=None):
+        return env_xp.asarray([[1.0, 2.0]] * 3), {"success": [np.bool_(False)] * 3}
+
+    def _step(self, action):
+        return (
+            env_xp.asarray([[1.0, 2.0]] * 3),
+            env_xp.asarray([1.0, 2.0, 3.0]),
+            env_xp.asarray([True, False, False]),
+            env_xp.asarray([False, True, False]),
+            {"success": [np.bool_(True), np.bool_(False), np.bool_(True)]},
+        )
+
+    env = GenericTestVectorEnv(reset_func=_reset, step_func=_step)
+    wrapped_env = ArrayConversion(env, env_xp=env_xp, target_xp=target_xp)
+    _, info = wrapped_env.reset()
+    for item in info["success"]:
+        assert array_namespace(item) is target_xp_compat
+        assert not bool(item)
+
+    _, _, _, _, info = wrapped_env.step(
+        target_xp.asarray([1, 2], dtype=target_xp.int32)
+    )
+    assert [bool(item) for item in info["success"]] == [True, False, True]
+    for item in info["success"]:
+        assert array_namespace(item) is target_xp_compat
+    wrapped_env.close()
+
+
 @pytest.mark.parametrize("wrapper_str", ["JaxToNumpy", "JaxToTorch", "NumpyToTorch"])
 def test_specialized_wrappers(wrapper_str: str):
     # Imports need to happen inside the function to avoid loading dependencies that may not be
