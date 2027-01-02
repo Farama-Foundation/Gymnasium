@@ -70,9 +70,13 @@ class HumanRendering(
                 "The base environment must specify 'render_fps' to be used with the HumanRendering wrapper"
             )
 
-        if "human" not in self.metadata["render_modes"]:
-            self.metadata = deepcopy(self.env.metadata)
-            self.metadata["render_modes"].append("human")
+        self.metadata = deepcopy(self.env.metadata)
+        render_modes = self.metadata.get("render_modes")
+        if render_modes is None:
+            render_modes = []
+            self.metadata["render_modes"] = render_modes
+        if "human" not in render_modes:
+            render_modes.append("human")
 
     @property
     def render_mode(self) -> str:

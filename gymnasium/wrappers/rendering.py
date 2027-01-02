@@ -126,8 +126,12 @@ class RenderCollection(
         self.reset_clean = reset_clean
 
         self.metadata = deepcopy(self.env.metadata)
-        if f"{self.env.render_mode}_list" not in self.metadata["render_modes"]:
-            self.metadata["render_modes"].append(f"{self.env.render_mode}_list")
+        render_modes = self.metadata.get("render_modes")
+        if render_modes is None:
+            render_modes = []
+            self.metadata["render_modes"] = render_modes
+        if f"{self.env.render_mode}_list" not in render_modes:
+            render_modes.append(f"{self.env.render_mode}_list")
 
     @property
     def render_mode(self):
@@ -507,9 +511,13 @@ class HumanRendering(
                 "The base environment must specify 'render_fps' to be used with the HumanRendering wrapper"
             )
 
-        if "human" not in self.metadata["render_modes"]:
-            self.metadata = deepcopy(self.env.metadata)
-            self.metadata["render_modes"].append("human")
+        self.metadata = deepcopy(self.env.metadata)
+        render_modes = self.metadata.get("render_modes")
+        if render_modes is None:
+            render_modes = []
+            self.metadata["render_modes"] = render_modes
+        if "human" not in render_modes:
+            render_modes.append("human")
 
     @property
     def render_mode(self):
