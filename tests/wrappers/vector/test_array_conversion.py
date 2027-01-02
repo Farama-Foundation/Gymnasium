@@ -102,6 +102,40 @@ def test_array_conversion_wrapper(env_xp, target_xp):
     wrapped_env.render()
 
 
+@pytest.mark.parametrize("env_xp, target_xp", installed_modules_combinations)
+def test_array_conversion_non_string_dict_keys(env_xp, target_xp):
+    """Convert dict observations and infos with non-string keys in vector environments."""
+    target_xp_compat = module_namespace(target_xp)
+
+    def _reset(self, seed=None, options=None):
+        return {0: env_xp.asarray([[1.0, 2.0]] * 3), 1: env_xp.asarray([0, 1, 2])}, {
+            ("agent", 0): env_xp.asarray([1.0, 2.0, 3.0])
+        }
+
+    def _step(self, action):
+        return (
+            {0: env_xp.asarray([[2.0, 3.0]] * 3), 1: env_xp.asarray([1, 2, 0])},
+            env_xp.asarray([1.0, 1.0, 1.0]),
+            env_xp.asarray([False, False, False]),
+            env_xp.asarray([False, False, False]),
+            {("agent", 0): env_xp.asarray([4.0, 5.0, 6.0])},
+        )
+
+    env = GenericTestVectorEnv(reset_func=_reset, step_func=_step)
+    wrapped_env = ArrayConversion(env, env_xp=env_xp, target_xp=target_xp)
+    obs, info = wrapped_env.reset()
+    assert set(obs.keys()) == {0, 1}
+    assert all(array_namespace(v) is target_xp_compat for v in obs.values())
+    assert array_namespace(info[("agent", 0)]) is target_xp_compat
+
+    obs, _, _, _, info = wrapped_env.step(
+        target_xp.asarray([1, 2], dtype=target_xp.int32)
+    )
+    assert all(array_namespace(v) is target_xp_compat for v in obs.values())
+    assert array_namespace(info[("agent", 0)]) is target_xp_compat
+    wrapped_env.close()
+
+
 @pytest.mark.parametrize("wrapper_str", ["JaxToNumpy", "JaxToTorch", "NumpyToTorch"])
 def test_specialized_wrappers(wrapper_str: str):
     # Imports need to happen inside the function to avoid loading dependencies that may not be

@@ -3,6 +3,8 @@
 import importlib
 import itertools
 import pickle
+from collections import OrderedDict, defaultdict
+from types import MappingProxyType
 from typing import Any, NamedTuple
 
 import pytest
@@ -186,6 +188,13 @@ def value_parametrization():
                     "value": xp.asarray(2, dtype=atleast_int32(source_xp, target_xp)),
                 },
             ),
+            (
+                {0: 1.5, (1, "a"): 2},
+                {
+                    0: xp.asarray(1.5, dtype=atleast_float32(source_xp, target_xp)),
+                    (1, "a"): xp.asarray(2, dtype=atleast_int32(source_xp, target_xp)),
+                },
+            ),
         ]:
             yield (source_xp, target_xp, value, expected_value)
 
@@ -301,3 +310,57 @@ def test_array_conversion_ansi_render(target_xp):
         expected = env.render()
         assert isinstance(expected, str) and "S" in expected
         assert wrapped_env.render() == expected
+
+
+@pytest.mark.parametrize("env_xp,target_xp", installed_modules_combinations)
+def test_array_conversion_non_string_mapping_keys(env_xp, target_xp):
+    """Convert mappings with non-string keys and preserve mapping subclasses."""
+    target_xp_compat = module_namespace(target_xp)
+    ordered = OrderedDict([(0, 1.5), (1, 2)])
+    default_map = defaultdict(int, {0: 1.5, 1: 2})
+    default_map[99]
+    proxy = MappingProxyType({0: 1.5, 1: 2})
+
+    for mapping in (ordered, default_map, proxy):
+        converted = array_conversion(mapping, xp=target_xp)
+        assert type(converted) is type(mapping)
+        assert converted.keys() == mapping.keys()
+        for v in converted.values():
+            assert array_namespace(v) is target_xp_compat
+    converted_default = array_conversion(default_map, xp=target_xp)
+    assert converted_default.default_factory is int
+    assert 99 in converted_default
+
+    def reset_func(self, seed=None, options=None):
+        return {0: env_xp.asarray([1.0, 2.0]), 1: env_xp.asarray(1)}, {
+            ("agent", 0): env_xp.asarray([3.0])
+        }
+
+    def step_func(self, action):
+        return (
+            {0: env_xp.asarray([2.0, 3.0]), 1: env_xp.asarray(2)},
+            env_xp.asarray(1.0),
+            env_xp.asarray(False),
+            env_xp.asarray(False),
+            {("agent", 0): env_xp.asarray([4.0])},
+        )
+
+    obs_space = gymnasium.spaces.Dict(
+        {0: gymnasium.spaces.Box(0.0, 5.0, (2,)), 1: gymnasium.spaces.Discrete(3)}
+    )
+    env = ArrayConversion(
+        GenericTestEnv(
+            observation_space=obs_space, reset_func=reset_func, step_func=step_func
+        ),
+        env_xp=env_xp,
+        target_xp=target_xp,
+    )
+    obs, info = env.reset()
+    assert set(obs.keys()) == {0, 1}
+    assert all(array_namespace(v) is target_xp_compat for v in obs.values())
+    assert array_namespace(info[("agent", 0)]) is target_xp_compat
+
+    obs, _, _, _, info = env.step(target_xp.asarray([0.0]))
+    assert all(array_namespace(v) is target_xp_compat for v in obs.values())
+    assert array_namespace(info[("agent", 0)]) is target_xp_compat
+    env.close()

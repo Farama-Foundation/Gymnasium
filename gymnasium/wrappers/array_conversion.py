@@ -19,7 +19,7 @@ from __future__ import annotations
 import functools
 import importlib
 import numbers
-from collections import abc
+from collections import abc, defaultdict
 from collections.abc import Iterable, Mapping
 from types import ModuleType, NoneType
 from typing import Any, SupportsFloat
@@ -84,10 +84,13 @@ def _number_array_conversion(
 
 @array_conversion.register(abc.Mapping)
 def _mapping_array_conversion(
-    value: Mapping[str, Any], xp: ModuleType, device: Device | None = None
-) -> Mapping[str, Any]:
-    """Convert a mapping of Arrays into a Dictionary of the specified xp module array type."""
-    return type(value)(**{k: array_conversion(v, xp, device) for k, v in value.items()})
+    value: Mapping[Any, Any], xp: ModuleType, device: Device | None = None
+) -> Mapping[Any, Any]:
+    """Convert a mapping of Arrays into a mapping of the specified xp module array type."""
+    converted = {k: array_conversion(v, xp, device) for k, v in value.items()}
+    if isinstance(value, defaultdict):
+        return type(value)(value.default_factory, converted)
+    return type(value)(converted)
 
 
 @array_conversion.register(abc.Iterable)
