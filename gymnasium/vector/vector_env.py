@@ -293,7 +293,7 @@ class VectorEnv(Generic[ObsType, ActType, ArrayType]):
         """
         raise NotImplementedError(f"{self.__str__()} step function is not implemented.")
 
-    def render(self) -> tuple[RenderFrame, ...] | None:
+    def render(self) -> tuple[RenderFrame | list[RenderFrame], ...] | None:
         """Returns the rendered frames from the parallel environments.
 
         Returns:
@@ -517,7 +517,7 @@ class VectorWrapper(
             self.env.step(cast("ActType", actions)),
         )
 
-    def render(self) -> tuple[RenderFrame, ...] | None:
+    def render(self) -> tuple[RenderFrame | list[RenderFrame], ...] | None:
         """Returns the render mode from the base vector environment."""
         return self.env.render()
 

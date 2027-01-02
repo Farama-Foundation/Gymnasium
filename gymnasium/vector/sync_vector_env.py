@@ -357,7 +357,7 @@ class SyncVectorEnv(VectorEnv[ObsType, ActType, np.ndarray], Generic[ObsType, Ac
             infos,
         )
 
-    def render(self) -> tuple[RenderFrame, ...]:
+    def render(self) -> tuple[RenderFrame | list[RenderFrame], ...]:
         """Returns the rendered frames from the environments."""
         return tuple(env.render() for env in self.envs)
 
