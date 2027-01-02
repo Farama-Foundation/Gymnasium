@@ -5,6 +5,7 @@ import itertools
 import pickle
 from typing import Any, NamedTuple
 
+import numpy as np
 import pytest
 
 import gymnasium
@@ -186,6 +187,9 @@ def value_parametrization():
                     "value": xp.asarray(2, dtype=atleast_int32(source_xp, target_xp)),
                 },
             ),
+            (np.bool_(True), xp.asarray(True)),
+            (np.bool_(False), xp.asarray(False)),
+            ({"done": np.bool_(True)}, {"done": xp.asarray(True)}),
         ]:
             yield (source_xp, target_xp, value, expected_value)
 
@@ -293,11 +297,57 @@ def test_array_conversion_string_options_and_info(env_xp, target_xp):
 @pytest.mark.parametrize("target_xp", installed_modules)
 def test_array_conversion_ansi_render(target_xp):
     """Keep a real environment's ANSI rendering instead of a generator repr."""
-    import numpy as np
-
     with gymnasium.make("FrozenLake-v1", render_mode="ansi") as env:
         wrapped_env = ArrayConversion(env, env_xp=np, target_xp=target_xp)
         wrapped_env.reset(seed=123)
         expected = env.render()
         assert isinstance(expected, str) and "S" in expected
         assert wrapped_env.render() == expected
+
+
+@pytest.mark.parametrize("env_xp,target_xp", installed_modules_combinations)
+def test_array_conversion_numpy_bool(env_xp, target_xp):
+    """Convert NumPy boolean scalars returned in step flags, info, and reset options."""
+    env_xp_compat = module_namespace(env_xp)
+    target_xp_compat = module_namespace(target_xp)
+    expected_bool_dtype = target_xp_compat.asarray(True).dtype
+
+    converted = array_conversion(np.bool_(True), xp=target_xp)
+    assert array_namespace(converted) is target_xp_compat
+    assert converted.dtype == expected_bool_dtype
+    assert bool(converted) is True
+
+    def reset_func(self, seed=None, options=None):
+        if options is not None:
+            assert array_namespace(options["flag"]) is env_xp_compat
+            assert bool(options["flag"]) is True
+        return env_xp.asarray([1.0]), {"success": np.bool_(False)}
+
+    def step_func(self, action):
+        return (
+            env_xp.asarray([2.0]),
+            1.0,
+            np.bool_(True),
+            np.bool_(False),
+            {"success": np.bool_(True)},
+        )
+
+    wrapped_env = ArrayConversion(
+        GenericTestEnv(reset_func=reset_func, step_func=step_func),
+        env_xp=env_xp,
+        target_xp=target_xp,
+    )
+    obs, info = wrapped_env.reset(options={"flag": np.bool_(True)})
+    assert array_namespace(obs) is target_xp_compat
+    assert array_namespace(info["success"]) is target_xp_compat
+    assert info["success"].dtype == expected_bool_dtype
+    assert not bool(info["success"])
+
+    obs, _, terminated, truncated, info = wrapped_env.step(target_xp.asarray([0.0]))
+    assert array_namespace(obs) is target_xp_compat
+    assert terminated is True
+    assert truncated is False
+    assert array_namespace(info["success"]) is target_xp_compat
+    assert info["success"].dtype == expected_bool_dtype
+    assert bool(info["success"]) is True
+    wrapped_env.close()
