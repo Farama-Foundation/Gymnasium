@@ -291,6 +291,39 @@ def test_invalid_customizable_resets(env_name: str, low_high: list):
         env.reset(options={"low": low, "high": high})
 
 
+@pytest.mark.parametrize(
+    "env_name",
+    [
+        "Acrobot-v1",
+        "CartPole-v1",
+        "MountainCar-v0",
+        "MountainCarContinuous-v0",
+        "Pendulum-v1",
+    ],
+)
+def test_in_place_observation_change_does_not_change_env(env_name: str):
+    """Normalizing an observation in place must not change the next transition."""
+    box = gym.make(env_name).observation_space
+    center, scale = (box.high + box.low) / 2, (box.high - box.low) / 2
+
+    next_obs = []
+    for normalize_in_place in (False, True):
+        env = gym.make(env_name)
+        env.action_space.seed(0)
+        actions = [env.action_space.sample() for _ in range(2)]
+
+        env.reset(seed=0)
+        obs, *_ = env.step(actions[0])
+        if normalize_in_place:
+            obs -= center
+            obs /= scale
+        obs, *_ = env.step(actions[1])
+        next_obs.append(obs)
+        env.close()
+
+    np.testing.assert_array_equal(next_obs[0], next_obs[1])
+
+
 def test_cartpole_vector_equiv():
     env = gym.make("CartPole-v1")
     envs = gym.make_vec("CartPole-v1", num_envs=1)
